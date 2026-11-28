@@ -243,6 +243,7 @@ function updateEnergyOrbs(deltaTime, currentTime) {
                         if (_hasBuff('set_day_chuyen') && Math.random() < 0.50) {
                             let _closest = null, _closestDist = Infinity;
                             for (const _oe of enemies) {
+                                if (_chainBlocked(enemy, _oe)) continue;
                                 if (_oe === enemy || _oe.type.startsWith('enemy_bullet') || _oe.inCoronation || _oe._stealthed) continue;
                                 const _d = Math.hypot(_oe.x - enemy.x, _oe.y - enemy.y);
                                 if (_d < 150 && _d < _closestDist) { _closest = _oe; _closestDist = _d; }

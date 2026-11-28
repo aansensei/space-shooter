@@ -620,6 +620,10 @@ function _updateTimelineFavorRegen(enemy, deltaTime) {
     enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * TD_FAVOR_REGEN * deltaTime / 1000);
 }
 
+function _chainBlocked(from, to) {
+    return to.type === 'marchosias' && from.type.startsWith('enemy_bullet') && from.ownerRef === to;
+}
+
 function dealDamage(enemy, source) {
     if (enemy._amScarab) {
         if (!(enemy.hp > 0) || !Number.isFinite(source.damage) || !(source.damage > 0)) return;
@@ -2149,6 +2153,7 @@ function dealDamage(enemy, source) {
         let chainedCount = 0;
         for (const otherEnemy of enemies) {
             if (chainedCount >= 8) break;
+            if (_chainBlocked(enemy, otherEnemy)) continue;
             if (otherEnemy.type === 'veilshroud_echo' || otherEnemy.inCoronation) continue; // untargetable
             if (otherEnemy.type === 'thaelis_cocoon' || otherEnemy.type === 'thaelis_guard') continue; // immune to chain lightning, same as Skill A's
             if (otherEnemy !== enemy && !otherEnemy.type.startsWith('enemy_bullet') && Math.hypot(enemy.x - otherEnemy.x, enemy.y - otherEnemy.y) < 150) {
