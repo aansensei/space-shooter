@@ -413,6 +413,7 @@ function updateDimensionalRifts(deltaTime) {
                     let chainCount = 0;
                     for (const other of enemies) {
                         if (chainCount >= 8) break;
+                        if (_chainBlocked(enemy, other)) continue;
                         if (other === enemy || other.type.startsWith('enemy_bullet')) continue;
                         if (other.type === 'veilshroud_echo' || other.type === 'embryo' || other.inCoronation) continue;
                         if (other.type === 'thaelis_cocoon' || other.type === 'thaelis_guard') continue; // immune to every DOT, chain lightning included
