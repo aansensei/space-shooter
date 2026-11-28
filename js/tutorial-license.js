@@ -21,7 +21,7 @@
         saved: ['Image ready', 'Ảnh đã sẵn sàng'],
         error: ['Image unavailable. Try again.', 'Chưa tạo được ảnh. Hãy thử lại.']
     };
-    const STOP = ['stopAmbient', 'stopEngine', 'stopLaser', 'stopCharging', 'stopSkillDCharge', 'stopSkillFCharge', 'stopSkillFFire', 'stopDeathStar', 'stopMaouHaki', 'stopLowHp', 'stopNullSlashWindup', 'stopEgregorCrawl', 'stopPhotokrystosIdle', 'stopSkillGLoop', 'stopGoliathIdle', 'stopGoliathVerdictCharge', 'stopLeviathanIdle', 'stopAmmitIdle', 'stopAmmitCues', 'stopUrielIdle', 'stopUrielSwordHover', 'stopRaphaelIdle', 'stopCancerWhirlpool', 'stopCutsceneAmbience', 'exitGoliathTransformDuck', 'exitGoliathSpawnDuck', 'exitTimeDomain', 'stopBgm', 'stopTutorialSfx'];
+    const STOP = ['stopMarchIdle', 'stopAmbient', 'stopEngine', 'stopLaser', 'stopCharging', 'stopSkillDCharge', 'stopSkillFCharge', 'stopSkillFFire', 'stopDeathStar', 'stopMaouHaki', 'stopLowHp', 'stopNullSlashWindup', 'stopEgregorCrawl', 'stopPhotokrystosIdle', 'stopSkillGLoop', 'stopGoliathIdle', 'stopGoliathVerdictCharge', 'stopLeviathanIdle', 'stopAmmitIdle', 'stopAmmitCues', 'stopUrielIdle', 'stopUrielSwordHover', 'stopRaphaelIdle', 'stopCancerWhirlpool', 'stopCutsceneAmbience', 'exitGoliathTransformDuck', 'exitGoliathSpawnDuck', 'exitTimeDomain', 'stopBgm', 'stopTutorialSfx'];
     let overlay = null, card = null, view = null, base = null, stamp = null, seal = null, input = null, status = null;
     let data = null, record = null, name = '', vi = false, portrait = false, opened = 0, raf = 0, active = false, elapsed = 0, cue = 0, reduced = false, focusReturn = null, generation = 0;
     let W = 1000, H = 650, scale = 1, stampX = 0, stampY = 0, sealX = 0, sealY = 0;

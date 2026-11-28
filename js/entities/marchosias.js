@@ -158,8 +158,8 @@ function _updateMarchosiasPressure(enemy, deltaTime) {
 
 function _triggerArcBarrierBreak(enemy) {
     const _fullCycle = (enemy._barrierSwordsThisCycle || 0) >= MARCH_SWORD_CYCLE_MAX;
+    _marchPlaySfx(_fullCycle ? 'march-barrier-break-full' : 'march-barrier-break', enemy.x, enemy.y);
     if (_fullCycle) {
-        _marchPlaySfx('metal-hit', enemy.x, enemy.y);
         addExplosion(enemy.x, enemy.y, enemy.size * 1.4, '#00ff88');
         addExplosion(enemy.x, enemy.y, enemy.size * 0.6, '#aaffd8');
         const low = _mobPerf || _gfxLevel >= 2, reduced = window._fxOpts?.reducedMotion;
@@ -214,6 +214,7 @@ function _tryTriggerMarchosiasCounter(enemy, free) {
     enemy.lastSwordTriggerTime = now;
     if (!free) enemy._barrierSwordsThisCycle = (enemy._barrierSwordsThisCycle || 0) + 1;
     const _wTx = player.x, _wTy = player.y;
+    _marchPlaySfx('march-sword-charge', enemy.x, enemy.y);
     enemy.marchosiasWindups.push({ timer: MARCH_SWORD_WINDUP_MS, target: { x: _wTx, y: _wTy } });
     if (!enemy._ghostWindups) enemy._ghostWindups = [];
     enemy._ghostWindups.push({
@@ -246,7 +247,7 @@ function _fireMarchosiasDeathSwords(enemy) {
         });
     });
     enemy.marchosiasWindups = [];
-    _marchPlaySfx('spirit-arc-slash', enemy.x, enemy.y);
+    _marchPlaySfx('march-sword-launch', enemy.x, enemy.y);
     if (enemy._ghostWindups) for (let i = 0; i < enemy._ghostWindups.length; i++) {
         enemy._ghostWindups[i].freezeTimer = 0;
         enemy._ghostWindups[i].originX = enemy.x; enemy._ghostWindups[i].originY = enemy.y;
@@ -284,6 +285,7 @@ function spawnMarchosias() {
         _barrierSwordsThisCycle: 0,
     });
     _enemySnapshotAtk(enemies[enemies.length - 1], 'marchosias');
+    if (window.AudioMgr) window.AudioMgr.playSfxAt('march-enter', enemies[enemies.length - 1].x, 80);
 }
 
 // assimilation: 3 minions, 4 if the barrier was still up at death. each carries a ward (20% of the barrier
@@ -296,6 +298,10 @@ function _marchosiasMinionFrenzy(enemy) {
     return 1 + Math.min(MARCH_MINION_FRENZY_CAP, lost * MARCH_MINION_FRENZY_RATE);
 }
 function _marchosiasAssimilate(enemy) {
+    if (window.AudioMgr) {
+        window.AudioMgr.playSfxAt('march-death', enemy.x, enemy.y);
+        window.AudioMgr.playSfxAt('march-assimilate', enemy.x, enemy.y);
+    }
     const barrierUp = !!(enemy.arcBarrier && enemy.arcBarrier.hp > 0);
     const wardHp = Math.ceil((enemy.arcBarrier ? enemy.arcBarrier.maxHp : enemy.maxHp) * MARCH_MINION_WARD_FRAC);
     const count = barrierUp ? 4 : 3;
@@ -364,4 +370,5 @@ function _marchBarrierContact(enemy, x, y, kind) {
     enemy._barrierHitY = Number.isFinite(y) ? y : enemy.y;
     enemy._barrierHitKind = kind;
     enemy._barrierHitMs = 180;
+    if (kind !== 'evade') _marchPlaySfx('march-barrier-hit', enemy._barrierHitX, enemy._barrierHitY);
 }

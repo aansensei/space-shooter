@@ -8,22 +8,35 @@ const MARCH_RAIN_RADIUS = 120, MARCH_RAIN_MS = 2000;
 const MARCH_RAIN_BEATS = [600, 950, 1300, 1650];
 const MARCH_SWORD_HIT_ATK = [1.75, 1.49, 1.36];
 const _marchRainZones = [], _marchCutFx = [], _marchHitTargets = [], _marchExitedBlades = [];
-let _marchClock = 0, _marchFrameDt = 0, _marchSlowMs = 0, _marchSfxAt = -Infinity;
+let _marchClock = 0, _marchFrameDt = 0, _marchSlowMs = 0, _marchIdleOn = false;
+// each cue has its own repeat gap in ms, so a flurry of one never swallows another
+const MARCH_SFX_GAP = { 'march-barrier-hit': 140, 'march-sword-cut': 120, 'march-rain-strike': 160 };
+const _marchSfxAt = {};
 
 function _resetMarchosiasEffects() {
     _marchRainZones.length = 0; _marchCutFx.length = 0; _marchHitTargets.length = 0; _marchExitedBlades.length = 0;
-    _marchClock = 0; _marchSlowMs = 0; _marchFrameDt = 0; _marchSfxAt = -Infinity;
+    _marchClock = 0; _marchSlowMs = 0; _marchFrameDt = 0;
+    for (const name in _marchSfxAt) delete _marchSfxAt[name];
+    _marchIdleOn = false;
+    if (window.AudioMgr && window.AudioMgr.stopMarchIdle) window.AudioMgr.stopMarchIdle();
     for (let i = 0; i < sentinels.length; i++) sentinels[i]._marchRainNext = 0;
 }
 
 function _marchPlaySfx(name, x, y) {
-    if (_marchClock - _marchSfxAt < 80 || !window.AudioMgr) return;
-    _marchSfxAt = _marchClock;
+    if (!window.AudioMgr || _marchClock - (_marchSfxAt[name] ?? -Infinity) < (MARCH_SFX_GAP[name] || 80)) return;
+    _marchSfxAt[name] = _marchClock;
     window.AudioMgr.playSfxAt(name, x, y);
 }
 
 function _marchBeginFrame(deltaTime) {
     _marchClock += deltaTime; _marchFrameDt = deltaTime / 16.67;
+    let marchAlive = false;
+    for (let i = 0; i < enemies.length && !marchAlive; i++) marchAlive = enemies[i].type === 'marchosias' && enemies[i].hp > 0;
+    if (window.AudioMgr) {
+        if (marchAlive) window.AudioMgr.startMarchIdle();
+        else if (_marchIdleOn) window.AudioMgr.stopMarchIdle();
+        _marchIdleOn = marchAlive;
+    }
     _marchExitedBlades.length = 0;
     for (let i = 0; i < marchosiasBlades.length; i++) {
         const b = marchosiasBlades[i];
@@ -62,6 +75,7 @@ function _marchCutsPath(ax, ay, bx, by, radius = 4) {
             const t = len2 ? Math.max(0, Math.min(1, -((ax - sx) * dx + (ay - sy) * dy) / len2)) : 0;
             _marchCutFx.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, angle: b.angle, age: 0 });
         }
+        _marchPlaySfx('march-sword-cut', bx, by);
         return true;
     }
     return false;
@@ -73,7 +87,7 @@ function _marchSpawnRain(blade, x, y) {
     if (_marchRainZones.length >= 8) _marchRainZones.shift();
     _marchRainZones.push({ x, y, atk: blade.atk || 0, type: 'marchosias',
         age: 0, born: _marchClock, beat: 0, slowUsed: false, hitPlayer: false });
-    _marchPlaySfx('metal-hit', x, y);
+    _marchPlaySfx('march-zone-open', x, y);
 }
 
 function _marchRainSlowMult(deltaTime) {
@@ -111,7 +125,7 @@ function _updateMarchosiasRain(deltaTime) {
                 s._marchRainNext = beatAt + 350;
                 dealDamage(s, { damage: 0.25 * z.atk, _attackerType: 'marchosias', _noHitSfx: true, _capSource: z, _capKind: 'skill' });
             }
-            _marchPlaySfx('spirit-arc-slash', z.x, z.y);
+            _marchPlaySfx('march-rain-strike', z.x, z.y);
     }
     for (let i = _marchRainZones.length - 1; i >= 0; i--) if (_marchRainZones[i].age >= MARCH_RAIN_MS) _marchRainZones.splice(i, 1);
 }
@@ -126,7 +140,7 @@ function updateMarchosiasBlades(deltaTime) {
             blade.delay -= deltaTime;
             if (blade.delay > 0) continue;
             blade.active = true; travelDt = -blade.delay / 16.67; blade.delay = 0;
-            _marchPlaySfx('spirit-arc-slash', blade.x, blade.y);
+            _marchPlaySfx('march-sword-launch', blade.x, blade.y);
         }
         const ax = blade.x, ay = blade.y;
         blade._sweepX = ax; blade._sweepY = ay;
@@ -162,7 +176,7 @@ function updateMarchosiasBlades(deltaTime) {
                 blade.hitEnemies.push(s);
                 addExplosion(s.x, s.y, 20, '#ff6600');
             }
-            _marchPlaySfx('metal-hit', s.x, s.y);
+            _marchPlaySfx('march-sword-hit', s.x, s.y);
         }
         _marchHitTargets.length = 0;
         if (blade.x < -blade.radius || blade.x > canvas.width + blade.radius || blade.y < -blade.radius || blade.y > canvas.height + blade.radius) {
