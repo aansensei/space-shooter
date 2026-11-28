@@ -1976,7 +1976,7 @@ function update(rawDeltaTime) {
                             hitEnemies: [], hitPlayer: false,
                             atk: enemy.atk,
                         });
-                        _marchPlaySfx('spirit-arc-slash', enemy.x, enemy.y);
+                        _marchPlaySfx('march-sword-launch', enemy.x, enemy.y);
                         // Ghost đã được push khi windup bắt đầu, chỉ cần xoá windup
                         enemy.marchosiasWindups.splice(wi, 1);
                     }

@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v752';
+const CACHE_VERSION = 'v753';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -144,6 +144,19 @@ const CORE_FILES = [
     'assets/audio/sfx/ammit-feather-fall.mp3',
     'assets/audio/sfx/ammit-feather-return.mp3',
     'assets/audio/sfx/ammit-wrap-tear.mp3',
+    'assets/audio/sfx/march-enter.mp3',
+    'assets/audio/sfx/march-death.mp3',
+    'assets/audio/sfx/march-assimilate.mp3',
+    'assets/audio/sfx/march-barrier-hit.mp3',
+    'assets/audio/sfx/march-barrier-break.mp3',
+    'assets/audio/sfx/march-barrier-break-full.mp3',
+    'assets/audio/sfx/march-sword-charge.mp3',
+    'assets/audio/sfx/march-sword-launch.mp3',
+    'assets/audio/sfx/march-sword-hit.mp3',
+    'assets/audio/sfx/march-sword-cut.mp3',
+    'assets/audio/sfx/march-zone-open.mp3',
+    'assets/audio/sfx/march-rain-strike.mp3',
+    'assets/audio/sfx/march-idle.mp3',
     'assets/audio/sfx/ammit-heart-devour.mp3',
     'assets/audio/sfx/ammit-enrage.mp3',
     'assets/audio/sfx/ammit-death-roar.mp3',

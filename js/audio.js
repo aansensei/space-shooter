@@ -637,6 +637,19 @@
         'ammit-heart-devour': 1.0,
         'ammit-enrage': 1.0,
         'ammit-death-roar': 1.0,
+        'march-enter': 1,
+        'march-death': 1,
+        'march-assimilate': 0.8,
+        'march-barrier-hit': 0.45,
+        'march-barrier-break': 0.9,
+        'march-barrier-break-full': 1,
+        'march-sword-charge': 0.8,
+        'march-sword-launch': 0.9,
+        'march-sword-hit': 1,
+        'march-sword-cut': 0.45,
+        'march-zone-open': 0.85,
+        'march-rain-strike': 0.65,
+        'march-idle': 0.55,
 
         autoshot: 1.0, charging: 1.0, 'skill-d-charge': 1.0, laser: 1.0,
         'enemy-hit': 0.25, 'enemy-death': 1.0, 'shield-hit': 1.0, 'life-lost': 1.0,
@@ -813,6 +826,7 @@
         goliathIdleEl: null, // Goliath True Form ambient breathing/hum, same native gapless loop
         leviathanIdleEl: null, // Leviathan flight ambience (wingbeat whoosh + scrap rattle), same native gapless loop
         ammitIdleEl: null,
+        marchIdleEl: null, // Marchosias breathing loop, one copy however many are on screen
         thaelisIdleEl: null,   // thaelis idle bed = 3 gapless loops layered (ambience, armour + breath, axe rattle)
         thaelisGearEl: null,
         thaelisWeaponEl: null,
@@ -887,15 +901,15 @@
     }
 
     function prepareEnemy(type) {
-        const prefixes = { ammit: /^ammit/, thaelis: /^thaelis/, egregor: /^(egregor|dimension)/, veilshroud: /^(veilshroud|phantom)/, goliath: /^(goliath|phantom|egregor-null|leviathan-perseverance)/, dargruel: /^dargruel/, leviathan: /^leviathan/, uriel: /^uriel/, raphael: /^raphael/, marchosias: /^metal-hit/, kanade: /^(tut-|kanade|goliath-descend|stack-overflow|timeline-distortion)/ };
+        const prefixes = { ammit: /^ammit/, thaelis: /^thaelis/, egregor: /^(egregor|dimension)/, veilshroud: /^(veilshroud|phantom)/, goliath: /^(goliath|phantom|egregor-null|leviathan-perseverance)/, dargruel: /^dargruel/, leviathan: /^leviathan/, uriel: /^uriel/, raphael: /^raphael/, marchosias: /^(march-|metal-hit)/, kanade: /^(tut-|kanade|goliath-descend|stack-overflow|timeline-distortion)/ };
         const match = prefixes[type];
         if (!match) return;
         for (const key of Object.keys(state.pool)) if (match.test(key)) _decodeBuffer(state.pool[key].src);
-        const refs = { ammit: ['ammitIdleEl'], thaelis: ['thaelisIdleEl', 'thaelisGearEl', 'thaelisWeaponEl'], egregor: ['crawlEl', 'nullSlashWindupEl'], goliath: ['goliathIdleEl', 'goliathVerdictChargeEl'], leviathan: ['leviathanIdleEl'], uriel: ['urielIdleEl', 'urielSwordHoverEl'], raphael: ['raphaelIdleEl'], kanade: ['kanadeAmbienceEl', 'kanadeCollapseEl', 'kanadeMusicEl'] };
+        const refs = { ammit: ['ammitIdleEl'], thaelis: ['thaelisIdleEl', 'thaelisGearEl', 'thaelisWeaponEl'], egregor: ['crawlEl', 'nullSlashWindupEl'], goliath: ['goliathIdleEl', 'goliathVerdictChargeEl'], leviathan: ['leviathanIdleEl'], marchosias: ['marchIdleEl'], uriel: ['urielIdleEl', 'urielSwordHoverEl'], raphael: ['raphaelIdleEl'], kanade: ['kanadeAmbienceEl', 'kanadeCollapseEl', 'kanadeMusicEl'] };
         for (const ref of refs[type] || []) if (state[ref]) state[ref].prepare();
     }
     function prepareGameplay() {
-        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-)/;
+        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-)/;
         for (const key of Object.keys(state.pool)) if (!enemy.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src);
     }
     // Decodes everything the title screen needs for its first seconds: the menu theme, the space bed that will play under it
@@ -1370,7 +1384,7 @@
     }
     // Read-only view of which sustained loops are running right now and at what gain, for audits and tests.
     function debugLoops() {
-        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl'];
+        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl', 'marchIdleEl'];
         const out = {};
         for (const n of names) out[n.replace(/El$/, '')] = !!(state[n] && !state[n].paused);
         out.duelLoops = Array.from(_duelLoops.keys());
@@ -1665,6 +1679,7 @@
             cancerWhirlpool: !!(state.cancerWhirlpoolEl && !state.cancerWhirlpoolEl.paused),
             leviathanIdle: !!(state.leviathanIdleEl && !state.leviathanIdleEl.paused),
             ammitIdle: !!(state.ammitIdleEl && !state.ammitIdleEl.paused),
+            marchIdle: !!(state.marchIdleEl && !state.marchIdleEl.paused),
             thaelisIdle: !!(state.thaelisIdleEl && !state.thaelisIdleEl.paused),
             thaelisGear: !!(state.thaelisGearEl && !state.thaelisGearEl.paused),
             thaelisWeapon: !!(state.thaelisWeaponEl && !state.thaelisWeaponEl.paused),
@@ -1674,7 +1689,7 @@
         };
         // a second pause while already paused sees every loop stopped, so it keeps what the first one saw
         if (_earlier) for (const k of Object.keys(_pauseSnapshot)) if (_earlier[k]) _pauseSnapshot[k] = true;
-        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
+        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.marchIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
             .forEach(el => { if (el) { try { el.pause(); } catch (_) {} } });
     }
     function resumeAll() {
@@ -1706,6 +1721,7 @@
         if (s.cancerWhirlpool && state.cancerWhirlpoolEl) try { state.cancerWhirlpoolEl.play().catch(() => {}); } catch (_) {}
         if (s.leviathanIdle && state.leviathanIdleEl) try { state.leviathanIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.ammitIdle && state.ammitIdleEl) try { state.ammitIdleEl.play().catch(() => {}); } catch (_) {}
+        if (s.marchIdle && state.marchIdleEl) try { state.marchIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisIdle && state.thaelisIdleEl) try { state.thaelisIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisGear && state.thaelisGearEl) try { state.thaelisGearEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisWeapon && state.thaelisWeaponEl) try { state.thaelisWeaponEl.play().catch(() => {}); } catch (_) {}
@@ -1934,6 +1950,8 @@
     // The normalized breathing bed stays below combat impacts.
     function startAmmitIdle() { startLoop('ammitIdleEl', 'ammit-idle'); }
     function stopAmmitIdle() { stopLoop('ammitIdleEl'); }
+    function startMarchIdle() { startLoop('marchIdleEl', 'march-idle'); }
+    function stopMarchIdle() { stopLoop('marchIdleEl'); }
     // 3 quiet loops of different lengths so they drift apart and the bed never repeats as one
     function startThaelisIdle() { startLoop('thaelisIdleEl', 'thaelis-idle'); startLoop('thaelisGearEl', 'thaelis-idle-gear'); startLoop('thaelisWeaponEl', 'thaelis-idle-weapon'); }
     function stopThaelisIdle() { stopLoop('thaelisIdleEl'); stopLoop('thaelisGearEl'); stopLoop('thaelisWeaponEl'); }
@@ -2067,6 +2085,18 @@
         _makePool('ammit-feather-fall', 'assets/audio/sfx/ammit-feather-fall.mp3', 2);
         _makePool('ammit-feather-return', 'assets/audio/sfx/ammit-feather-return.mp3', 2);
         _makePool('ammit-wrap-tear', 'assets/audio/sfx/ammit-wrap-tear.mp3', 2);
+        _makePool('march-enter', 'assets/audio/sfx/march-enter.mp3', 2);
+        _makePool('march-death', 'assets/audio/sfx/march-death.mp3', 2);
+        _makePool('march-assimilate', 'assets/audio/sfx/march-assimilate.mp3', 2);
+        _makePool('march-barrier-hit', 'assets/audio/sfx/march-barrier-hit.mp3', 4);
+        _makePool('march-barrier-break', 'assets/audio/sfx/march-barrier-break.mp3', 2);
+        _makePool('march-barrier-break-full', 'assets/audio/sfx/march-barrier-break-full.mp3', 2);
+        _makePool('march-sword-charge', 'assets/audio/sfx/march-sword-charge.mp3', 2);
+        _makePool('march-sword-launch', 'assets/audio/sfx/march-sword-launch.mp3', 3);
+        _makePool('march-sword-hit', 'assets/audio/sfx/march-sword-hit.mp3', 3);
+        _makePool('march-sword-cut', 'assets/audio/sfx/march-sword-cut.mp3', 4);
+        _makePool('march-zone-open', 'assets/audio/sfx/march-zone-open.mp3', 3);
+        _makePool('march-rain-strike', 'assets/audio/sfx/march-rain-strike.mp3', 4);
         _makePool('ammit-heart-devour', 'assets/audio/sfx/ammit-heart-devour.mp3', 2);
         _makePool('ammit-enrage', 'assets/audio/sfx/ammit-enrage.mp3', 2, true);
         _makePool('ammit-death-roar', 'assets/audio/sfx/ammit-death-roar.mp3', 2, true);
@@ -2230,6 +2260,8 @@
         state.leviathanIdleEl.setSrc('assets/audio/sfx/leviathan-idle.mp3');
         state.ammitIdleEl = _makeBufferLoop();
         state.ammitIdleEl.setSrc('assets/audio/sfx/ammit-idle.mp3');
+        state.marchIdleEl = _makeBufferLoop();
+        state.marchIdleEl.setSrc('assets/audio/sfx/march-idle.mp3');
         state.thaelisIdleEl = _makeBufferLoop();
         state.thaelisIdleEl.setSrc('assets/audio/sfx/thaelis-idle.mp3');
         state.thaelisGearEl = _makeBufferLoop();
@@ -2311,6 +2343,7 @@
         startGoliathIdle, stopGoliathIdle,
         startLeviathanIdle, stopLeviathanIdle,
         startAmmitIdle, stopAmmitIdle, stopAmmitCues,
+        startMarchIdle, stopMarchIdle,
         startThaelisIdle, stopThaelisIdle,
         startUrielIdle, stopUrielIdle,
         startUrielSwordHover, stopUrielSwordHover,
