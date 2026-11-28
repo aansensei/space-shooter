@@ -346,44 +346,127 @@ function _drawMarchosiasMinion(enemy) {
 
 // Leviathan, Dominator Class
 
+// I decode and resize each PNG once, with the original art available until it is ready.
+const _marchSwordArt = {};
+const _marchSwordPath = 'assets/images/game/enemies/marchosias/';
+const _marchSwordFiles = ['sword-blade', 'sword-glow', 'slash-crescent', 'wind-shear', 'sword-trail', 'charge-forge', 'launch-burst', 'impact-slash', 'cut-spark', 'rain-sword', 'rain-sword-stuck', 'death-ground'];
+let _marchSwordFlight = null;
+for (const name of _marchSwordFiles) {
+    const art = _marchSwordArt[name] = { image: new Image(), sprite: null, ready: false };
+    art.image.src = _marchSwordPath + name + '.png';
+    art.image.decode().then(() => {
+        const c = document.createElement('canvas');
+        c.width = art.image.naturalWidth; c.height = art.image.naturalHeight;
+        c.getContext('2d').drawImage(art.image, 0, 0);
+        art.sprite = c; art.ready = true;
+        if (!_marchSwordFlight && _marchSwordArt['sword-blade'].ready && _marchSwordArt['slash-crescent'].ready) {
+            const flight = document.createElement('canvas'); flight.width = flight.height = 400;
+            const g = flight.getContext('2d'); g.translate(200, 200); g.scale(2, 2);
+            g.drawImage(_marchSwordArt['slash-crescent'].sprite, -90, -92, 180, 184);
+            const blade = _marchSwordArt['sword-blade'].sprite, h = 176 * blade.height / blade.width;
+            g.drawImage(blade, -88, -h / 2, 176, h);
+            _marchSwordFlight = flight;
+        }
+    }).catch(() => {});
+}
+
+function _marchDrawArt(name, x, y, width, height) {
+    const art = _marchSwordArt[name];
+    if (art.ready) ctx.drawImage(art.sprite, x, y, width, height);
+    return art.ready;
+}
+
+function _drawMarchSwordForge(p, radius, low, reduced) {
+    if (!_marchSwordArt['sword-blade'].ready || !_marchSwordArt['charge-forge'].ready) {
+        const size = 36 + p * 48;
+        ctx.globalAlpha = 0.2 + p * 0.6;
+        ctx.drawImage(_marchSprites.sword, -size / 2, -size / 2, size, size);
+        return;
+    }
+    const ease = 1 - Math.pow(1 - p, 3), ring = radius * (reduced ? 2 : 2.9 - ease * 0.8);
+    ctx.save();
+    if (!reduced) ctx.rotate(-0.22 * (1 - ease));
+    ctx.globalAlpha = 0.32 + ease * 0.55;
+    _marchDrawArt('charge-forge', -ring / 2, -ring / 2, ring, ring);
+    ctx.restore();
+    ctx.save(); ctx.scale(0.45 + ease * 0.3, 0.45 + ease * 0.3);
+    ctx.beginPath(); ctx.rect(-88, -52, 176 * ease, 104); ctx.clip();
+    const image = _marchSwordArt['sword-blade'].sprite, height = 176 * image.height / image.width;
+    ctx.globalAlpha = 0.4 + ease * 0.6;
+    ctx.drawImage(image, -88, -height / 2, 176, height);
+    if (p > 0.86) {
+        ctx.globalAlpha = (p - 0.86) / 0.14 * 0.8;
+        _marchDrawArt('sword-glow', -88, -height / 2, 176, height);
+    }
+    ctx.restore();
+    if (!low && !reduced) for (let k = 0; k < 6; k++) {
+        const phase = (p * 2.4 + k / 6) % 1, angle = k * Math.PI / 3 + 0.15 * k;
+        const distance = radius * (1.8 - phase * 1.25), size = 7 + phase * 8;
+        ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.65;
+        _marchDrawArt('cut-spark', Math.cos(angle) * distance - size / 2, Math.sin(angle) * distance - size / 2, size, size);
+    }
+}
+
 function _drawMarchoBlade(blade) {
+    const reduced = _marchReduced(), low = _mobPerf || _gfxLevel >= 2;
     if (!blade.active) {
         const p = Math.max(0, Math.min(1, 1 - blade.delay / MARCH_SWORD_WINDUP_MS));
         ctx.save(); ctx.translate(blade.x, blade.y); ctx.rotate(blade.angle);
-        ctx.globalAlpha = 0.2 + p * 0.6;
-        const size = 36 + 48 * p;
-        ctx.drawImage(_marchSprites.sword, -size / 2, -size / 2, size, size);
+        _drawMarchSwordForge(p, 48, low, reduced);
         ctx.restore(); return;
     }
-    const reduced = _marchReduced(), low = _mobPerf || _gfxLevel >= 2;
-    const angle = Math.atan2(blade.vy, blade.vx), r = blade.radius || MARCH_SWORD_RADIUS;
-    ctx.save(); ctx.translate(blade.x, blade.y); ctx.rotate(angle);
-    if (!low && !reduced) {
-        for (let i = 2; i > 0; i--) {
-            ctx.globalAlpha = 0.12 / i;
-            ctx.drawImage(_marchSprites.sword, -100 - i * 22, -100, 200, 200);
-        }
+    const angle = Math.atan2(blade.vy, blade.vx), r = blade.radius || MARCH_SWORD_RADIUS, age = blade._age || 0;
+    if (age < 180 && !reduced) {
+        const p = age / 180, size = 65 + (1 - Math.pow(1 - p, 3)) * 120;
+        ctx.save(); ctx.translate(Number.isFinite(blade.originX) ? blade.originX : blade.x, Number.isFinite(blade.originY) ? blade.originY : blade.y);
+        ctx.rotate(angle); ctx.globalAlpha = (1 - p) * (low ? 0.35 : 0.65);
+        _marchDrawArt('launch-burst', -size / 2, -size / 2, size, size);
+        ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    ctx.drawImage(_marchSprites.sword, -100, -100, 200, 200);
-    ctx.strokeStyle = '#ff9a3c'; ctx.globalAlpha = low ? 0.45 : 0.3; ctx.lineWidth = 1.5;
+    ctx.save(); ctx.translate(blade.x, blade.y); ctx.rotate(angle);
+    if (_marchSwordFlight) {
+        const phase = reduced ? 0.5 : (age % 220) / 220;
+        ctx.globalAlpha = low ? 0.35 : 0.55;
+        _marchDrawArt('sword-trail', -235 - phase * 22, -36, 220 + phase * 22, 72);
+        if (!low && !reduced) {
+            for (let i = 0; i < 3; i++) {
+                const p = (age / 280 + i * 0.37) % 1;
+                ctx.globalAlpha = Math.sin(p * Math.PI) * 0.48;
+                _marchDrawArt('wind-shear', 40 - p * 205, -70 - i * 5, 125 + p * 95, 140 + i * 10);
+            }
+            for (let side = -1; side <= 1; side += 2) {
+                const p = (age / 180 + (side + 1) * 0.21) % 1;
+                ctx.save(); ctx.translate(-8 - p * 65, side * 78); ctx.scale(1, side);
+                ctx.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+                _marchDrawArt('wind-shear', -35, -11, 85 + p * 30, 22);
+                ctx.restore();
+            }
+        }
+        ctx.globalAlpha = 1; ctx.drawImage(_marchSwordFlight, -100, -100, 200, 200);
+        if (!low && _marchSwordArt['sword-glow'].ready) {
+            const glow = _marchSwordArt['sword-glow'].sprite, h = 176 * glow.height / glow.width;
+            ctx.globalAlpha = reduced ? 0.3 : 0.25 + Math.sin(age / 63) * 0.12;
+            ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow, -88, -h / 2, 176, h);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+    } else {
+        ctx.globalAlpha = 1; ctx.drawImage(_marchSprites.sword, -100, -100, 200, 200);
+    }
+    // I retain the entire circular collision boundary, including the rear half.
+    ctx.strokeStyle = '#ff9a3c'; ctx.globalAlpha = low ? 0.42 : 0.3; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
     if (!low && !reduced) {
-        ctx.strokeStyle = '#ffe4ae'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.2;
-        for (let i = 0; i < 4; i++) {
-            const p = ((blade._age || 0) / 240 + i * 0.25) % 1;
-            const x = -22 - p * 92, y = Math.sin(i * 9.1) * 25;
-            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 11, y + 2); ctx.stroke();
+        ctx.strokeStyle = '#b6ffe5'; ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.ellipse(14, 0, 77, 86, 0, -1.1, 1.1); ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+            const p = (age / (135 + i * 13) + i * 0.19) % 1, side = i % 2 ? 1 : -1;
+            const x = 80 - p * 250, y = side * (37 + i * 4 + p * p * 24);
+            ctx.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8 - p * 22, y + side * 3); ctx.stroke();
         }
-    }
-    if ((blade._age || 0) < 160 && !reduced) {
-        ctx.globalAlpha = (1 - (blade._age || 0) / 160) * 0.5;
-        ctx.strokeStyle = '#aaffdc'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.8, -1.1, 1.1); ctx.stroke();
     }
     ctx.restore();
 }
-
 function _drawMarchoDeathBurst(burst) {
     const p = 1 - burst.lifetime / burst.maxLifetime, r = burst.size / 2;
     const low = _mobPerf || _gfxLevel >= 2, reduced = _marchReduced();
@@ -543,77 +626,99 @@ function _drawMarchBarrier(enemy, r) {
 }
 
 function _drawMarchCharge(enemy, r) {
-    const windups=enemy.marchosiasWindups;
+    const windups = enemy.marchosiasWindups;
     if (!windups || !windups.length) return;
     const low = _mobPerf || _gfxLevel >= 2, reduced = _marchReduced();
-    ctx.save(); ctx.translate(enemy.x,enemy.y);
-    for (let i=0;i<windups.length;i++) {
-        const w=windups[i]; if (!w.target) continue;
-        const p=Math.max(0,Math.min(1,1-w.timer/MARCH_SWORD_WINDUP_MS));
-        const angle=Math.atan2(w.target.y-enemy.y,w.target.x-enemy.x);
-        ctx.save(); ctx.rotate(angle); ctx.globalAlpha=0.2+p*0.6;
-        const size=36+p*48; ctx.drawImage(_marchSprites.sword,-size/2,-size/2,size,size);
-        ctx.strokeStyle=p>0.84?'#fff0bc':'#53efb5';ctx.lineWidth=p>0.84?2:1;
-        const rr=r*(reduced?0.6:1.3-p*0.7);
-        ctx.beginPath();ctx.arc(0,0,rr,-1.1,1.1);ctx.stroke();
-        if (!low && !reduced) for(let k=0;k<4;k++) {
-            const a=k*Math.PI/2+p*0.7, d=rr+10;
-            ctx.beginPath();ctx.moveTo(Math.cos(a)*d,Math.sin(a)*d);ctx.lineTo(Math.cos(a)*(d-8),Math.sin(a)*(d-8));ctx.stroke();
-        }
+    ctx.save(); ctx.translate(enemy.x, enemy.y);
+    for (let i = 0; i < windups.length; i++) {
+        const w = windups[i]; if (!w.target) continue;
+        const p = Math.max(0, Math.min(1, 1 - w.timer / MARCH_SWORD_WINDUP_MS));
+        ctx.save(); ctx.rotate(Math.atan2(w.target.y - enemy.y, w.target.x - enemy.x));
+        _drawMarchSwordForge(p, r, low, reduced);
         ctx.restore();
     }
     ctx.restore();
 }
-
 function _drawMarchRain() {
-    const low=_mobPerf||_gfxLevel>=2, reduced=_marchReduced();
-    for(let i=0;i<_marchRainZones.length;i++) {
-        const z=_marchRainZones[i], fade=Math.min(1,(MARCH_RAIN_MS-z.age)/250);
-        ctx.save();ctx.translate(z.x,z.y);ctx.globalAlpha=fade;
-        ctx.drawImage(_marchSprites.ground,-128,-128);
-        ctx.strokeStyle='#ff8749';ctx.lineWidth=1;ctx.globalAlpha=fade*0.5;
-        ctx.beginPath();ctx.arc(0,0,MARCH_RAIN_RADIUS,0,Math.PI*2);ctx.stroke();
-        ctx.restore();
-        const next=z.beat<MARCH_RAIN_BEATS.length?MARCH_RAIN_BEATS[z.beat]:MARCH_RAIN_MS;
-        const previous=z.beat?MARCH_RAIN_BEATS[z.beat-1]:0;
-        if(z.beat<MARCH_RAIN_BEATS.length) {
-            const progress = Math.max(0, (z.age-previous)/(next-previous));
-            _drawDangerZone('circle',z.x,z.y,MARCH_RAIN_RADIUS,progress,0.6,_marchClock);
-            ctx.save(); ctx.strokeStyle = '#ffb078'; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(z.x,z.y,Math.max(1,MARCH_RAIN_RADIUS*(1-progress)),0,Math.PI*2); ctx.stroke(); ctx.restore();
+    const low = _mobPerf || _gfxLevel >= 2, reduced = _marchReduced();
+    for (let i = 0; i < _marchRainZones.length; i++) {
+        const z = _marchRainZones[i], fade = Math.max(0, Math.min(1, (MARCH_RAIN_MS - z.age) / 250));
+        const opening = Math.min(1, z.age / 340), reveal = (1 - Math.pow(1 - opening, 3)) * (0.4 + Math.sqrt(fade) * 0.6);
+        ctx.save(); ctx.translate(z.x, z.y); ctx.globalAlpha = fade * 0.7;
+        if (_marchSwordArt['death-ground'].ready) {
+            ctx.save(); ctx.beginPath(); ctx.arc(0, 0, Math.max(1, MARCH_RAIN_RADIUS * reveal), 0, Math.PI * 2); ctx.clip();
+            _marchDrawArt('death-ground', -120, -120, 240, 240); ctx.restore();
+        } else ctx.drawImage(_marchSprites.ground, -128, -128);
+        if (z.age < 200) {
+            const p = z.age / 200, size = 50 + p * 100;
+            ctx.globalAlpha = (1 - p) * 0.8;
+            _marchDrawArt('impact-slash', -size / 2, -size / 2, size, size);
         }
-        const count=low?3:7;
-        ctx.save();ctx.translate(z.x,z.y);
-        for(let j=0;j<count;j++) {
-            const a=j*2.39996, d=24+(j%3)*27, x=Math.cos(a)*d,y=Math.sin(a)*d;
-            let drop=0,impact=0;
-            for(let k=0;k<MARCH_RAIN_BEATS.length;k++) {
-                const t=z.age-MARCH_RAIN_BEATS[k];
-                if(t>=-230&&t<0) drop=1+t/230;
-                if(t>=0&&t<180) impact=1-t/180;
+        ctx.strokeStyle = '#ff8749'; ctx.lineWidth = 1; ctx.globalAlpha = fade * 0.5;
+        ctx.beginPath(); ctx.arc(0, 0, MARCH_RAIN_RADIUS, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        const next = z.beat < MARCH_RAIN_BEATS.length ? MARCH_RAIN_BEATS[z.beat] : MARCH_RAIN_MS;
+        const previous = z.beat ? MARCH_RAIN_BEATS[z.beat - 1] : 0;
+        if (z.beat < MARCH_RAIN_BEATS.length) {
+            const progress = Math.max(0, (z.age - previous) / (next - previous));
+            _drawDangerZone('circle', z.x, z.y, MARCH_RAIN_RADIUS, progress, 0.6, _marchClock);
+            ctx.save(); ctx.strokeStyle = '#ffb078'; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(z.x, z.y, Math.max(1, MARCH_RAIN_RADIUS * (1 - progress)), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        const count = low ? 3 : 7;
+        ctx.save(); ctx.translate(z.x, z.y);
+        for (let j = 0; j < count; j++) {
+            const a = j * 2.39996, distance = 24 + (j % 3) * 27, x = Math.cos(a) * distance, y = Math.sin(a) * distance;
+            let drop = 0, impact = 0;
+            for (let k = 0; k < MARCH_RAIN_BEATS.length; k++) {
+                const t = z.age - MARCH_RAIN_BEATS[k];
+                if (t >= -230 && t < 0) drop = 1 + t / 230;
+                if (t >= 0 && t < 180) impact = 1 - t / 180;
             }
-            if(drop>0) {
-                ctx.globalAlpha=fade*0.35;ctx.fillStyle='#100b08';ctx.beginPath();ctx.ellipse(x,y,12,4,0,0,Math.PI*2);ctx.fill();
-                ctx.save();ctx.translate(x,y-(reduced?0:(1-drop)*65));ctx.rotate(Math.PI/2+0.15);
-                ctx.globalAlpha=fade*(0.4+drop*0.6);ctx.drawImage(_marchSprites.sword,-29,-29,58,58);ctx.restore();
-            } else if(z.beat>0) {
-                ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/2+0.15);ctx.globalAlpha=fade*0.4;
-                ctx.drawImage(_marchSprites.sword,-16,-16,32,32);ctx.restore();
+            if (z.beat > 0) {
+                ctx.globalAlpha = fade * (drop > 0 ? 0.38 : 0.75);
+                if (!_marchDrawArt('rain-sword-stuck', x - 25, y - 43 + (reduced ? 0 : (1 - fade) * 9), 50, 49)) {
+                    ctx.save(); ctx.translate(x, y - 13); ctx.rotate(Math.PI / 2);
+                    ctx.drawImage(_marchSprites.sword, -16, -16, 32, 32); ctx.restore();
+                }
             }
-            if(impact>0&&!low&&!reduced) {
-                ctx.globalAlpha=impact*fade;ctx.strokeStyle='#ffcd8d';ctx.lineWidth=1.3;
-                ctx.beginPath();ctx.moveTo(x-5,y-3);ctx.lineTo(x-12,y-10);ctx.moveTo(x+5,y-3);ctx.lineTo(x+12,y-10);ctx.stroke();
+            if (drop > 0) {
+                const ease = drop * drop, height = reduced ? 0 : (1 - ease) * 76;
+                ctx.globalAlpha = fade * (0.15 + ease * 0.3); ctx.fillStyle = '#080909';
+                ctx.beginPath(); ctx.ellipse(x, y, 4 + ease * 10, 2 + ease * 3, 0, 0, Math.PI * 2); ctx.fill();
+                if (!low && !reduced) {
+                    ctx.save(); ctx.translate(x, y - height - 40); ctx.rotate(Math.PI / 2);
+                    ctx.globalAlpha = fade * drop * 0.45;
+                    _marchDrawArt('wind-shear', -90, -17, 95, 34); ctx.restore();
+                }
+                ctx.globalAlpha = fade * (0.4 + drop * 0.6);
+                if (!_marchDrawArt('rain-sword', x - 17, y - height - 66, 34, 66)) {
+                    ctx.save(); ctx.translate(x, y - height - 26); ctx.rotate(Math.PI / 2);
+                    ctx.drawImage(_marchSprites.sword, -29, -29, 58, 58); ctx.restore();
+                }
+            }
+            if (impact > 0 && !low && !reduced) {
+                const size = 15 + (1 - impact) * 42;
+                ctx.globalAlpha = impact * fade * 0.65;
+                _marchDrawArt('launch-burst', x - size / 2, y - size / 6, size, size / 3);
+            }
+            if (fade < 1 && !low && !reduced) {
+                ctx.globalAlpha = Math.sin(fade * Math.PI) * 0.4;
+                _marchDrawArt('cut-spark', x - 3, y - 25 - (1 - fade) * 22, 6, 6);
             }
         }
         ctx.restore();
     }
-    if(!low&&!reduced) for(let i=0;i<_marchCutFx.length;i++) {
-        const f=_marchCutFx[i],p=f.age/220;
-        ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.globalAlpha=1-p;ctx.strokeStyle='#ffe3ac';ctx.lineWidth=1.4;
-        ctx.beginPath();ctx.moveTo(-3-p*12,-3-p*8);ctx.lineTo(3+p*9,3+p*8);ctx.moveTo(-3-p*8,3+p*10);ctx.lineTo(3+p*8,-3-p*10);ctx.stroke();ctx.restore();
+    if (!low && !reduced) for (let i = 0; i < _marchCutFx.length; i++) {
+        const f = _marchCutFx[i], p = f.age / 220, size = 10 + Math.sin(p * Math.PI) * 17;
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle); ctx.globalAlpha = 1 - p;
+        if (!_marchDrawArt('cut-spark', -size / 2, -size / 2, size, size)) {
+            ctx.strokeStyle = '#ffe3ac'; ctx.lineWidth = 1.4; ctx.beginPath();
+            ctx.moveTo(-size / 2, -size / 2); ctx.lineTo(size / 2, size / 2); ctx.stroke();
+        }
+        ctx.restore();
     }
 }
-
 const _marchRomans = ['·', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 function _drawMarchCounters(enemy, r) {
     const queue = enemy.marchosiasWindups ? enemy.marchosiasWindups.length : 0;
