@@ -2578,6 +2578,14 @@ function drawScatteredProjectile(p) {
         return;
     }
     const isLibra = p._statSrc === 'Skill A: Scattered Projectiles' && typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    if (p._statSrc === 'Skill A: Scattered Projectiles' && typeof _saGetStellarKit === 'function') {
+        const kit = _saGetStellarKit(isLibra ? 'crimson' : p._saTint || 'cyan');
+        const angle = Math.atan2(p.vy || 0, p.vx || 1), scale = Math.max(0.7, (p.size || 4) / 4);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle); ctx.globalAlpha = alpha;
+        if (_gfxLevel < 2 && !window._fxOpts?.reducedMotion) ctx.drawImage(kit.jet, -28 * scale, -4 * scale, 27 * scale, 8 * scale);
+        ctx.drawImage(kit.shard, -11 * scale, -4.5 * scale, 23 * scale, 9 * scale);
+        ctx.restore(); return;
+    }
     const spr = isLibra ? sprites.blood : sprites.cyan;
     const ang = Math.atan2(p.vy || 0, p.vx || 1);
     const sc = Math.max(0.7, (p.size || 4) / 4);

@@ -74,7 +74,7 @@ function _sGetSealSprite(photo) {
     const g = c.getContext('2d'); g.translate(80, 80);
     for (let i = 0; i < 8; i++) {
         const a = i * Math.PI / 4;
-        g.strokeStyle = photo ? '#b4d59c' : '#c5a5dd'; g.lineWidth = 0.9;
+        g.strokeStyle = photo ? '#69e984' : '#dc78ff'; g.lineWidth = 1.7;
         g.beginPath(); g.arc(0, 0, 62, a + 0.06, a + Math.PI / 4 - 0.06); g.stroke();
         g.save(); g.rotate(a);
         g.strokeStyle = photo ? '#f0d995' : '#e9c8f4';
@@ -119,7 +119,7 @@ function _sGetFlareSprite(kind) {
     }
 
     const rg = g.createRadialGradient(ctr, ctr, 0, ctr, ctr, 28);
-    rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rg.addColorStop(0, rim);
     rg.addColorStop(0.22, mid);
     rg.addColorStop(0.55, rim);
     rg.addColorStop(1, outer);
@@ -131,7 +131,7 @@ function _sGetFlareSprite(kind) {
     g.globalAlpha = 1;
 
     // I draw a crisp 4-point star core so additive flashes read sharp rather than muddy.
-    g.fillStyle = '#ffffff';
+    g.fillStyle = mid;
     g.beginPath();
     for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2;

@@ -127,8 +127,6 @@ function playerTakesHit(attacker) {
             let orb = skillAOrbs.splice(orbIndex, 1)[0];
 
             if (typeof _vfxSkillAOrbSacrifice === 'function') _vfxSkillAOrbSacrifice(orb.x, orb.y, player.x, player.y);
-            addExplosion(orb.x, orb.y, 40, 'yellow');
-            addExplosion(player.x, player.y, 80, 'gold');
             createParticles(player.x, player.y, 20, 'yellow', 2, 6);
 
             // Orb Retaliation: curse the host of the attacker if targetable
