@@ -66,6 +66,38 @@ const _sCache = {
     vineLeaf: null
 };
 
+const _sSealCache = {};
+function _sGetSealSprite(photo) {
+    const key = photo ? 'photo' : 'spirit';
+    if (_sSealCache[key]) return _sSealCache[key];
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    const g = c.getContext('2d'); g.translate(80, 80);
+    for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        g.strokeStyle = photo ? '#b4d59c' : '#c5a5dd'; g.lineWidth = 0.9;
+        g.beginPath(); g.arc(0, 0, 62, a + 0.06, a + Math.PI / 4 - 0.06); g.stroke();
+        g.save(); g.rotate(a);
+        g.strokeStyle = photo ? '#f0d995' : '#e9c8f4';
+        g.beginPath(); g.moveTo(54, -3); g.lineTo(59, 0); g.lineTo(54, 3);
+        g.moveTo(51, -3); g.lineTo(51, 3); g.stroke();
+        g.fillStyle = photo ? '#d5f5b8' : '#f0d6ff';
+        g.beginPath(); g.moveTo(42, 0); g.lineTo(46, -2); g.lineTo(50, 0); g.lineTo(46, 2); g.closePath(); g.fill();
+        g.restore();
+    }
+    g.strokeStyle = photo ? 'rgba(156,212,145,0.5)' : 'rgba(194,151,221,0.5)'; g.lineWidth = 0.7;
+    for (let k = 0; k < 2; k++) {
+        g.beginPath();
+        for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI / 2 + k * Math.PI / 4;
+            const x = Math.cos(a) * 37, y = Math.sin(a) * 37;
+            if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath(); g.stroke();
+    }
+    _sSealCache[key] = c;
+    return c;
+}
+
 function _sGetFlareSprite(kind) {
     if (_sCache.flares[kind]) return _sCache.flares[kind];
     const dim = 64, ctr = 32;
@@ -92,9 +124,11 @@ function _sGetFlareSprite(kind) {
     rg.addColorStop(0.55, rim);
     rg.addColorStop(1, outer);
     g.fillStyle = rg;
+    g.globalAlpha = 0.24;
     g.beginPath();
     g.arc(ctr, ctr, 28, 0, Math.PI * 2);
     g.fill();
+    g.globalAlpha = 1;
 
     // I draw a crisp 4-point star core so additive flashes read sharp rather than muddy.
     g.fillStyle = '#ffffff';
@@ -129,9 +163,9 @@ function _sGetRingSprite(kind) {
     else if (kind === 'lime') col = '#adff2f';
 
     g.shadowColor = col;
-    g.shadowBlur = 10;
+    g.shadowBlur = 0;
     g.strokeStyle = col;
-    g.lineWidth = 3.5;
+    g.lineWidth = 2;
     g.beginPath();
     g.arc(ctr, ctr, r, 0, Math.PI * 2);
     g.stroke();
@@ -157,7 +191,7 @@ function _sGetSpiritCoreSprite(size) {
     const g = c.getContext('2d');
 
     g.shadowColor = '#ff33ff';
-    g.shadowBlur = Math.min(34, sz * 1.6);
+    g.shadowBlur = 3;
     const cg = g.createRadialGradient(ctr, ctr, 0, ctr, ctr, sz);
     cg.addColorStop(0, '#ffffff');
     cg.addColorStop(0.3, '#ffaaff');
@@ -191,7 +225,7 @@ function _sGetSpiritPetalSprite(size) {
     pGrad.addColorStop(1, 'rgba(180,0,255,0)');
     g.fillStyle = pGrad;
     g.shadowColor = '#ff00ff';
-    g.shadowBlur = 12;
+    g.shadowBlur = 0;
     g.beginPath();
     g.moveTo(0, -pSize);
     g.bezierCurveTo(pSize * 0.65, -pSize * 0.2, pSize * 0.65, pSize * 0.8, 0, pSize * 1.3);
@@ -250,8 +284,8 @@ function _sGetPhotoSprites() {
     aura.width = aura.height = auraR * 2;
     const ag = aura.getContext('2d');
     const auraGrad = ag.createRadialGradient(auraR, auraR, 0, auraR, auraR, size * 2.8);
-    auraGrad.addColorStop(0, 'rgba(45,255,115,0.28)');
-    auraGrad.addColorStop(0.5, 'rgba(45,255,115,0.10)');
+    auraGrad.addColorStop(0, 'rgba(45,255,115,0.1)');
+    auraGrad.addColorStop(0.5, 'rgba(45,255,115,0.02)');
     auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ag.fillStyle = auraGrad;
     ag.beginPath();
@@ -308,7 +342,7 @@ function _sGetPhotoSprites() {
     const wg = wing.getContext('2d');
     wg.translate(wingOx, wingOy);
     wg.shadowColor = 'rgba(167,255,197,0.85)';
-    wg.shadowBlur = 14;
+    wg.shadowBlur = 2;
     const wg1 = wg.createLinearGradient(-size * 1.8, -size * 0.5, 0, size * 0.5);
     wg1.addColorStop(0, 'rgba(230,255,240,0.92)');
     wg1.addColorStop(0.42, 'rgba(77,255,145,0.72)');
@@ -348,7 +382,7 @@ function _sGetPhotoSprites() {
     const bg = body.getContext('2d');
     bg.translate(bodyCtr, bodyCtr);
     bg.shadowColor = '#a7ffc5';
-    bg.shadowBlur = 16;
+    bg.shadowBlur = 3;
     const cg = bg.createRadialGradient(0, 0, 0, 0, 0, size);
     cg.addColorStop(0, 'rgba(255,255,255,1)');
     cg.addColorStop(0.3, 'rgba(167,255,197,0.9)');
@@ -566,8 +600,8 @@ function _sGetSpinnerHaloSprite(boosted) {
     c.width = c.height = dim;
     const g = c.getContext('2d');
     const rg = g.createRadialGradient(ctr, ctr, 0, ctr, ctr, 78);
-    rg.addColorStop(0, boosted ? 'rgba(255,155,220,0.58)' : 'rgba(255,68,170,0.40)');
-    rg.addColorStop(0.65, boosted ? 'rgba(255,90,185,0.20)' : 'rgba(255,68,170,0.12)');
+    rg.addColorStop(0, boosted ? 'rgba(255,155,220,0.18)' : 'rgba(255,68,170,0.12)');
+    rg.addColorStop(0.65, boosted ? 'rgba(255,90,185,0.045)' : 'rgba(255,68,170,0.03)');
     rg.addColorStop(1, 'rgba(255,68,170,0)');
     g.fillStyle = rg;
     g.beginPath();
@@ -1242,8 +1276,8 @@ function _drawNormalSpirit(spirit) {
 
         const halo = _getGlowSprite('rgba(255,35,120,0.45)', 20);
         if (halo) {
-            const hr = 65 + chargeRatio * 95;
-            ctx.globalAlpha = (0.35 + chargeRatio * 0.45) * bright;
+            const hr = 42 + chargeRatio * 40;
+            ctx.globalAlpha = (0.12 + chargeRatio * 0.16) * bright;
             ctx.drawImage(halo, -hr, -hr, hr * 2, hr * 2);
         }
 
@@ -1285,12 +1319,18 @@ function _drawNormalSpirit(spirit) {
     ctx.translate(sx, sy);
 
     // Background glow behind the halo (cached sprites, zero shadowBlur)
-    const bgR = size * 5.2;
+    const bgR = size * 2.7;
     const bgGlow = _getGlowSprite('rgba(200,20,255,0.42)', 20);
-    if (bgGlow) ctx.drawImage(bgGlow, -bgR, -bgR, bgR * 2, bgR * 2);
-    const bgR2 = size * 2.6;
+    ctx.globalAlpha = 0.24 * bright;
+    if (allowGlow && bgGlow) ctx.drawImage(bgGlow, -bgR, -bgR, bgR * 2, bgR * 2);
+    const bgR2 = size * 1.6;
     const bgGlow2 = _getGlowSprite('rgba(255,120,255,0.35)', 20);
-    if (bgGlow2) ctx.drawImage(bgGlow2, -bgR2, -bgR2, bgR2 * 2, bgR2 * 2);
+    ctx.globalAlpha = 0.18 * bright;
+    if (allowGlow && bgGlow2) ctx.drawImage(bgGlow2, -bgR2, -bgR2, bgR2 * 2, bgR2 * 2);
+    ctx.globalAlpha = 0.65 * bright;
+    const sealR = size * 2.9;
+    ctx.drawImage(_sGetSealSprite(false), -sealR, -sealR, sealR * 2, sealR * 2);
+    ctx.globalAlpha = 1;
 
     // Outer dashed halo ring
     const haloR = size * 2.4;
@@ -1648,7 +1688,7 @@ function drawPhotokrystos(spirit) {
 
         ctx.save();
         // Low-alpha verdant border wash so enemy bullets in the arena stay crisp
-        const barrierAlpha = btmRatio * 0.11;
+        const barrierAlpha = btmRatio * 0.025;
         ctx.fillStyle = `rgba(0,210,95,${barrierAlpha})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1736,22 +1776,22 @@ function drawPhotokrystos(spirit) {
             // Multi-layer beam (zero per-frame gradients or shadowBlur)
             if (allowGlow && !low) ctx.globalCompositeOperation = 'lighter';
             ctx.lineCap = 'round';
-            ctx.strokeStyle = `rgba(0,255,105,${0.26 * pulse * bright})`;
-            ctx.lineWidth = 46 * pulse;
+            ctx.strokeStyle = `rgba(0,255,105,${0.075 * pulse * bright})`;
+            ctx.lineWidth = 44;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(endX, endY);
             ctx.stroke();
 
             ctx.strokeStyle = `rgba(74,255,145,${0.72 * pulse * bright})`;
-            ctx.lineWidth = 17 * pulse;
+            ctx.lineWidth = 12 * pulse;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(endX, endY);
             ctx.stroke();
 
             ctx.strokeStyle = `rgba(245,255,248,${0.96 * bright})`;
-            ctx.lineWidth = 5.5 * pulse;
+            ctx.lineWidth = 3.2 * pulse;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(endX, endY);
@@ -1864,6 +1904,13 @@ function drawPhotokrystos(spirit) {
     ctx.scale(-wingScale, 1);
     ctx.drawImage(ps.wing, -ps.wingOx, -ps.wingOy);
     ctx.restore();
+
+    if (!low) {
+        const sealR = size * 2.1;
+        ctx.globalAlpha = departAlpha * 0.5;
+        ctx.drawImage(_sGetSealSprite(true), -sealR, -sealR, sealR * 2, sealR * 2);
+        ctx.globalAlpha = departAlpha;
+    }
 
     // Crystal body
     ctx.save();
@@ -2147,7 +2194,9 @@ function drawPhotoBrang(b) {
             const halo = _sGetBrangHaloSprite(!!b._recalling);
             if (allowGlow) ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 0.72 + pulse * 0.25;
-            ctx.drawImage(halo, -haloR, -haloR, haloR * 2, haloR * 2);
+            ctx.globalAlpha *= 0.32;
+        ctx.drawImage(halo, -haloR, -haloR, haloR * 2, haloR * 2);
+        ctx.globalAlpha = 1;
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = 'source-over';
         }

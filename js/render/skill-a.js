@@ -72,14 +72,14 @@ function _saBuildOrbSprite(variant) {
 
     if (variant === 'gold' || variant === 'bloodGold') {
         const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
-        outer.addColorStop(0, 'rgba(255, 224, 102, 0.55)');
-        outer.addColorStop(0.5, 'rgba(255, 170, 0, 0.22)');
+        outer.addColorStop(0, 'rgba(255, 224, 102, 0.16)');
+        outer.addColorStop(0.5, 'rgba(255, 170, 0, 0.04)');
         outer.addColorStop(1, 'rgba(255, 140, 0, 0)');
         g.fillStyle = outer;
         g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
 
         const body = g.createRadialGradient(c, c, 0, c, c, r);
-        body.addColorStop(0, '#ffffff');
+        body.addColorStop(0, '#dcf6ff');
         body.addColorStop(0.35, '#ffe066');
         body.addColorStop(0.78, '#ffaa00');
         body.addColorStop(1, 'rgba(200, 100, 0, 0.4)');
@@ -91,16 +91,16 @@ function _saBuildOrbSprite(variant) {
         g.beginPath(); g.arc(c, c, r * 0.88, 0, Math.PI * 2); g.stroke();
     } else {
         const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
-        outer.addColorStop(0, 'rgba(125, 249, 255, 0.52)');
-        outer.addColorStop(0.5, 'rgba(0, 180, 255, 0.22)');
+        outer.addColorStop(0, 'rgba(125, 249, 255, 0.15)');
+        outer.addColorStop(0.5, 'rgba(0, 180, 255, 0.04)');
         outer.addColorStop(1, 'rgba(0, 102, 204, 0)');
         g.fillStyle = outer;
         g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
 
         const body = g.createRadialGradient(c, c, 0, c, c, r);
         body.addColorStop(0, '#ffffff');
-        body.addColorStop(0.35, '#7df9ff');
-        body.addColorStop(0.78, '#00d4ff');
+        body.addColorStop(0.35, '#44aace');
+        body.addColorStop(0.78, '#075676');
         body.addColorStop(1, 'rgba(0, 102, 204, 0.42)');
         g.fillStyle = body;
         g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
@@ -132,6 +132,27 @@ function _saBuildOrbSprite(variant) {
         g.beginPath(); g.arc(c, c, r * 1.18, 0, Math.PI * 2); g.stroke();
     }
 
+    // I keep the round shell and etch a small stellar core inside it.
+    const blood = variant === 'bloodCyan' || variant === 'bloodGold';
+    const gold = variant === 'gold' || variant === 'bloodGold';
+    g.strokeStyle = blood ? '#ff798a' : gold ? '#fff1b5' : '#b6f6ff';
+    g.lineWidth = 1.1;
+    g.beginPath(); g.arc(c, c, r * 0.94, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = blood ? 'rgba(255,140,150,0.6)' : 'rgba(216,246,255,0.6)';
+    g.lineWidth = 0.7;
+    g.beginPath(); g.ellipse(c, c, r * 0.84, r * 0.3, -0.55, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = blood ? '#ffe2d7' : '#ffffff';
+    g.beginPath();
+    for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, sr = k % 2 ? 1.5 : r * 0.56;
+        const x = c + Math.cos(a) * sr, y = c + Math.sin(a) * sr;
+        if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath(); g.fill();
+    for (let k = 0; k < 3; k++) {
+        const a = k * 2.2 + 0.8;
+        g.fillRect(c + Math.cos(a) * r * 0.64 - 0.65, c + Math.sin(a) * r * 0.64 - 0.65, 1.3, 1.3);
+    }
     _saOrbSpriteCache[variant] = off;
     return off;
 }
@@ -217,10 +238,10 @@ function _saGetRing(key, rimCol, coreCol) {
     off.width = off.height = dim;
     const g = off.getContext('2d');
     g.strokeStyle = rimCol;
-    g.lineWidth = 8;
+    g.lineWidth = 3.2;
     g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = coreCol || '#ffffff';
-    g.lineWidth = 2.5;
+    g.lineWidth = 1.4;
     g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
     _saRingCache[key] = off;
     return off;
@@ -237,7 +258,7 @@ function _saGetStar(key, rimCol) {
     glow.addColorStop(0.28, rimCol);
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     g.fillStyle = glow;
-    g.fillRect(0, 0, dim, dim);
+    g.globalAlpha = 0.2; g.fillRect(0, 0, dim, dim); g.globalAlpha = 1;
 
     g.fillStyle = rimCol;
     g.beginPath();
@@ -310,7 +331,9 @@ function _saGetBloodPoolSprite(idx) {
 }
 
 function _saGetBinaryRingCanvas(quantR) {
-    if (_saBinaryRingCache.has(quantR)) return _saBinaryRingCache.get(quantR);
+    const blood = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const cacheKey = quantR + (blood ? '_blood' : '_sky');
+    if (_saBinaryRingCache.has(cacheKey)) return _saBinaryRingCache.get(cacheKey);
     if (_saBinaryRingCache.size >= 2) {
         const firstKey = _saBinaryRingCache.keys().next().value;
         _saBinaryRingCache.delete(firstKey);
@@ -321,21 +344,22 @@ function _saGetBinaryRingCanvas(quantR) {
     const off = document.createElement('canvas');
     off.width = off.height = dim;
     const g = off.getContext('2d');
-    const count = Math.max(48, Math.min(180, Math.floor((2 * Math.PI * quantR) / 14)));
-    g.font = 'bold 11px monospace';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2;
-        const wave = 0.25 + 0.45 * Math.abs(Math.sin(i * 0.35));
-        g.save();
-        g.translate(ctr + Math.cos(angle) * quantR, ctr + Math.sin(angle) * quantR);
-        g.rotate(angle + Math.PI / 2);
-        g.fillStyle = `rgba(0, 226, 255, ${wave.toFixed(2)})`;
-        g.fillText((i % 3 === 0) ? '1' : '0', 0, 0);
-        g.restore();
+    // I bake an astronomical rim and twelve small constellations.
+    g.strokeStyle = blood ? 'rgba(205,110,140,0.22)' : 'rgba(126,218,255,0.22)'; g.lineWidth = 0.8;
+    g.beginPath(); g.arc(ctr, ctr, quantR, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const x = ctr + Math.cos(a) * quantR, y = ctr + Math.sin(a) * quantR;
+        const b = a + 0.065, d = quantR - 6 - (i % 3) * 4;
+        const nx = ctr + Math.cos(b) * d, ny = ctr + Math.sin(b) * d;
+        const ex = ctr + Math.cos(a + 0.1) * (quantR - 3), ey = ctr + Math.sin(a + 0.1) * (quantR - 3);
+        g.strokeStyle = blood ? 'rgba(235,145,170,0.42)' : 'rgba(155,224,255,0.42)'; g.lineWidth = 0.8;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.lineTo(ex, ey); g.stroke();
+        g.fillStyle = blood ? '#ffd7db' : '#d8f6ff'; g.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
+        const s = i % 3 === 0 ? 3.7 : 2;
+        g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + 0.8, y); g.lineTo(x, y + s); g.lineTo(x - 0.8, y); g.closePath(); g.fill();
     }
-    _saBinaryRingCache.set(quantR, off);
+    _saBinaryRingCache.set(cacheKey, off);
     return off;
 }
 
@@ -697,7 +721,7 @@ function drawSkillA() {
 
     _saDrawTitleFlash(now);
 
-    // Binary sensor ring: cached once per quantized radius and rotated in a single drawImage.
+    // I rotate the cached celestial chart around the spherical orbs.
     if (typeof skillASensorRadius !== 'undefined' && skillASensorRadius > 12) {
         const quantR = Math.max(16, Math.round(skillASensorRadius / 8) * 8);
         const ringCanvas = _saGetBinaryRingCanvas(quantR);
@@ -738,6 +762,22 @@ function drawSkillA() {
         }
     }
 
+    if (gfx.lvl < 3) {
+        ctx.save(); ctx.strokeStyle = isLibra ? '#bf657e' : '#8bc6ee';
+        ctx.lineWidth = 0.65; ctx.globalAlpha = gfx.lvl === 0 ? 0.24 : 0.16;
+        ctx.beginPath();
+        let previous = null, links = 0;
+        for (let i = 0; i < skillAOrbs.length && links < 12; i++) {
+            const o = skillAOrbs[i];
+            if (o.target || o._pierced || o.isDefensive) continue;
+            if (previous && Math.abs(previous.radius - o.radius) < 2 && Math.hypot(o.x - previous.x, o.y - previous.y) < 85) {
+                ctx.moveTo(previous.x, previous.y); ctx.lineTo(o.x, o.y); links++;
+            }
+            previous = o;
+        }
+        ctx.stroke(); ctx.restore();
+    }
+
     // Batched homing/pierce trails (zero per-orb allocations).
     if (!gfx.reduced && gfx.lvl < 3) {
         ctx.save();
@@ -746,7 +786,7 @@ function drawSkillA() {
             ctx.strokeStyle = pass === 0
                 ? (isLibra ? 'rgba(255, 59, 78, 0.65)' : 'rgba(0, 220, 255, 0.65)')
                 : (pass === 1 ? 'rgba(255, 224, 102, 0.72)' : 'rgba(255, 255, 255, 0.75)');
-            ctx.lineWidth = pass === 2 ? 1.5 : 4.0;
+            ctx.lineWidth = pass === 2 ? 1 : 2.2;
             ctx.beginPath();
             let anySeg = false;
             for (let i = 0; i < skillAOrbs.length; i++) {
@@ -774,7 +814,7 @@ function drawSkillA() {
     for (let i = 0; i < skillAOrbs.length; i++) {
         const orb = skillAOrbs[i];
         const phase = orb.angle || (i * 0.7);
-        const pulse = gfx.reduced ? 1 : (1 + 0.14 * Math.abs(Math.sin(now / 220 + phase)));
+        const pulse = gfx.reduced ? 1 : (1 + 0.045 * Math.abs(Math.sin(now / 420 + phase)));
         const r = (orb.size || 8) * pulse;
         const half = r * (32 / 14);
         const sprite = orb.isDefensive ? goldSprite : cyanSprite;
@@ -797,7 +837,7 @@ function drawSkillA() {
             ctx.drawImage(lanceSprite, -lw * 0.62, -lh / 2, lw, lh);
             ctx.restore();
         } else if (!orb.isDefensive && !gfx.reduced && gfx.lvl === 0) {
-            const dotAngle = now / 450 + phase * 1.7;
+            const dotAngle = now / 1200 + phase * 1.7;
             ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
             ctx.fillRect(
                 orb.x + Math.cos(dotAngle) * r * 0.72 - 1.2,
@@ -918,7 +958,7 @@ function drawSkillAVfx() {
 
         ctx.globalAlpha = alpha * 0.45;
         ctx.strokeStyle = _saColHex(a.col);
-        ctx.lineWidth = 4.5 * (1 - t * 0.4);
+        ctx.lineWidth = 2.8 * (1 - t * 0.4);
         ctx.stroke();
 
         ctx.globalAlpha = alpha * 0.95;

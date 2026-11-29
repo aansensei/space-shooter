@@ -59,10 +59,12 @@ function _marchSweepHit(ax, ay, bx, by, radius) {
 }
 
 function _marchCutsShot(p, ax, ay, radius = 4) {
-    return _marchCutsPath(ax, ay, p.x, p.y, radius);
+    if (!p || (p.type !== 'player_auto' && p.type !== 'sentinel_auto')) return false;
+    return _marchCutsPath(ax, ay, p.x, p.y, radius, true);
 }
 
-function _marchCutsPath(ax, ay, bx, by, radius = 4) {
+function _marchCutsPath(ax, ay, bx, by, radius = 4, ordinaryShot = false) {
+    if (!ordinaryShot) return false;
     for (let i = 0; i < marchosiasBlades.length + _marchExitedBlades.length; i++) {
         const b = i < marchosiasBlades.length ? marchosiasBlades[i] : _marchExitedBlades[i - marchosiasBlades.length];
         if (!b.active || b.delay > 0) continue;
