@@ -1,5 +1,5 @@
 // Pisces: Space Journey. Copyright (c) 2024 An Nguyen. Licensed under the PolyForm Noncommercial License 1.0.0.
-// render/skill-a.js — extracted from render.js (Thunder Orbs).
+// render/skill-a.js -- Thunder Orbs & Libra Blood Arrow VFX.
 
 // Blood Arrow (Libra) commissioned art, Dark Fantasy ink-wash redesign -
 // drawn on top of the procedural vector arrowhead in drawSolArrows() below,
@@ -12,134 +12,1073 @@ const _solArrowSecondaryImg = new Image();
 _solArrowSecondaryImg.src = 'assets/images/game/effects/sol-arrow-secondary.png';
 _solArrowSecondaryImg.decode().catch(() => {});
 
-function drawSkillA() {
-    const now = performance.now();
+// I use _fxNow when available so animations freeze cleanly during pause or cutscenes.
+function _saNow() {
+    return typeof _fxNow === 'function' ? _fxNow() : performance.now();
+}
 
-    // TITLE FLASH khi skill A vừa kích hoạt
-    {
-        const elapsed = now - lastSkillA;
-        const textT = Math.min(elapsed / 150, 1) * Math.max(0, 1 - (elapsed - 150) / 1200);
-        if (textT > 0.02) {
-            ctx.save();
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+const _saGfxState = { lvl: 0, mob: false, reduced: false, glow: true, particlesOn: true, bright: 1 };
+let _saRandomState = 0x6d2b79f5;
+function _saRandom() {
+    _saRandomState ^= _saRandomState << 13;
+    _saRandomState ^= _saRandomState >>> 17;
+    _saRandomState ^= _saRandomState << 5;
+    return (_saRandomState >>> 0) / 4294967296;
+}
 
-            ctx.globalAlpha = textT * 0.26;
-            ctx.font = 'bold 110px serif';
-            ctx.fillStyle = '#00eeff';
-            if (!_mobPerf) ctx.shadowColor = '#00aaff'; if (!_mobPerf) ctx.shadowBlur = 45;
-            ctx.fillText('星王天雷爆星', player.x, player.y - 80);
+function _saGfx() {
+    const lvl = typeof _gfxLevel !== 'undefined' ? _gfxLevel : (window._gfxLevel || 0);
+    const mob = typeof _mobPerf !== 'undefined' ? _mobPerf : (lvl >= 2);
+    const o = window._fxOpts;
+    const reduced = !!(o && o.reducedMotion);
+    const glow = !mob && lvl < 2 && (!o || o.glow !== false);
+    const particlesOn = !o || o.particles !== false;
+    const bright = Math.max(0, Math.min(1, o && o.fxBrightness != null ? o.fxBrightness / 100 : 1));
+    const state = _saGfxState;
+    state.lvl = lvl; state.mob = mob; state.reduced = reduced; state.glow = glow;
+    state.particlesOn = particlesOn; state.bright = bright;
+    return state;
+}
 
-            ctx.globalAlpha = textT * 0.92;
-            ctx.font = 'bold 29px "Arial Black", sans-serif';
-            ctx.fillStyle = '#ffffff';
-            if (!_mobPerf) ctx.shadowColor = '#00ddff'; if (!_mobPerf) ctx.shadowBlur = 26;
-            ctx.fillText('CELESTIAL THUNDERBURST', player.x, player.y - 122);
+function _saEaseOutCubic(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - u * u * u;
+}
 
-            ctx.globalAlpha = textT * 0.92;
-            ctx.font = 'italic 13px monospace';
-            ctx.fillStyle = '#88eeff';
-            if (!_mobPerf) ctx.shadowBlur = 10;
-            ctx.fillText('— Tinh Vương: Thiên Lôi Bộc Tinh —', player.x, player.y - 98);
-            ctx.restore();
+function _saEaseOutQuad(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - u * u;
+}
+
+// Offscreen sprite caches: baked once, drawn via drawImage with zero per-frame allocations.
+const _saOrbSpriteCache = {};
+const _saGlowCache = {};
+const _saRingCache = {};
+const _saStarCache = {};
+const _saBloodPoolCache = [];
+const _saBinaryRingCache = new Map();
+let _saHexGuardSprite = null;
+let _saLanceCyanSprite = null;
+let _saLanceBloodSprite = null;
+let _saArrowGlowSprite = null;
+let _saSilencedRadii = [];
+
+function _saBuildOrbSprite(variant) {
+    if (_saOrbSpriteCache[variant]) return _saOrbSpriteCache[variant];
+    const dim = 64, c = dim / 2, r = 14;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+
+    if (variant === 'gold' || variant === 'bloodGold') {
+        const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
+        outer.addColorStop(0, 'rgba(255, 224, 102, 0.55)');
+        outer.addColorStop(0.5, 'rgba(255, 170, 0, 0.22)');
+        outer.addColorStop(1, 'rgba(255, 140, 0, 0)');
+        g.fillStyle = outer;
+        g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
+
+        const body = g.createRadialGradient(c, c, 0, c, c, r);
+        body.addColorStop(0, '#ffffff');
+        body.addColorStop(0.35, '#ffe066');
+        body.addColorStop(0.78, '#ffaa00');
+        body.addColorStop(1, 'rgba(200, 100, 0, 0.4)');
+        g.fillStyle = body;
+        g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
+
+        g.strokeStyle = 'rgba(255, 245, 180, 0.75)';
+        g.lineWidth = 1.4;
+        g.beginPath(); g.arc(c, c, r * 0.88, 0, Math.PI * 2); g.stroke();
+    } else {
+        const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
+        outer.addColorStop(0, 'rgba(125, 249, 255, 0.52)');
+        outer.addColorStop(0.5, 'rgba(0, 180, 255, 0.22)');
+        outer.addColorStop(1, 'rgba(0, 102, 204, 0)');
+        g.fillStyle = outer;
+        g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
+
+        const body = g.createRadialGradient(c, c, 0, c, c, r);
+        body.addColorStop(0, '#ffffff');
+        body.addColorStop(0.35, '#7df9ff');
+        body.addColorStop(0.78, '#00d4ff');
+        body.addColorStop(1, 'rgba(0, 102, 204, 0.42)');
+        g.fillStyle = body;
+        g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
+
+        // Subtle 4-point celestial star glint inside the orb core.
+        g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        g.beginPath();
+        g.moveTo(c, c - r * 0.75); g.lineTo(c + 2.2, c); g.lineTo(c, c + r * 0.75); g.lineTo(c - 2.2, c);
+        g.closePath(); g.fill();
+        g.beginPath();
+        g.moveTo(c - r * 0.75, c); g.lineTo(c, c + 2.2); g.lineTo(c + r * 0.75, c); g.lineTo(c, c - 2.2);
+        g.closePath(); g.fill();
+    }
+
+    if (variant === 'bloodCyan' || variant === 'bloodGold') {
+        const veil = g.createRadialGradient(c, c, r * 0.25, c, c, r * 1.4);
+        veil.addColorStop(0, 'rgba(184, 10, 22, 0)');
+        veil.addColorStop(0.58, variant === 'bloodGold' ? 'rgba(184, 10, 22, 0.36)' : 'rgba(200, 15, 30, 0.56)');
+        veil.addColorStop(0.85, 'rgba(28, 0, 5, 0.78)');
+        veil.addColorStop(1, 'rgba(28, 0, 5, 0)');
+        g.fillStyle = veil;
+        g.beginPath(); g.arc(c, c, r * 1.4, 0, Math.PI * 2); g.fill();
+
+        g.strokeStyle = variant === 'bloodGold' ? 'rgba(255, 160, 60, 0.75)' : 'rgba(255, 59, 78, 0.85)';
+        g.lineWidth = 1.6;
+        g.beginPath(); g.arc(c, c, r * 1.05, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(20, 0, 4, 0.82)';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.arc(c, c, r * 1.18, 0, Math.PI * 2); g.stroke();
+    }
+
+    _saOrbSpriteCache[variant] = off;
+    return off;
+}
+
+function _saGetHexGuardSprite() {
+    if (_saHexGuardSprite) return _saHexGuardSprite;
+    const dim = 52, c = dim / 2, r = 19;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    g.strokeStyle = 'rgba(255, 224, 102, 0.85)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i;
+        const px = c + Math.cos(a) * r, py = c + Math.sin(a) * r;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i += 2) {
+        const a = (Math.PI / 3) * i;
+        g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 1.8, 0, Math.PI * 2); g.fill();
+    }
+    _saHexGuardSprite = off;
+    return off;
+}
+
+function _saGetLanceSprite(isLibra) {
+    if (isLibra && _saLanceBloodSprite) return _saLanceBloodSprite;
+    if (!isLibra && _saLanceCyanSprite) return _saLanceCyanSprite;
+    const w = 64, h = 44, cy = h / 2;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const g = off.getContext('2d');
+    const rim = isLibra ? 'rgba(255, 59, 78, 0.85)' : 'rgba(125, 249, 255, 0.9)';
+    const fill = isLibra ? 'rgba(184, 10, 22, 0.28)' : 'rgba(0, 212, 255, 0.26)';
+    g.beginPath();
+    g.moveTo(w - 4, cy);
+    g.lineTo(14, cy - 16);
+    g.lineTo(24, cy);
+    g.lineTo(14, cy + 16);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    g.strokeStyle = rim;
+    g.lineWidth = 2;
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(w - 3, cy);
+    g.lineTo(26, cy - 7);
+    g.moveTo(w - 3, cy);
+    g.lineTo(26, cy + 7);
+    g.stroke();
+    if (isLibra) _saLanceBloodSprite = off;
+    else _saLanceCyanSprite = off;
+    return off;
+}
+
+function _saGetGlow(key, innerCol, outerCol) {
+    if (_saGlowCache[key]) return _saGlowCache[key];
+    const dim = 128, c = dim / 2;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    const grad = g.createRadialGradient(c, c, 0, c, c, c);
+    grad.addColorStop(0, innerCol);
+    grad.addColorStop(0.38, outerCol);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, dim, dim);
+    _saGlowCache[key] = off;
+    return off;
+}
+
+function _saGetRing(key, rimCol, coreCol) {
+    if (_saRingCache[key]) return _saRingCache[key];
+    const dim = 128, c = dim / 2, r = 50;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    g.strokeStyle = rimCol;
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = coreCol || '#ffffff';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
+    _saRingCache[key] = off;
+    return off;
+}
+
+function _saGetStar(key, rimCol) {
+    if (_saStarCache[key]) return _saStarCache[key];
+    const dim = 96, c = dim / 2;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    const glow = g.createRadialGradient(c, c, 0, c, c, c * 0.72);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+    glow.addColorStop(0.28, rimCol);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, dim, dim);
+
+    g.fillStyle = rimCol;
+    g.beginPath();
+    g.moveTo(c, 4); g.lineTo(c + 5, c); g.lineTo(c, dim - 4); g.lineTo(c - 5, c);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(4, c); g.lineTo(c, c + 5); g.lineTo(dim - 4, c); g.lineTo(c, c - 5);
+    g.closePath(); g.fill();
+
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(c, 12); g.lineTo(c + 2.4, c); g.lineTo(c, dim - 12); g.lineTo(c - 2.4, c);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(12, c); g.lineTo(c, c + 2.4); g.lineTo(dim - 12, c); g.lineTo(c, c - 2.4);
+    g.closePath(); g.fill();
+
+    _saStarCache[key] = off;
+    return off;
+}
+
+function _saGetArrowGlowSprite() {
+    if (_saArrowGlowSprite) return _saArrowGlowSprite;
+    const w = 128, h = 96;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const g = off.getContext('2d');
+    const grad = g.createRadialGradient(w * 0.52, h / 2, 4, w * 0.52, h / 2, w * 0.46);
+    grad.addColorStop(0, 'rgba(255, 59, 78, 0.55)');
+    grad.addColorStop(0.55, 'rgba(184, 10, 22, 0.22)');
+    grad.addColorStop(1, 'rgba(184, 10, 22, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    _saArrowGlowSprite = off;
+    return off;
+}
+
+function _saGetBloodPoolSprite(idx) {
+    if (_saBloodPoolCache[idx]) return _saBloodPoolCache[idx];
+    const dim = 128, c = dim / 2, baseR = 38;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    const pts = [];
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+        const ang = (Math.PI * 2 / n) * i;
+        const jitter = 0.74 + 0.34 * (0.5 + 0.5 * Math.sin(i * 2.3 + idx * 1.9));
+        pts.push({ x: c + Math.cos(ang) * baseR * jitter, y: c + Math.sin(ang) * baseR * jitter });
+    }
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+        if (i === 0) g.moveTo(pts[i].x, pts[i].y); else g.lineTo(pts[i].x, pts[i].y);
+    }
+    g.closePath();
+    const grad = g.createRadialGradient(c, c, 0, c, c, baseR * 1.15);
+    grad.addColorStop(0, 'rgba(165, 8, 16, 0.92)');
+    grad.addColorStop(0.68, 'rgba(110, 0, 8, 0.85)');
+    grad.addColorStop(1, 'rgba(55, 0, 5, 0.65)');
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = 'rgba(14, 0, 4, 0.65)';
+    g.lineWidth = 2.4;
+    g.stroke();
+    g.strokeStyle = 'rgba(220, 30, 45, 0.42)';
+    g.lineWidth = 1.2;
+    g.stroke();
+    _saBloodPoolCache[idx] = off;
+    return off;
+}
+
+function _saGetBinaryRingCanvas(quantR) {
+    if (_saBinaryRingCache.has(quantR)) return _saBinaryRingCache.get(quantR);
+    if (_saBinaryRingCache.size >= 2) {
+        const firstKey = _saBinaryRingCache.keys().next().value;
+        _saBinaryRingCache.delete(firstKey);
+    }
+    const pad = 16;
+    const dim = quantR * 2 + pad * 2;
+    const ctr = dim / 2;
+    const off = document.createElement('canvas');
+    off.width = off.height = dim;
+    const g = off.getContext('2d');
+    const count = Math.max(48, Math.min(180, Math.floor((2 * Math.PI * quantR) / 14)));
+    g.font = 'bold 11px monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const wave = 0.25 + 0.45 * Math.abs(Math.sin(i * 0.35));
+        g.save();
+        g.translate(ctr + Math.cos(angle) * quantR, ctr + Math.sin(angle) * quantR);
+        g.rotate(angle + Math.PI / 2);
+        g.fillStyle = `rgba(0, 226, 255, ${wave.toFixed(2)})`;
+        g.fillText((i % 3 === 0) ? '1' : '0', 0, 0);
+        g.restore();
+    }
+    _saBinaryRingCache.set(quantR, off);
+    return off;
+}
+
+// Pooled VFX state for Skill A + Libra combat events.
+const _SA_MAX_BURSTS = 64;
+const _SA_MAX_ARCS = 48;
+const _SA_MAX_CUTS = 24;
+const _SA_MAX_SLASHES = 48;
+const _saBursts = [];
+const _saArcs = [];
+const _saCuts = [];
+const _saSlashes = [];
+let _saLastTitleDrawnFrame = -1;
+let _saActivateAt = -Infinity;
+
+function _resetSkillAVfx() {
+    _saBursts.length = 0;
+    _saArcs.length = 0;
+    _saCuts.length = 0;
+    _saSlashes.length = 0;
+    _saLastTitleDrawnFrame = -1; _saActivateAt = -Infinity;
+    _saSilencedRadii.length = 0;
+    if (window._solArrowParticles) window._solArrowParticles.length = 0;
+    if (window._solArrowLilies) window._solArrowLilies.length = 0;
+    if (window._bloodPoolSplats) window._bloodPoolSplats.length = 0;
+    if (window._bloodDripState) {
+        window._bloodDripState.streaks.length = 0; window._bloodDripState.wasActive = false;
+        window._bloodDripState._drawAt = undefined;
+    }
+}
+if (typeof _registerFxPoolReset === 'function') _registerFxPoolReset(_resetSkillAVfx);
+
+function _saPushCapped(pool, cap, obj) {
+    if (pool.length >= cap) pool.shift();
+    pool.push(obj);
+}
+
+function _saMakeBoltOffsets(segs, jitter) {
+    const offsets = [];
+    for (let i = 1; i < segs; i++) {
+        offsets.push((_saRandom() - 0.5) * jitter);
+    }
+    return offsets;
+}
+
+function _vfxSkillAActivate(x, y, isLibra) {
+    _saActivateAt = _saNow();
+    const gfx = _saGfx();
+    const col = isLibra ? 'crimson' : 'cyan';
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x, y, r: 96, age: 0, dur: 260, kind: 'activate', col,
+    });
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    const count = gfx.lvl === 0 ? 8 : 5;
+    for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 / count) * i + (_saRandom() - 0.5) * 0.25;
+        const len = 54 + _saRandom() * 28;
+        _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+            x1: x, y1: y,
+            x2: x + Math.cos(ang) * len, y2: y + Math.sin(ang) * len,
+            age: 0, dur: 150, col,
+            offsets: _saMakeBoltOffsets(4, 14),
+        });
+    }
+}
+
+function _vfxBloodArrowStackGain(x, y) {
+    const gfx = _saGfx();
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x, y: y - 34, r: 42, age: 0, dur: 240, kind: 'stack', col: 'crimson',
+    });
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: x, y1: y, x2: x, y2: y - 36,
+        age: 0, dur: 150, col: 'crimson',
+        offsets: _saMakeBoltOffsets(3, 8),
+    });
+}
+
+function _vfxSkillAOrbLock(x, y, target, isDefensive, isLibra) {
+    if (!target) return;
+    const gfx = _saGfx();
+    const col = isLibra ? 'crimson' : (isDefensive ? 'gold' : 'cyan');
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: target.x, y: target.y, r: Math.max(20, (target.size || 24) * 0.72),
+        age: 0, dur: 140, kind: 'lock', col,
+    });
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: x, y1: y, x2: target.x, y2: target.y,
+        age: 0, dur: 120, col,
+        offsets: _saMakeBoltOffsets(4, 12),
+    });
+}
+
+function _vfxSkillAOrbHit(x, y, target, isDefensive, isPierce, isLibra, shatterCount, didTrueDmg) {
+    const gfx = _saGfx();
+    const col = isLibra ? 'crimson' : (isDefensive ? 'gold' : 'cyan');
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x, y, r: isPierce ? 36 : 46, age: 0, dur: 130,
+        kind: shatterCount >= 16 ? 'shatter16' : 'hit', col,
+    });
+    if (didTrueDmg && !gfx.reduced) {
+        _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
+            x, y, angle: -0.68, len: 34, age: 0, dur: 130,
+            col: isLibra ? 'crimson' : 'cyan', kind: 'truedmg',
+        });
+    }
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    const needleCount = gfx.lvl === 0 ? 5 : 3;
+    for (let i = 0; i < needleCount; i++) {
+        const ang = (Math.PI * 2 / needleCount) * i + _saRandom() * 0.5;
+        const len = 24 + _saRandom() * 14;
+        _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+            x1: x, y1: y, x2: x + Math.cos(ang) * len, y2: y + Math.sin(ang) * len,
+            age: 0, dur: 100, col,
+            offsets: _saMakeBoltOffsets(3, 7),
+        });
+    }
+}
+
+function _vfxSkillAPierceLaunch(x, y, angle, isLibra) {
+    const gfx = _saGfx();
+    if (gfx.reduced) return;
+    _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
+        x, y, angle, len: 36, age: 0, dur: 140,
+        col: isLibra ? 'crimson' : 'cyan', kind: 'pierceCone',
+    });
+}
+
+function _vfxSkillAShardHit(x, y) {
+    const gfx = _saGfx();
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
+        x, y, angle: _saRandom() * Math.PI, len: 14, age: 0, dur: 75,
+        col: 'cyan', kind: 'shard',
+    });
+}
+
+function _vfxRiftBulletSwallow(rx, ry, bx, by, isBloodGarden) {
+    const gfx = _saGfx();
+    const col = isBloodGarden ? 'crimson' : 'violet';
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: bx, y: by, r: 18, age: 0, dur: 120, kind: 'swallow', col,
+    });
+    if (gfx.reduced || gfx.lvl >= 2) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: bx, y1: by, x2: rx, y2: ry,
+        age: 0, dur: 110, col,
+        offsets: _saMakeBoltOffsets(3, 6),
+    });
+}
+
+function _vfxRiftDotTick(enemy, rx, ry) {
+    if (!enemy) return;
+    const gfx = _saGfx();
+    const isLibra = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const col = isLibra ? 'crimson' : 'violet';
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: enemy.x, y: enemy.y, r: Math.max(16, (enemy.size || 20) * 0.55),
+        age: 0, dur: 130, kind: 'dot', col,
+    });
+    if (gfx.reduced || gfx.lvl >= 1) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: rx, y1: ry, x2: enemy.x, y2: enemy.y,
+        age: 0, dur: 110, col,
+        offsets: _saMakeBoltOffsets(3, 8),
+    });
+}
+
+function _vfxRiftChain(rx, ry, x1, y1, x2, y2) {
+    const gfx = _saGfx();
+    const isLibra = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const col = isLibra ? 'crimson' : 'violet';
+    if (!gfx.reduced) {
+        _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+            x1: rx, y1: ry, x2: x1, y2: y1,
+            age: 0, dur: 160, col,
+            offsets: _saMakeBoltOffsets(4, 10),
+        });
+        _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+            x1, y1, x2, y2,
+            age: 0, dur: 180, col,
+            offsets: _saMakeBoltOffsets(5, 16),
+        });
+    }
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: x2, y: y2, r: 24, age: 0, dur: 110, kind: 'hit', col,
+    });
+}
+
+function _vfxSkillAOrbSacrifice(ox, oy, px, py) {
+    const gfx = _saGfx();
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: px, y: py, r: 58, age: 0, dur: 200, kind: 'aegis', col: 'gold',
+    });
+    if (gfx.reduced) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: ox, y1: oy, x2: px, y2: py,
+        age: 0, dur: 160, col: 'gold',
+        offsets: _saMakeBoltOffsets(5, 14),
+    });
+}
+
+function _vfxSkillAAttackerCurse(target, px, py) {
+    if (!target) return;
+    target._saCurseUntil = _saNow() + 3000;
+    const gfx = _saGfx();
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x: target.x, y: target.y, r: Math.max(24, (target.size || 24) * 0.7),
+        age: 0, dur: 220, kind: 'curse', col: 'violet',
+    });
+    if (gfx.reduced) return;
+    _saPushCapped(_saArcs, _SA_MAX_ARCS, {
+        x1: px, y1: py, x2: target.x, y2: target.y,
+        age: 0, dur: 190, col: 'violet',
+        offsets: _saMakeBoltOffsets(6, 18),
+    });
+}
+
+function _vfxSkillAOrbCut(x, y, isDefensive) {
+    const gfx = _saGfx();
+    const ang = _saRandom() * Math.PI;
+    _saPushCapped(_saCuts, _SA_MAX_CUTS, {
+        x, y, angle: ang, isDefensive: !!isDefensive, isLibra: typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo'), age: 0, dur: 180,
+    });
+    if (!gfx.reduced) {
+        _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
+            x, y, angle: ang, len: 28, age: 0, dur: 120,
+            col: 'turquoise', kind: 'cut',
+        });
+    }
+}
+
+function _vfxBloodArrowPierce(x, y, angle, isPrimary) {
+    _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
+        x, y, angle, len: isPrimary ? 44 : 30, age: 0, dur: 120,
+        col: 'crimson', kind: 'bloodPierce',
+    });
+}
+
+function updateSkillAVfx(deltaTime) {
+    for (let i = _saBursts.length - 1; i >= 0; i--) {
+        _saBursts[i].age += deltaTime;
+        if (_saBursts[i].age >= _saBursts[i].dur) _saBursts.splice(i, 1);
+    }
+    for (let i = _saArcs.length - 1; i >= 0; i--) {
+        _saArcs[i].age += deltaTime;
+        if (_saArcs[i].age >= _saArcs[i].dur) _saArcs.splice(i, 1);
+    }
+    for (let i = _saCuts.length - 1; i >= 0; i--) {
+        _saCuts[i].age += deltaTime;
+        if (_saCuts[i].age >= _saCuts[i].dur) _saCuts.splice(i, 1);
+    }
+    for (let i = _saSlashes.length - 1; i >= 0; i--) {
+        _saSlashes[i].age += deltaTime;
+        if (_saSlashes[i].age >= _saSlashes[i].dur) _saSlashes.splice(i, 1);
+    }
+
+    // Track homing/piercing orb history in primitives on each orb (zero allocs).
+    if (typeof skillAOrbs !== 'undefined' && skillAOrbs.length > 0) {
+        for (let i = 0; i < skillAOrbs.length; i++) {
+            const o = skillAOrbs[i];
+            if (o.target || o._pierced) {
+                o._tx2 = o._tx1 !== undefined ? o._tx1 : o.x;
+                o._ty2 = o._ty1 !== undefined ? o._ty1 : o.y;
+                o._tx1 = o._tx0 !== undefined ? o._tx0 : o.x;
+                o._ty1 = o._ty0 !== undefined ? o._ty0 : o.y;
+                o._tx0 = o.x;
+                o._ty0 = o.y;
+            } else if (o._tx0 !== undefined) {
+                o._tx0 = o._tx1 = o._tx2 = undefined;
+            }
         }
     }
 
-    // Binary ring: vòng tròn tạo bởi ký tự 0 và 1 xoay quanh
+    // Cap Libra particle/lily/splat pools and watch for non-target arrow pierce hits.
+    if (window._solArrowParticles) {
+        if (window._solArrowParticles.length > 240) {
+            window._solArrowParticles.splice(0, window._solArrowParticles.length - 240);
+        }
+        // I retain eight recent charge flashes.
+        let flashCount = 0;
+        for (let i = window._solArrowParticles.length - 1; i >= 0; i--) {
+            if (window._solArrowParticles[i].type === 'flash') {
+                flashCount++;
+                if (flashCount > 8) window._solArrowParticles.splice(i, 1);
+            }
+        }
+    }
+    if (window._solArrowLilies && window._solArrowLilies.length > 24) {
+        window._solArrowLilies.splice(0, window._solArrowLilies.length - 24);
+    }
+    if (window._bloodPoolSplats && window._bloodPoolSplats.length > 36) {
+        window._bloodPoolSplats.splice(0, window._bloodPoolSplats.length - 36);
+    }
+    if (window._solArrows && window._solArrows.length > 0) {
+        for (let i = 0; i < window._solArrows.length; i++) {
+            const a = window._solArrows[i];
+            if (a.state !== 'flying' || !a.hitEnemies) continue;
+            const seen = a._vfxSeenHits || 0;
+            if (a.hitEnemies.size > seen) {
+                a._vfxSeenHits = a.hitEnemies.size;
+                _vfxBloodArrowPierce(a.x, a.y, Math.atan2(a.vy, a.vx), a.isPrimary);
+                // Recolor the amber sparks spawned on pierce in sigil-libra.js to blood crimson.
+                if (typeof particles !== 'undefined') {
+                    for (let pi = particles.length - 1; pi >= 0 && pi >= particles.length - 16; pi--) {
+                        const pt = particles[pi];
+                        if (pt && pt.color === '#f59e0b' && Math.hypot(pt.x - a.x, pt.y - a.y) < 30) {
+                            pt.color = '#dc0a14';
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+function _saDrawTitleFlash(now) {
+    if (typeof lastSkillA === 'undefined' || !Number.isFinite(lastSkillA)) return;
+    const elapsed = now - _saActivateAt;
+    if (elapsed < 0 || elapsed > 1350) return;
+    const textT = Math.min(elapsed / 150, 1) * Math.max(0, 1 - (elapsed - 150) / 1200);
+    if (textT <= 0.02) return;
+
+    const gfx = _saGfx();
     ctx.save();
-    const R = skillASensorRadius;
-    const charCount = Math.max(60, Math.floor(2 * Math.PI * R / 11));
-    const rotSpeed = now / 6000;
-    ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    for (let i = 0; i < charCount; i++) {
-        const angle = (i / charCount) * Math.PI * 2 + rotSpeed;
-        const cx = player.x + Math.cos(angle) * R;
-        const cy = player.y + Math.sin(angle) * R;
+    if (gfx.glow) {
+        const gSprite = _saGetGlow('cyan', 'rgba(0, 220, 255, 0.35)', 'rgba(0, 140, 255, 0.08)');
+        ctx.globalAlpha = textT * 0.55 * gfx.bright;
+        ctx.drawImage(gSprite, player.x - 160, player.y - 160, 320, 140);
+    }
 
-        // Xen kẽ 0/1, thay đổi theo thời gian để trông sống động
-        const ch = ((i + Math.floor(now / 800 + i * 0.7)) % 2 === 0) ? '0' : '1';
+    ctx.globalAlpha = textT * 0.28 * gfx.bright;
+    ctx.font = 'bold 110px serif';
+    ctx.fillStyle = '#00eeff';
+    ctx.fillText('星王天雷爆星', player.x, player.y - 80);
 
-        // Sóng độ sáng chạy dọc vòng tròn
-        const wave = 0.35 + 0.5 * Math.abs(Math.sin(now / 900 + i * 0.18));
-        ctx.fillStyle = `rgba(0, 230, 255, ${wave})`;
+    ctx.globalAlpha = textT * 0.94 * gfx.bright;
+    ctx.font = 'bold 29px "Arial Black", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('CELESTIAL THUNDERBURST', player.x, player.y - 122);
 
+    ctx.globalAlpha = textT * 0.92 * gfx.bright;
+    ctx.font = 'italic 13px monospace';
+    ctx.fillStyle = '#88eeff';
+    ctx.fillText('Tinh Vương: Thiên Lôi Bộc Tinh', player.x, player.y - 98);
+    ctx.restore();
+}
+
+function drawSkillA() {
+    const now = _saNow();
+    const gfx = _saGfx();
+    const frameTag = Math.round(now * 10);
+    _saLastTitleDrawnFrame = frameTag;
+
+    _saDrawTitleFlash(now);
+
+    // Binary sensor ring: cached once per quantized radius and rotated in a single drawImage.
+    if (typeof skillASensorRadius !== 'undefined' && skillASensorRadius > 12) {
+        const quantR = Math.max(16, Math.round(skillASensorRadius / 8) * 8);
+        const ringCanvas = _saGetBinaryRingCanvas(quantR);
         ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle + Math.PI / 2); // chữ hướng theo tiếp tuyến vòng
-        ctx.fillText(ch, 0, 0);
+        ctx.translate(player.x, player.y);
+        if (!gfx.reduced) ctx.rotate(now / 6000);
+        ctx.globalAlpha = gfx.lvl >= 2 ? 0.5 : 0.85;
+        ctx.drawImage(ringCanvas, -ringCanvas.width / 2, -ringCanvas.height / 2);
         ctx.restore();
     }
-    ctx.restore();
 
-    skillAOrbs.forEach(orb => {
-        ctx.save();
-        const pulse = 1 + 0.18 * Math.abs(Math.sin(now / 220 + orb.x));
-        const r = orb.size * pulse;
-        const playerSilenced = typeof player !== 'undefined' && player._silenced;
+    if (!skillAOrbs || skillAOrbs.length === 0) return;
 
-        // Red orbit ring when silenced, draw before orb body
-        if (!orb.target && playerSilenced) {
+    const isLibra = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const playerSilenced = typeof player !== 'undefined' && player._silenced;
+
+    // Draw silenced dashed orbit rings once per unique orbit radius instead of once per orb.
+    if (playerSilenced) {
+        _saSilencedRadii.length = 0;
+        for (let i = 0; i < skillAOrbs.length; i++) {
+            const o = skillAOrbs[i];
+            if (o.target || o._pierced) continue;
+            const rad = Math.round(o.radius || 60);
+            if (_saSilencedRadii.indexOf(rad) === -1) _saSilencedRadii.push(rad);
+        }
+        if (_saSilencedRadii.length > 0) {
             ctx.save();
-            const orbitR = orb.radius || 60;
-            ctx.strokeStyle = 'rgba(255,40,40,0.45)';
+            ctx.strokeStyle = 'rgba(255, 40, 40, 0.45)';
             ctx.lineWidth = 2;
             ctx.setLineDash([6, 6]);
-            ctx.beginPath();
-            ctx.arc(player.x, player.y, orbitR, 0, Math.PI * 2);
-            ctx.stroke();
+            for (let i = 0; i < _saSilencedRadii.length; i++) {
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, _saSilencedRadii[i], 0, Math.PI * 2);
+                ctx.stroke();
+            }
             ctx.setLineDash([]);
             ctx.restore();
         }
+    }
 
-        if (orb.isDefensive) {
-            // yellow defensive orb – layered glow
-            if (!_mobPerf) ctx.shadowColor = "orange"; if (!_mobPerf) ctx.shadowBlur = 20;
-            ctx.fillStyle = 'rgba(255,200,0,0.25)';
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r * 1.6, 0, Math.PI * 2); ctx.fill();
-            const dg = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, r);
-            dg.addColorStop(0, 'white');
-            dg.addColorStop(0.4, '#ffdd00');
-            dg.addColorStop(1, 'rgba(200,100,0,0.5)');
-            ctx.fillStyle = dg;
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2); ctx.fill();
-        } else {
-            // cyan orb
-            if (!_mobPerf) ctx.shadowColor = "white"; if (!_mobPerf) ctx.shadowBlur = 18;
-            ctx.fillStyle = 'rgba(0,200,255,0.18)';
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r * 1.6, 0, Math.PI * 2); ctx.fill();
-            const cg = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, r);
-            cg.addColorStop(0, 'white');
-            cg.addColorStop(0.4, '#00ffff');
-            cg.addColorStop(1, 'rgba(0,100,200,0.5)');
-            ctx.fillStyle = cg;
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2); ctx.fill();
-            // tiny orbiting dot
-            const dotAngle = now / 500 + orb.x * 0.1;
-            ctx.fillStyle = 'rgba(255,255,255,0.8)';
-            if (!_mobPerf) ctx.shadowBlur = 4;
+    // Batched homing/pierce trails (zero per-orb allocations).
+    if (!gfx.reduced && gfx.lvl < 3) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let pass = 0; pass < 3; pass++) {
+            ctx.strokeStyle = pass === 0
+                ? (isLibra ? 'rgba(255, 59, 78, 0.65)' : 'rgba(0, 220, 255, 0.65)')
+                : (pass === 1 ? 'rgba(255, 224, 102, 0.72)' : 'rgba(255, 255, 255, 0.75)');
+            ctx.lineWidth = pass === 2 ? 1.5 : 4.0;
             ctx.beginPath();
-            ctx.arc(orb.x + Math.cos(dotAngle) * r * 0.7, orb.y + Math.sin(dotAngle) * r * 0.7, 1.8, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // Libra (Blood Arrow): every Thunder Orb gets a thin blood-red
-        // membrane wrapped around it, orbiting or in flight alike - drawn
-        // on top of the orb's own body, never replacing it.
-        if (typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo')) {
-            const bg = ctx.createRadialGradient(orb.x, orb.y, r * 0.3, orb.x, orb.y, r * 1.15);
-            bg.addColorStop(0, 'rgba(120, 0, 10, 0)');
-            bg.addColorStop(0.7, 'rgba(160, 0, 10, 0.35)');
-            bg.addColorStop(1, 'rgba(20, 0, 5, 0.55)');
-            ctx.fillStyle = bg;
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r * 1.15, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = 'rgba(10, 0, 5, 0.7)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.arc(orb.x, orb.y, r * 1.05, 0, Math.PI * 2); ctx.stroke();
+            let anySeg = false;
+            for (let i = 0; i < skillAOrbs.length; i++) {
+                const o = skillAOrbs[i];
+                if (!o.target && !o._pierced) continue;
+                if (o._tx2 === undefined) continue;
+                if (pass === 1 && !o.isDefensive) continue;
+                if (pass === 0 && o.isDefensive) continue;
+                ctx.moveTo(o.x, o.y);
+                ctx.lineTo(o._tx1, o._ty1);
+                ctx.lineTo(o._tx2, o._ty2);
+                anySeg = true;
+            }
+            if (anySeg) ctx.stroke();
         }
         ctx.restore();
-    });
+    }
+
+    const cyanSprite = _saBuildOrbSprite(isLibra ? 'bloodCyan' : 'cyan');
+    const goldSprite = _saBuildOrbSprite(isLibra ? 'bloodGold' : 'gold');
+    const hexGuard = _saGetHexGuardSprite();
+    const lanceSprite = _saGetLanceSprite(isLibra);
+
+    // Draw all orbs via cached drawImage sprites (zero per-orb radial gradients or shadowBlur).
+    for (let i = 0; i < skillAOrbs.length; i++) {
+        const orb = skillAOrbs[i];
+        const phase = orb.angle || (i * 0.7);
+        const pulse = gfx.reduced ? 1 : (1 + 0.14 * Math.abs(Math.sin(now / 220 + phase)));
+        const r = (orb.size || 8) * pulse;
+        const half = r * (32 / 14);
+        const sprite = orb.isDefensive ? goldSprite : cyanSprite;
+
+        ctx.drawImage(sprite, orb.x - half, orb.y - half, half * 2, half * 2);
+
+        if (orb.isDefensive && !gfx.reduced && gfx.lvl < 2) {
+            const gHalf = r * 1.65;
+            ctx.save();
+            ctx.translate(orb.x, orb.y);
+            ctx.rotate(now / 700 + i);
+            ctx.drawImage(hexGuard, -gHalf, -gHalf, gHalf * 2, gHalf * 2);
+            ctx.restore();
+        } else if (orb._pierced) {
+            const ang = Math.atan2(orb._pvy || 0, orb._pvx || 1);
+            const lw = r * 3.8, lh = r * 2.6;
+            ctx.save();
+            ctx.translate(orb.x, orb.y);
+            ctx.rotate(ang);
+            ctx.drawImage(lanceSprite, -lw * 0.62, -lh / 2, lw, lh);
+            ctx.restore();
+        } else if (!orb.isDefensive && !gfx.reduced && gfx.lvl === 0) {
+            const dotAngle = now / 450 + phase * 1.7;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fillRect(
+                orb.x + Math.cos(dotAngle) * r * 0.72 - 1.2,
+                orb.y + Math.sin(dotAngle) * r * 0.72 - 1.2,
+                2.4, 2.4
+            );
+        }
+    }
+}
+
+function _saColHex(col) {
+    if (col === 'gold') return '#ffe066';
+    if (col === 'crimson') return '#ff3b4e';
+    if (col === 'violet') return '#c77dff';
+    if (col === 'turquoise') return '#5effc8';
+    return '#7df9ff';
+}
+
+function _saColGlow(col) {
+    if (col === 'gold') return _saGetGlow('gold', 'rgba(255, 248, 210, 0.9)', 'rgba(255, 170, 0, 0.35)');
+    if (col === 'crimson') return _saGetGlow('crimson', 'rgba(255, 220, 225, 0.9)', 'rgba(200, 15, 30, 0.38)');
+    if (col === 'violet') return _saGetGlow('violet', 'rgba(245, 225, 255, 0.9)', 'rgba(157, 78, 221, 0.38)');
+    if (col === 'turquoise') return _saGetGlow('turquoise', 'rgba(225, 255, 245, 0.9)', 'rgba(0, 255, 150, 0.36)');
+    return _saGetGlow('cyan', 'rgba(235, 255, 255, 0.92)', 'rgba(0, 212, 255, 0.38)');
+}
+
+function _saColRing(col) {
+    if (col === 'gold') return _saGetRing('gold', 'rgba(255, 170, 0, 0.65)', '#fff4c2');
+    if (col === 'crimson') return _saGetRing('crimson', 'rgba(220, 20, 40, 0.7)', '#ffd0d5');
+    if (col === 'violet') return _saGetRing('violet', 'rgba(157, 78, 221, 0.7)', '#f3dcff');
+    if (col === 'turquoise') return _saGetRing('turquoise', 'rgba(0, 255, 136, 0.7)', '#dcfff0');
+    return _saGetRing('cyan', 'rgba(0, 212, 255, 0.7)', '#e0ffff');
+}
+
+function _saColStar(col) {
+    if (col === 'gold') return _saGetStar('gold', 'rgba(255, 210, 80, 0.85)');
+    if (col === 'crimson') return _saGetStar('crimson', 'rgba(255, 59, 78, 0.88)');
+    if (col === 'violet') return _saGetStar('violet', 'rgba(199, 125, 255, 0.85)');
+    if (col === 'turquoise') return _saGetStar('turquoise', 'rgba(80, 255, 180, 0.85)');
+    return _saGetStar('cyan', 'rgba(0, 225, 255, 0.88)');
+}
+
+function drawSkillAVfx() {
+    const now = _saNow();
+    const gfx = _saGfx();
+
+    // Finish fading activation title even if all orbs were consumed before 1350ms.
+    if (typeof skillAActive !== 'undefined' && !skillAActive && Math.round(now * 10) !== _saLastTitleDrawnFrame) {
+        _saDrawTitleFlash(now);
+    }
+
+    if (_saBursts.length === 0 && _saArcs.length === 0 && _saCuts.length === 0 && _saSlashes.length === 0) return;
+
+    ctx.save();
+    // 1. Additive shock rings, starbursts, and flashes.
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < _saBursts.length; i++) {
+        const b = _saBursts[i];
+        const t = Math.min(1, b.age / b.dur);
+        const ease = _saEaseOutCubic(t);
+        const alpha = (1 - t) * gfx.bright;
+        if (alpha <= 0.01) continue;
+
+        const ring = _saColRing(b.col);
+        const rad = gfx.reduced ? b.r * 0.75 : (b.kind === 'lock' ? b.r * (1.35 - 0.35 * ease) : b.r * (0.25 + 0.85 * ease));
+        ctx.globalAlpha = alpha * (b.kind === 'dot' ? 0.6 : 0.88);
+        ctx.drawImage(ring, b.x - rad, b.y - rad, rad * 2, rad * 2);
+
+        if (t < 0.55 && !gfx.reduced) {
+            const flashAlpha = (1 - t / 0.55) * gfx.bright;
+            const star = _saColStar(b.col);
+            const starR = b.r * (b.kind === 'activate' ? 1.15 : 0.72) * (0.65 + 0.35 * ease);
+            ctx.globalAlpha = flashAlpha * 0.9;
+            ctx.drawImage(star, b.x - starR, b.y - starR, starR * 2, starR * 2);
+        }
+
+        if (b.kind === 'shatter16' && t < 0.65 && !gfx.reduced) {
+            const spokeR = b.r * (0.35 + 0.65 * ease);
+            ctx.globalAlpha = (1 - t / 0.65) * 0.85 * gfx.bright;
+            ctx.strokeStyle = _saColHex(b.col);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            const count = gfx.lvl === 0 ? 16 : 8;
+            for (let s = 0; s < count; s++) {
+                const ang = (Math.PI * 2 / count) * s;
+                ctx.moveTo(b.x + Math.cos(ang) * spokeR * 0.35, b.y + Math.sin(ang) * spokeR * 0.35);
+                ctx.lineTo(b.x + Math.cos(ang) * spokeR, b.y + Math.sin(ang) * spokeR);
+            }
+            ctx.stroke();
+        } else if (b.kind === 'aegis') {
+            const hexSprite = _saGetHexGuardSprite();
+            const hr = b.r * (0.8 + 0.3 * ease);
+            ctx.globalAlpha = alpha * 0.95;
+            ctx.drawImage(hexSprite, b.x - hr, b.y - hr, hr * 2, hr * 2);
+        }
+    }
+
+    // 2. Jagged lightning arcs (activation, orb lock, sacrifice, curse, rift chain).
+    ctx.lineCap = 'round';
+    if (!gfx.reduced && !gfx.mob && gfx.lvl < 2) for (let i = 0; i < _saArcs.length; i++) {
+        const a = _saArcs[i];
+        const t = Math.min(1, a.age / a.dur);
+        const alpha = (1 - t * t) * gfx.bright;
+        if (alpha <= 0.02) continue;
+
+        const segs = a.offsets.length + 1;
+        ctx.beginPath();
+        ctx.moveTo(a.x1, a.y1);
+        const dx = a.x2 - a.x1, dy = a.y2 - a.y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        for (let s = 1; s < segs; s++) {
+            const f = s / segs;
+            const off = a.offsets[s - 1];
+            ctx.lineTo(a.x1 + dx * f + nx * off, a.y1 + dy * f + ny * off);
+        }
+        ctx.lineTo(a.x2, a.y2);
+
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.strokeStyle = _saColHex(a.col);
+        ctx.lineWidth = 4.5 * (1 - t * 0.4);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6 * (1 - t * 0.3);
+        ctx.stroke();
+    }
+
+    // 3. Slash flashes (true damage cleave, pierce cone, shard spark, blood arrow pierce).
+    if (!gfx.reduced && !gfx.mob && gfx.lvl < 2) for (let i = 0; i < _saSlashes.length; i++) {
+        const s = _saSlashes[i];
+        const t = Math.min(1, s.age / s.dur);
+        const ease = _saEaseOutQuad(t);
+        const alpha = (1 - t) * gfx.bright;
+        if (alpha <= 0.02) continue;
+
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+
+        if (s.kind === 'truedmg') {
+            const len = s.len * (0.6 + 0.5 * ease);
+            ctx.globalAlpha = alpha * 0.9;
+            ctx.strokeStyle = _saColHex(s.col);
+            ctx.lineWidth = 5 * (1 - t);
+            ctx.beginPath();
+            ctx.moveTo(-len, 0); ctx.lineTo(len, 0);
+            ctx.moveTo(0, -len * 0.85); ctx.lineTo(0, len * 0.85);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2 * (1 - t);
+            ctx.stroke();
+        } else if (s.kind === 'pierceCone') {
+            const spr = _saGetLanceSprite(s.col === 'crimson');
+            const sc = 0.7 + 0.75 * ease;
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.drawImage(spr, -20 * sc, -22 * sc, 64 * sc, 44 * sc);
+        } else {
+            const len = s.len * (0.5 + 0.6 * ease);
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.strokeStyle = _saColHex(s.col);
+            ctx.lineWidth = (s.kind === 'shard' ? 2.4 : 4.2) * (1 - t);
+            ctx.beginPath();
+            ctx.moveTo(-len, 0); ctx.lineTo(len, 0);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.4 * (1 - t);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 4. Marchosias sword orb-cleave halves.
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < _saCuts.length; i++) {
+        const c = _saCuts[i];
+        const t = Math.min(1, c.age / c.dur);
+        const ease = _saEaseOutCubic(t);
+        const alpha = (1 - t) * gfx.bright;
+        if (alpha <= 0.02) continue;
+
+        const sep = gfx.reduced ? 4 : 4 + 14 * ease;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.angle);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = c.isLibra ? '#ff3b4e' : (c.isDefensive ? '#ffe066' : '#7df9ff');
+        ctx.beginPath(); ctx.arc(0, -sep, 7 * (1 - t * 0.4), Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, sep, 7 * (1 - t * 0.4), 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-7, -sep - 1, 14, 1.4);
+        ctx.fillRect(-7, sep - 0.5, 14, 1.4);
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+// Per-enemy overlays drawn after enemies: rift slow shackles, attacker curse rings, and active Blood Arrow target locks.
+function drawSkillAEntityOverlays() {
+    const now = _saNow();
+    const gfx = _saGfx();
+    const isLibra = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+
+    if (typeof enemies !== 'undefined' && enemies.length > 0) {
+        ctx.save();
+        for (let i = 0; i < enemies.length; i++) {
+            const e = enemies[i];
+            if (!e || e.hp <= 0 || e._stealthed) continue;
+            if (e.type && (e.type.startsWith('enemy_bullet') || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo')) continue;
+
+            const r = Math.max(14, (e.size || 24) * 0.56);
+
+            if (e._inDimensionalRift || e._riftSlow) {
+                const rot = now / 900;
+                ctx.strokeStyle = isLibra ? 'rgba(255, 59, 78, 0.72)' : 'rgba(180, 110, 255, 0.72)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                for (let k = 0; k < 3; k++) {
+                    const a0 = rot + (Math.PI * 2 / 3) * k;
+                    ctx.moveTo(e.x + Math.cos(a0) * r, e.y + Math.sin(a0) * r);
+                    ctx.arc(e.x, e.y, r, a0, a0 + 1.15);
+                }
+                ctx.stroke();
+            }
+
+            if ((e._saCurseUntil || 0) > now) {
+                const rem = Math.min(1, (e._saCurseUntil - now) / 300);
+                const rot = -now / 650;
+                ctx.strokeStyle = `rgba(255, 200, 70, ${(0.78 * rem).toFixed(2)})`;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, r + 5, 0, Math.PI * 2);
+                ctx.stroke();
+                if (!gfx.reduced) {
+                    ctx.strokeStyle = `rgba(180, 90, 255, ${(0.85 * rem).toFixed(2)})`;
+                    ctx.beginPath();
+                    for (let k = 0; k < 4; k++) {
+                        const a = rot + (Math.PI / 2) * k;
+                        ctx.moveTo(e.x + Math.cos(a) * (r + 2), e.y + Math.sin(a) * (r + 2));
+                        ctx.lineTo(e.x + Math.cos(a) * (r + 9), e.y + Math.sin(a) * (r + 9));
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+        ctx.restore();
+    }
+
+    // Active target locks for Blood Arrows currently winding up or in flight.
+    if (window._solArrows && window._solArrows.length > 0) {
+        const pulse = gfx.reduced ? 0.8 : (0.65 + 0.35 * Math.sin(now / 150));
+        ctx.save();
+        for (let i = 0; i < window._solArrows.length; i++) {
+            const a = window._solArrows[i];
+            if ((a.state !== 'windup' && a.state !== 'flying') || !a.target || a.target.hp <= 0 || a.target._stealthed) continue;
+            const e = a.target;
+            const rad = (e.size || 24) / 2 + (a.isPrimary ? 12 : 8);
+            ctx.strokeStyle = a.isPrimary
+                ? `rgba(255, 59, 78, ${(0.75 * pulse).toFixed(2)})`
+                : `rgba(200, 20, 35, ${(0.55 * pulse).toFixed(2)})`;
+            ctx.lineWidth = a.isPrimary ? 2.2 : 1.5;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, rad, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (a.isPrimary) {
+                const rot = now / 500;
+                ctx.strokeStyle = 'rgba(255, 220, 220, 0.85)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                for (let k = 0; k < 4; k++) {
+                    const ang = rot + (Math.PI / 2) * k;
+                    ctx.moveTo(e.x + Math.cos(ang) * (rad - 4), e.y + Math.sin(ang) * (rad - 4));
+                    ctx.lineTo(e.x + Math.cos(ang) * (rad + 6), e.y + Math.sin(ang) * (rad + 6));
+                }
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
 }
 
 // Blood Arrow (Libra buff 1): Sol Arrow windup + flight visuals - Dark
@@ -150,46 +1089,81 @@ function drawSkillA() {
 // draws the arrow body itself.
 function drawSolArrows() {
     if (!window._solArrows || window._solArrows.length === 0) return;
-    const now = performance.now();
-    const gfx = _solArrowGfxTier();
+    const now = _saNow();
+    const gfx = typeof _solArrowGfxTier === 'function' ? _solArrowGfxTier() : { shadowMul: 1, trailMul: 1, petalMul: 1, mistChance: 1 };
+    const saGfx = _saGfx();
+    const arrowGlow = _saGetArrowGlowSprite();
+    let windupDrawn = false;
 
     for (const arrow of window._solArrows) {
         if (arrow.state === 'windup') {
-            // Ink-red glow quietly building at the player - the charge-mist
-            // particles doing the real visual work are drawn separately by
-            // drawSolArrowParticles(); this is just the core flash.
-            const t = Math.min(1, (now - arrow.windupStart) / arrow.windupDuration);
-            ctx.save();
-            ctx.translate(player.x, player.y);
-            if (gfx.shadowMul > 0) { ctx.shadowColor = '#c80a14'; ctx.shadowBlur = 20 * t * gfx.shadowMul; }
-            ctx.fillStyle = `rgba(220,10,20,${0.15 * t})`;
-            ctx.beginPath(); ctx.arc(0, 0, 10 + t * 14, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+            if (arrow._saWindupGeneration !== arrow.windupStart) {
+                arrow._saWindupGeneration = arrow.windupStart;
+                arrow._saWindupAt = now - Math.max(0, Math.min(arrow.windupDuration, performance.now() - arrow.windupStart));
+            }
+            const t = Math.max(0, Math.min(1, (now - arrow._saWindupAt) / arrow.windupDuration));
+            if (arrow.isPrimary && !windupDrawn) {
+                windupDrawn = true;
+                const ease = _saEaseOutCubic(t);
+                const aim = (arrow.target && Number.isFinite(arrow.target.x))
+                    ? Math.atan2(arrow.target.y - player.y, arrow.target.x - player.x)
+                    : -Math.PI / 2;
+
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                // Contracting ink-blood charge ring around the ship.
+                const ringR = 54 * (1 - 0.55 * ease);
+                ctx.strokeStyle = `rgba(255, 59, 78, ${(0.25 + 0.65 * ease).toFixed(2)})`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+
+                // Directional crimson ink-bow arc aimed at the primary target.
+                ctx.rotate(aim);
+                ctx.strokeStyle = `rgba(255, 40, 55, ${(0.45 + 0.5 * ease).toFixed(2)})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(0, 0, 28, -0.95, 0.95); ctx.stroke();
+                ctx.strokeStyle = 'rgba(255, 220, 220, 0.8)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(36 * ease + 12, 0); ctx.stroke();
+
+                if (saGfx.glow) {
+                    const gSpr = _saGetGlow('crimson', 'rgba(255, 210, 215, 0.85)', 'rgba(200, 10, 25, 0.35)');
+                    const gr = 24 + 28 * ease;
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.globalAlpha = 0.45 * ease;
+                    ctx.drawImage(gSpr, -gr, -gr, gr * 2, gr * 2);
+                }
+                ctx.restore();
+            }
             continue;
         }
 
         if (arrow.state === 'flying') {
-            const cfg = arrow.isPrimary ? SOL_ARROW_CFG.primary : SOL_ARROW_CFG.secondary;
+            const cfg = typeof SOL_ARROW_CFG !== 'undefined'
+                ? (arrow.isPrimary ? SOL_ARROW_CFG.primary : SOL_ARROW_CFG.secondary)
+                : { vecScale: arrow.isPrimary ? 2.8 : 1.5, color: 'rgba(220, 10, 20, 0.95)', inkColor: 'rgba(5, 0, 5, 0.9)', glint: 'rgba(255, 200, 150, 1.0)' };
             const angle = Math.atan2(arrow.vy, arrow.vx);
             ctx.save();
             ctx.translate(arrow.x, arrow.y);
             ctx.rotate(angle);
             ctx.scale(cfg.vecScale, cfg.vecScale);
 
-            // Liquid wobble: the wing points breathe on independent sine
-            // waves (phased per-arrow via bloodPhase) so the body reads as
-            // a soft moving mass of blood instead of a rigid static shape.
-            const wob = arrow.bloodPhase || 0;
-            const wA = arrow.isPrimary ? 6 : 3.5;
-            const w1 = Math.sin(now / 65 + wob) * wA;
-            const w2 = Math.sin(now / 90 + wob + 2.4) * wA * 0.8;
-            const w3 = Math.cos(now / 55 + wob + 1.1) * wA * 0.6;
-            const w4 = Math.sin(now / 110 + wob + 4.0) * wA * 0.7;
+            if (saGfx.glow && gfx.shadowMul > 0) {
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = 0.6 * gfx.shadowMul;
+                ctx.drawImage(arrowGlow, -48, -32, 96, 64);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = 1;
+            }
 
-            // Original hand-drawn silhouette (same shape/gradient this
-            // whole redesign started from, see the standalone VFX demo),
-            // now perturbed by the wobble above - shadowBlur scales with
-            // the quality tier like every other glow.
+            const wob = arrow.bloodPhase || 0;
+            const wA = saGfx.reduced ? 0 : (arrow.isPrimary ? 6 : 3.5);
+            const w1 = wA ? Math.sin(now / 65 + wob) * wA : 0;
+            const w2 = wA ? Math.sin(now / 90 + wob + 2.4) * wA * 0.8 : 0;
+            const w3 = wA ? Math.cos(now / 55 + wob + 1.1) * wA * 0.6 : 0;
+            const w4 = wA ? Math.sin(now / 110 + wob + 4.0) * wA * 0.7 : 0;
+
             if (arrow.isPrimary) {
                 ctx.beginPath();
                 ctx.moveTo(38 + w3 * 0.3, 0);
@@ -206,14 +1180,8 @@ function drawSolArrows() {
                 ctx.quadraticCurveTo(8, 8 + w3 * 0.6, 28 + w3 * 0.2, 0);
             }
 
-            const grad = ctx.createLinearGradient(-25, 0, 38, 0);
-            grad.addColorStop(0, cfg.inkColor);
-            grad.addColorStop(0.5, cfg.color);
-            grad.addColorStop(1, 'rgba(255, 40, 40, 1)');
-            ctx.fillStyle = grad;
-            if (gfx.shadowMul > 0) { ctx.shadowBlur = 25 * gfx.shadowMul; ctx.shadowColor = 'rgba(255, 0, 0, 0.7)'; }
+            ctx.fillStyle = cfg.color;
             ctx.fill();
-            ctx.shadowBlur = 0;
 
             ctx.beginPath();
             ctx.moveTo(-15, -3); ctx.lineTo(18, 0); ctx.lineTo(-15, 3);
@@ -229,9 +1197,6 @@ function drawSolArrows() {
             ctx.stroke();
             ctx.globalCompositeOperation = 'source-over';
 
-            // Commissioned arrow art, overlaid on top of the silhouette
-            // above (not replacing it) - present at every quality tier,
-            // costs nothing extra to draw beyond the shape already there.
             const img = arrow.isPrimary ? _solArrowPrimaryImg : _solArrowSecondaryImg;
             if (img.complete && img.naturalWidth) {
                 const headLen = arrow.isPrimary ? 42 : 30;
@@ -245,39 +1210,39 @@ function drawSolArrows() {
     }
 }
 
-// Blood Arrow trail/charge particles (droplets, ink-mist, tendrils, impact
-// flash) - spawned in js/skills/sigil-libra.js, drawn here every frame.
+// Blood Arrow trail/charge particles drawn via cached glow sprites (zero per-particle gradient allocs).
 function drawSolArrowParticles() {
     const arr = window._solArrowParticles;
     if (!arr || arr.length === 0) return;
-    for (const p of arr) {
+    const redGlow = _saGetGlow('crimson_soft', 'rgba(220, 10, 20, 0.85)', 'rgba(180, 0, 10, 0.25)');
+    const flashGlow = _saGetGlow('crimson_flash', 'rgba(255, 210, 210, 0.95)', 'rgba(255, 45, 55, 0.45)');
+    const inkGlow = _saGetGlow('ink_soft', 'rgba(18, 0, 6, 0.82)', 'rgba(12, 0, 4, 0.22)');
+
+    ctx.save();
+    for (let i = 0; i < arr.length; i++) {
+        const p = arr[i];
         const progress = p.life / p.maxLife;
         const alpha = Math.max(0, 1 - Math.pow(progress, 1.2));
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
+        if (alpha <= 0.01) continue;
 
         if (p.type === 'flash') {
-            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
-            g.addColorStop(0, p.color);
-            g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = g;
             ctx.globalCompositeOperation = 'lighter';
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = alpha * 0.45;
+            ctx.drawImage(flashGlow, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+            ctx.globalCompositeOperation = 'source-over';
         } else if (p.type === 'mist' || p.type === 'charge_mist') {
-            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.scale);
-            g.addColorStop(0, p.color);
-            g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = g;
-            // charge_mist blends additively (the converging windup ring) -
-            // plain 'mist' (flight/impact haze) stays normal alpha so it
-            // doesn't blow out over busy backgrounds.
+            const spr = p.type === 'charge_mist' ? redGlow : (p.color && p.color.indexOf('220') !== -1 ? redGlow : inkGlow);
             if (p.type === 'charge_mist') ctx.globalCompositeOperation = 'lighter';
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.scale, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = alpha * 0.55;
+            ctx.drawImage(spr, p.x - p.scale, p.y - p.scale, p.scale * 2, p.scale * 2);
+            if (p.type === 'charge_mist') ctx.globalCompositeOperation = 'source-over';
         } else if (p.type === 'droplet') {
+            ctx.globalAlpha = alpha;
             ctx.fillStyle = p.color;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.scale, 0, Math.PI * 2); ctx.fill();
         } else if (p.type === 'tendril') {
+            ctx.save();
+            ctx.globalAlpha = alpha;
             ctx.translate(p.x, p.y);
             ctx.rotate(p.angle);
             ctx.fillStyle = p.color;
@@ -285,88 +1250,72 @@ function drawSolArrowParticles() {
             const length = p.scale * 7 * (1 - progress);
             ctx.ellipse(0, 0, length, p.scale * 0.4, 0, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
         } else if (p.type === 'shard') {
-            // Small blood-chunk fragment peeling off the arrow's wobbling
-            // body - a squashed, rotating blob with a soft highlight so it
-            // reads as a wet piece rather than a flat dot.
+            ctx.save();
+            ctx.globalAlpha = alpha;
             ctx.translate(p.x, p.y);
             ctx.rotate(p.angle || 0);
             ctx.fillStyle = p.color;
             ctx.beginPath(); ctx.ellipse(0, 0, p.scale * 1.6, p.scale * 0.85, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,0.25)';
             ctx.beginPath(); ctx.ellipse(-p.scale * 0.3, -p.scale * 0.2, p.scale * 0.5, p.scale * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
         }
-
-        ctx.restore();
     }
+    ctx.restore();
 }
 
-// Libra Thunder Orb reskin's own on-hit effect - a spreading blood pool on
-// the ground (an irregular blob, not a bloom), spawned in js/skills/
-// sigil-libra.js's _spawnBloodPoolSplat. Grows in fast, holds, then fades
-// out in the back half of its life - deliberately distinct from the
-// spider-lily bloom below, which stays exclusive to Sol Arrow's own hit.
+// Libra Thunder Orb on-hit blood pool: uses cached ink-wash pool sprites (zero per-splat gradients).
 function drawBloodPoolSplats() {
     const arr = window._bloodPoolSplats;
     if (!arr || arr.length === 0) return;
-    for (const s of arr) {
+    const gfx = _saGfx();
+    ctx.save();
+    for (let i = 0; i < arr.length; i++) {
+        const s = arr[i];
         const t = s.life / s.maxLife;
         const growT = Math.min(1, s.life / (s.maxLife * 0.15));
-        const scale = 1 - Math.pow(1 - growT, 3);
+        const scale = _saEaseOutCubic(growT);
         const fadeStart = 0.55;
         const alpha = t > fadeStart ? Math.max(0, 1 - (t - fadeStart) / (1 - fadeStart)) : 1;
         if (scale <= 0 || alpha <= 0) continue;
 
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.scale(scale, scale);
+        if (s._variant === undefined) s._variant = (Math.floor((s.x + s.y) * 0.13) & 3);
+        const spr = _saGetBloodPoolSprite(s._variant);
+        const rad = 32 * scale;
         ctx.globalAlpha = alpha;
+        ctx.drawImage(spr, s.x - rad, s.y - rad, rad * 2, rad * 2);
 
-        let maxR = 0;
-        ctx.beginPath();
-        s.points.forEach((p, i) => {
-            maxR = Math.max(maxR, p.r);
-            const px = Math.cos(p.angle) * p.r, py = Math.sin(p.angle) * p.r;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, maxR);
-        grad.addColorStop(0, 'rgba(150, 5, 10, 0.9)');
-        grad.addColorStop(0.7, 'rgba(110, 0, 8, 0.85)');
-        grad.addColorStop(1, 'rgba(60, 0, 5, 0.6)');
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        // rough ink-wash border - two slightly offset passes for a
-        // brush-bleed look instead of one clean stroke
-        for (let pass = 0; pass < 2; pass++) {
-            ctx.beginPath();
-            s.points.forEach((p, i) => {
-                const jr = p.r * (1 + (pass === 0 ? 0.04 : -0.03));
-                const px = Math.cos(p.angle) * jr, py = Math.sin(p.angle) * jr;
-                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-            });
-            ctx.closePath();
-            ctx.strokeStyle = pass === 0 ? 'rgba(10, 0, 3, 0.55)' : 'rgba(30, 0, 5, 0.4)';
-            ctx.lineWidth = pass === 0 ? 2.2 : 1;
-            ctx.stroke();
+        if (t < 0.22 && !gfx.reduced) {
+            const ringSpr = _saColRing('crimson');
+            const rr = 28 * (0.4 + 0.9 * (t / 0.22));
+            ctx.globalAlpha = alpha * (1 - t / 0.22) * 0.8;
+            ctx.drawImage(ringSpr, s.x - rr, s.y - rr, rr * 2, rr * 2);
         }
 
-        ctx.fillStyle = 'rgba(120, 0, 8, 0.8)';
-        for (const d of s.droplets) {
-            ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        if (gfx.lvl < 2 && s.droplets) {
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.fillStyle = 'rgba(130, 5, 14, 0.85)';
+            for (let d = 0; d < s.droplets.length; d++) {
+                const dp = s.droplets[d];
+                ctx.beginPath();
+                ctx.arc(s.x + dp.x * scale, s.y + dp.y * scale, dp.r * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
-
-        ctx.restore();
     }
+    ctx.restore();
 }
 
-// Blood Arrow impact bloom - a red spider lily (higanbana) unfurling on the
-// primary target, spawned in js/skills/sigil-libra.js's _spawnSolArrowLily.
+// Blood Arrow impact bloom: red spider lily (higanbana) with cached glow backdrop (no shadowBlur).
 function drawSolArrowLilies() {
     const arr = window._solArrowLilies;
     if (!arr || arr.length === 0) return;
-    const gfx = _solArrowGfxTier();
+    const gfx = typeof _solArrowGfxTier === 'function' ? _solArrowGfxTier() : { shadowMul: 1 };
+    const saGfx = _saGfx();
+    const bloomGlow = _saGetGlow('crimson', 'rgba(255, 220, 220, 0.8)', 'rgba(220, 15, 25, 0.45)');
+    const shockRing = _saColRing('crimson');
 
     for (const lily of arr) {
         if (lily.life >= lily.maxLife) continue;
@@ -376,11 +1325,25 @@ function drawSolArrowLilies() {
 
         ctx.save();
         ctx.translate(lily.x, lily.y);
-        // Same vecScale the arrow body itself is drawn at, so the bloom's
-        // reach matches how big the arrow that caused it actually looked.
         ctx.scale(lily.cfg.vecScale, lily.cfg.vecScale);
         ctx.globalAlpha = alpha;
-        if (gfx.shadowMul > 0) { ctx.shadowBlur = 15 * gfx.shadowMul; ctx.shadowColor = 'rgba(255, 10, 10, 0.5)'; }
+
+        if (lily.life < 14 && !saGfx.reduced) {
+            const st = lily.life / 14;
+            const sr = (lily.isPrimary ? 48 : 30) * (0.3 + 0.9 * _saEaseOutCubic(st));
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = alpha * (1 - st) * 0.9;
+            ctx.drawImage(shockRing, -sr, -sr, sr * 2, sr * 2);
+            ctx.restore();
+        }
+
+        if (saGfx.glow && gfx.shadowMul > 0) {
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.4 * gfx.shadowMul;
+            ctx.drawImage(bloomGlow, -42, -42, 84, 84);
+            ctx.restore();
+        }
 
         for (const p of lily.petals) {
             if (lily.life < p.delay) continue;
@@ -438,16 +1401,12 @@ function drawSolArrowLilies() {
     }
 }
 
-// Center-screen prompt while a Blood Arrow (Libra) charge is banked and
-// ready - same box style as Great Sage's own release prompt (js/render/
-// skill-f.js's _drawGreatSageReleasePrompt) and Cancer's Riptide Surge one
-// (js/render/sigil-cancer.js's _drawTidalSurgeReadyPrompt), EN/VI via
-// window._lang like every other bilingual HUD string in this codebase.
+// Center-screen prompt while a Blood Arrow (Libra) charge is banked and ready.
 function _drawBloodArrowReadyPrompt() {
     const stacks = window._bloodArrowStacks || 0;
     if (stacks === 0) return;
-    const now = performance.now();
-    const pulse = 0.7 + 0.3 * Math.sin(now / 320);
+    const now = _saNow();
+    const pulse = _saGfx().reduced ? 0.85 : 0.7 + 0.3 * Math.sin(now / 320);
     const cx = canvas.width / 2, cy = canvas.height * 0.5;
     const vi = window._lang === 'vi';
     const label = vi ? `HUYẾT TIỄN SẴN SÀNG x${stacks}` : `BLOOD ARROW READY x${stacks}`;
@@ -459,19 +1418,23 @@ function _drawBloodArrowReadyPrompt() {
     const labelW = ctx.measureText(label).width;
     const boxW = Math.max(labelW, 160) + 40, boxH = 40;
 
-    ctx.fillStyle = 'rgba(20,4,4,0.6)';
+    ctx.fillStyle = 'rgba(20,4,4,0.65)';
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 8); ctx.fill(); }
     else ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
 
-    ctx.strokeStyle = `rgba(200,0,0,${0.5 + 0.4 * pulse})`;
-    ctx.lineWidth = 1.5;
-    if (!_mobPerf) { ctx.shadowColor = '#c80000'; ctx.shadowBlur = 10 * pulse; }
+    // Double stroke replaces shadowBlur for crisp GPU-cheap neon framing.
+    ctx.strokeStyle = `rgba(200,0,0,${(0.22 + 0.18 * pulse).toFixed(2)})`;
+    ctx.lineWidth = 4.5;
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 8); ctx.stroke(); }
     else ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = `rgba(235,35,45,${(0.55 + 0.4 * pulse).toFixed(2)})`;
+    ctx.lineWidth = 1.5;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 8); ctx.stroke(); }
+    else ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * pulse})`;
+    ctx.fillStyle = `rgba(255,255,255,${(0.75 + 0.25 * pulse).toFixed(2)})`;
     ctx.fillText(label, cx, cy - 8);
     ctx.font = '10px "Courier New", Consolas, monospace';
     ctx.fillStyle = 'rgba(255,180,180,0.75)';
@@ -480,44 +1443,44 @@ function _drawBloodArrowReadyPrompt() {
     _endScreenHud();
 }
 
-// While a Blood Arrow stack is banked, ring-mark every enemy that would
-// actually get chosen as a target if fired right now - reuses
-// _solArrowValidTargets() itself (same function _queueSolArrow() picks
-// from) rather than a separate on-screen check, so this can never mark an
-// enemy the volley wouldn't actually be able to hit (Cocoon, bullets,
-// Coronation-shielded enemies, etc. are already excluded there).
+// While a Blood Arrow stack is banked, ring-mark every valid target.
 function _drawBloodArrowTargetRings() {
     if ((window._bloodArrowStacks || 0) === 0) return;
     if (typeof _solArrowValidTargets !== 'function') return;
-    const targets = _solArrowValidTargets();
-    if (targets.length === 0) return;
-    const now = performance.now();
-    const pulse = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(now / 260));
+    if (!enemies.length) return;
+    const now = _saNow();
+    const gfx = _saGfx();
+    const pulse = gfx.reduced ? 0.8 : (0.6 + 0.4 * (0.5 + 0.5 * Math.sin(now / 260)));
+
     ctx.save();
-    for (const e of targets) {
+    for (let ei = 0; ei < enemies.length; ei++) {
+        const e = enemies[ei];
+        if (e.type.startsWith('enemy_bullet') || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo' || e.inCoronation || e.hp <= 0 || e._markedForDeath || e.type === 'thaelis_cocoon') continue;
         const rad = e.size / 2 + 10 + pulse * 3;
-        ctx.strokeStyle = `rgba(200, 10, 20, ${0.5 + 0.35 * pulse})`;
-        ctx.lineWidth = 2;
-        if (!_mobPerf && _gfxLevel < 2) { ctx.shadowColor = 'rgba(220, 10, 20, 0.8)'; ctx.shadowBlur = 8 * pulse; }
+        if (gfx.glow) {
+            ctx.strokeStyle = `rgba(220, 10, 20, ${(0.22 * pulse).toFixed(2)})`;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, rad, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.strokeStyle = `rgba(220, 20, 35, ${(0.5 + 0.35 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(e.x, e.y, rad, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.shadowBlur = 0;
-        // a few ink-drip ticks around the rim, matching the rest of this
-        // sigil's ink-wash language instead of a plain clean circle - this
-        // whole per-target sub-loop is decoration only, so it's dropped
-        // below FULL tier where it'd otherwise run for every enemy on screen.
-        if (!_mobPerf && _gfxLevel < 1) {
+
+        if (!gfx.mob && gfx.lvl < 1 && !gfx.reduced) {
+            ctx.strokeStyle = `rgba(140, 0, 5, ${(0.5 + 0.3 * pulse).toFixed(2)})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
             for (let i = 0; i < 5; i++) {
                 const a = (i / 5) * Math.PI * 2 + now / 900;
                 const tx = e.x + Math.cos(a) * rad, ty = e.y + Math.sin(a) * rad;
-                ctx.strokeStyle = `rgba(140, 0, 5, ${0.5 + 0.3 * pulse})`;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
                 ctx.moveTo(tx, ty);
                 ctx.lineTo(tx + Math.cos(a) * 4, ty + Math.sin(a) * 4 + 2);
-                ctx.stroke();
             }
+            ctx.stroke();
         }
     }
     ctx.restore();
@@ -578,11 +1541,7 @@ function _drawTideWaveVignette(rgb, tierMul) {
 }
 
 // Great Sage's Kim Co circlet: a detailed ornate golden band arcing across
-// the top of the screen - an embossed base band, a bright highlight rim,
-// 5 gem studs (the center one bigger, a "third eye" read), and curling
-// prong flourishes at both ends, matching the classic monkey-king headband
-// this sigil is themed after. Pulses on a slow, steady sine, deliberately
-// calmer than the erratic lightning streaks around it.
+// the top of the screen.
 function _drawKimCoRing(rgb, tierMul) {
     const now = performance.now();
     const [r, g, b] = rgb;
@@ -638,24 +1597,7 @@ function _drawKimCoRing(rgb, tierMul) {
     ctx.restore();
 }
 
-// Shared "charging" screen-edge vignette: a colored glow along the top edge
-// with a handful of streaks creeping down, reused by every skill with a
-// bank-then-release windup moment (Blood Arrow, Great Sage's stolen gems,
-// Cancer's Riptide Surge - see their own thin wrappers in each skill's
-// render file). `state` is a persistent {streaks, wasActive} object owned by
-// the caller so simultaneous effects never fight over one shared pool;
-// `rgb` is that skill's own accent color as a [r,g,b] triple. `style` picks
-// the effect's actual shape/motion so each skill reads as its own thing,
-// not a recolor of the others: 'blood' (straight dripping streaks, round
-// tip - Libra only), 'spark' (jagged crackling lightning streaks + a
-// detailed Kim Co circlet glow - Great Sage), 'foam' (a traveling ocean
-// swell sweeping left to right, no streaks at all - Cancer's Riptide Surge;
-// see _drawTideWaveVignette/_drawKimCoRing below).
-//
-// Graphics-tier scaling: Full/Medium keep the effect (Medium a bit smaller/
-// fewer streaks), Low/Min cut it entirely - a screen-edge ambience layer
-// isn't worth its cost once a device is already struggling, and everything
-// else in this file already draws nothing extra at those tiers either.
+// Shared "charging" screen-edge vignette (used by Blood Arrow, Great Sage, Cancer).
 function _updateDrawChargeVignette(state, active, rgb, style) {
     style = style || 'blood';
     const gfxLvl = window._gfxLevel || 0;
@@ -679,25 +1621,28 @@ function _updateDrawChargeVignette(state, active, rgb, style) {
     state.wasActive = active;
 
     const streaks = state.streaks;
-    const now = performance.now();
+    const now = style === 'blood' ? _saNow() : performance.now();
+    const drift = style === 'blood' ? (state._drawAt === undefined ? 0 : Math.max(0, Math.min(2, (now - state._drawAt) / 16.67))) : 1;
+    state._drawAt = now;
+    const random = style === 'blood' ? _saRandom : Math.random;
     const tierMul = gfxLvl === 1 ? 0.75 : 1.0;
     const maxStreaks = Math.round(14 * tierMul);
 
     if (active) {
         while (streaks.length < maxStreaks) {
             streaks.push({
-                x: Math.random() * canvas.width, y: 0, len: 0,
-                maxLen: (70 + Math.random() * 110) * tierMul,
-                speed: 1.3 + Math.random() * 1.6,
-                sway: Math.random() * Math.PI * 2,
-                width: (2.5 + Math.random() * 3) * tierMul,
+                x: random() * canvas.width, y: 0, len: 0,
+                maxLen: (70 + random() * 110) * tierMul,
+                speed: 1.3 + random() * 1.6,
+                sway: random() * Math.PI * 2,
+                width: (2.5 + random() * 3) * tierMul,
             });
         }
     }
     for (let i = streaks.length - 1; i >= 0; i--) {
         const s = streaks[i];
-        s.y += s.speed;
-        if (active) s.len = Math.min(s.maxLen, s.len + s.speed * 1.5);
+        s.y += s.speed * drift;
+        if (active) s.len = Math.min(s.maxLen, s.len + s.speed * 1.5 * drift);
         if (s.y - s.len > canvas.height * 0.45) streaks.splice(i, 1);
     }
     if (streaks.length === 0) return;
@@ -709,7 +1654,7 @@ function _updateDrawChargeVignette(state, active, rgb, style) {
         // Spark flickers unevenly frame to frame (unstable crackling energy);
         // blood/foam pulse on a smooth sine (a heartbeat throb, a swelling tide).
         const glowA = style === 'spark'
-            ? 0.4 + Math.random() * 0.25
+            ? 0.4 + random() * 0.25
             : 0.42 + 0.2 * (0.5 + 0.5 * Math.sin(now / 200));
         const grad = ctx.createLinearGradient(0, 0, 0, 220);
         grad.addColorStop(0, `rgba(${r},${g},${b},${glowA})`);
@@ -735,7 +1680,7 @@ function _updateDrawChargeVignette(state, active, rgb, style) {
             const segs = 3, span = s.y - topY;
             for (let i = 1; i < segs; i++) {
                 const t = i / segs;
-                ctx.lineTo(s.x + (Math.random() - 0.5) * s.width * 2.2, topY + span * t);
+                ctx.lineTo(s.x + (random() - 0.5) * s.width * 2.2, topY + span * t);
             }
             ctx.lineTo(s.x, s.y);
             ctx.stroke();
@@ -772,15 +1717,15 @@ function _updateDrawChargeVignette(state, active, rgb, style) {
     ctx.restore();
 }
 
-// Blood Arrow (Libra)'s own charge vignette: active while a volley is still
-// building (windup) or its big arrow hasn't landed yet (flying) - vanishes
-// the instant the big arrow resolves, one way or another.
+// Blood Arrow (Libra)'s own charge vignette.
 window._bloodDripState = window._bloodDripState || { streaks: [], wasActive: false };
+const _saBloodDripRgb = [180, 0, 10];
 
 function _drawBloodArrowChargeVignette() {
-    const arrows = window._solArrows || [];
-    const charging = arrows.some(a => a.state === 'windup') || arrows.some(a => a.isPrimary && a.state === 'flying');
-    _updateDrawChargeVignette(window._bloodDripState, charging, [180, 0, 10], 'blood');
+    const arrows = window._solArrows;
+    let charging = false;
+    if (arrows) for (let i = 0; i < arrows.length; i++) {
+        if (arrows[i].state === 'windup' || (arrows[i].isPrimary && arrows[i].state === 'flying')) { charging = true; break; }
+    }
+    _updateDrawChargeVignette(window._bloodDripState, charging, _saBloodDripRgb, 'blood');
 }
-
-// Scattered / bouncing projectiles

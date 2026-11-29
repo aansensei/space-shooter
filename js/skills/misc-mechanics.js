@@ -20,6 +20,7 @@ function _resetMarchosiasEffects() {
     _marchIdleOn = false;
     if (window.AudioMgr && window.AudioMgr.stopMarchIdle) window.AudioMgr.stopMarchIdle();
     for (let i = 0; i < sentinels.length; i++) sentinels[i]._marchRainNext = 0;
+    if (typeof _resetMarchosiasVfx === 'function') _resetMarchosiasVfx();
 }
 
 function _marchPlaySfx(name, x, y) {
@@ -46,6 +47,7 @@ function _marchBeginFrame(deltaTime) {
         _marchCutFx[i].age += deltaTime;
         if (_marchCutFx[i].age >= 220) _marchCutFx.splice(i, 1);
     }
+    if (typeof _updateMarchosiasVfx === 'function') _updateMarchosiasVfx(deltaTime);
 }
 
 // I test relative motion so even opposite fast crossings cannot tunnel.
@@ -177,6 +179,7 @@ function updateMarchosiasBlades(deltaTime) {
                 addExplosion(s.x, s.y, 20, '#ff6600');
             }
             _marchPlaySfx('march-sword-hit', s.x, s.y);
+            if (typeof _marchVfxSwordHit === 'function') _marchVfxSwordHit(s.x, s.y, blade.angle, s === player);
         }
         _marchHitTargets.length = 0;
         if (blade.x < -blade.radius || blade.x > canvas.width + blade.radius || blade.y < -blade.radius || blade.y > canvas.height + blade.radius) {

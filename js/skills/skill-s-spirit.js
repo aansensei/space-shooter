@@ -34,7 +34,9 @@ function activateSkillS() {
             shotsFiredSinceBarrage: 0, duration: 35000,
             spawnGameTime: gameElapsedTime, isFinishing: false, finaleState: null,
             isPhotokrystos: false, volleyCount: 0,
+            summonFxAt: typeof _fxNow === 'function' ? _fxNow() : performance.now(),
         });
+        if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('summon', player.x, player.y);
     }
 }
 
@@ -107,6 +109,8 @@ function updateSpirits(deltaTime) {
                     size: 7.2, lifetime: 2000, target: closest, speedMultiplier: speedMultiplier,
                     isSpirit: true, _statSrc: 'Skill S: Remembrance Spirit',
                 });
+                spirit._lastShotAt = typeof _fxNow === 'function' ? _fxNow() : performance.now();
+                spirit._lastShotAngle = Math.atan2(closest.y - spirit.y, closest.x - spirit.x);
                 if (window.AudioMgr) window.AudioMgr.playSfx('spirit-autofire');
                 spirit.shotsFiredSinceBarrage++;
             }
@@ -130,6 +134,7 @@ function updateSpirits(deltaTime) {
                 // First blade: immediate
                 player._empowerFlashStart = performance.now(); player._empowerFlashEnd = player._empowerFlashStart + 320;
                 bladeArcProjectiles.push({ x: spirit.x - px, y: spirit.y - py, vx: Math.cos(baseAngle) * speed, vy: Math.sin(baseAngle) * speed, radius: 125, damage: baseDmg, percentDamage: 0.015, hitEnemies: [], isSpirit: true, isPiercing: true, _barrierPiercing: true });
+                if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('arc_launch', spirit.x, spirit.y, baseAngle);
                 // Second blade (extra): 15ms delay, +20% radius to bypass Iron Body on same frame
                 if (!window._pendingBlades) window._pendingBlades = [];
                 window._pendingBlades.push({
@@ -147,6 +152,7 @@ function updateSpirits(deltaTime) {
             } else {
                 player._empowerFlashStart = performance.now(); player._empowerFlashEnd = player._empowerFlashStart + 320;
                 bladeArcProjectiles.push({ x: spirit.x, y: spirit.y, vx, vy, radius: 125, damage: 0.207 * player.atk, percentDamage: 0.015, hitEnemies: [], isSpirit: true, isPiercing: true, _barrierPiercing: true });
+                if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('arc_launch', spirit.x, spirit.y, Math.atan2(vy, vx));
                 if (window.AudioMgr) window.AudioMgr.playSfxAt('spirit-arc-slash', spirit.x, spirit.y);
             }
         }
@@ -184,6 +190,7 @@ function updatePhotokrystos(spirit, deltaTime) {
                 spirit._dntState = 'aiming';
                 spirit._dntTimer = 0;
                 spirit._dntAngle = Math.atan2(trigger.y - spirit.y, trigger.x - spirit.x);
+                spirit._dntLockedTarget = trigger;
 
                 // Vine Bind: alongside the laser lock-on, Phōtokrystos roots
                 // the enemy nearest the bottom boundary and the enemy
@@ -204,7 +211,8 @@ function updatePhotokrystos(spirit, deltaTime) {
                 if (_vbNearPlayer) _vbTargets.add(_vbNearPlayer);
                 if (_vbTargets.size > 0) {
                     const _vbNow = performance.now();
-                    for (const ve of _vbTargets) ve._vineStart = _vbNow;
+                    const _vbFxNow = typeof _fxNow === 'function' ? _fxNow() : _vbNow;
+                    for (const ve of _vbTargets) { ve._vineStart = _vbNow; ve._vineVfxStart = _vbFxNow; }
                     if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-vine-bind', spirit.x, spirit.y);
                 }
             }
@@ -227,11 +235,15 @@ function updatePhotokrystos(spirit, deltaTime) {
                     if (d < _bestDist) { _bestDist = d; _best = e; }
                 }
             }
-            if (_best) spirit._dntAngle = Math.atan2(_best.y - spirit.y, _best.x - spirit.x);
+            if (_best) {
+                spirit._dntAngle = Math.atan2(_best.y - spirit.y, _best.x - spirit.x);
+                spirit._dntLockedTarget = _best;
+            }
             if (spirit._dntTimer >= DNT_AIM_DUR) {
                 spirit._dntState = 'firing';
                 spirit._dntTimer = 0;
                 spirit._dntBaseAngle = spirit._dntAngle; // freeze base for sweep
+                spirit._dntFireStart = typeof _fxNow === 'function' ? _fxNow() : performance.now();
                 if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-dnt-laser', spirit.x, spirit.y);
             }
 
@@ -259,8 +271,12 @@ function updatePhotokrystos(spirit, deltaTime) {
                     if (e.type === 'leviathan' && !e._deathLaserSpawned) {
                         dealDamage(e, { damage: 0, percentDamage: 0, _statSrc: 'Skill S: Danger Not Today' });
                     }
-                    addExplosion(e.x, e.y, (e.size || 20) * 0.9, '#00ffaa');
-                    createParticles(e.x, e.y, 10, '#a0ffcc', 1.5, 4);
+                    if (typeof _spawnSkillSFx === 'function') {
+                        _spawnSkillSFx('dnt_dissolve', e.x, e.y, e.size || 20);
+                    } else {
+                        addExplosion(e.x, e.y, (e.size || 20) * 0.9, '#00ffaa');
+                        createParticles(e.x, e.y, 10, '#a0ffcc', 1.5, 4);
+                    }
                 }
             }
             if (spirit._dntTimer >= DNT_FIRE_DUR) {
@@ -325,6 +341,7 @@ function updatePhotokrystos(spirit, deltaTime) {
                     if (e.type.startsWith('enemy_bullet')) {
                         // Destroy enemy bullets (except abyssal_chain, marchosiasBlades handled separately)
                         e.hp = 0;
+                        if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('btm_bullet_erase', e.x, e.y);
                         continue;
                     }
                     dealDamage(e, {
@@ -339,11 +356,13 @@ function updatePhotokrystos(spirit, deltaTime) {
                     if (e.hp <= 0) e._btmKilled = true;
                     // Record lightning bolt for render
                     spirit._btmLightnings.push({ x: e.x, y: e.y });
+                    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('btm_bolt', e.x, e.y);
                 }
             }
             if (spirit._btmTimer >= BTM_FIRE) {
                 spirit._btmPhase = 'releasing';
                 spirit._btmTimer = 0;
+                spirit._btmReleaseStart = typeof _fxNow === 'function' ? _fxNow() : performance.now();
                 spawnPhotoBrangs(spirit.x, spirit.y, 5);
             }
         } else if (spirit._btmPhase === 'releasing') {
@@ -366,7 +385,7 @@ function updatePhotokrystos(spirit, deltaTime) {
                         enemies[ei].hp = 0;
                     }
                 }
-                _setShake(30, 800);
+                if (!window._fxOpts?.reducedMotion) _setShake(5, 180);
                 if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-btm-shockwave', spirit.x, spirit.y);
             }
             if (spirit._btmTimer >= BTM_REL) {
@@ -434,6 +453,8 @@ function updatePhotokrystos(spirit, deltaTime) {
                 });
             }
             spirit.volleyCount = (spirit.volleyCount || 0) + 1;
+            spirit._lastShotAt = typeof _fxNow === 'function' ? _fxNow() : performance.now();
+            spirit._lastShotAngle = Math.atan2(targets[0].y - spirit.y, targets[0].x - spirit.x);
             if (window.AudioMgr) window.AudioMgr.playSfx('spirit-autofire');
         }
     }
@@ -506,6 +527,7 @@ function spawnPhotoBrangs(fromX, fromY, count, songLuoiActive, fromSkillF) {
             lifetime: 9000,
             _radius: _isExtra ? 58 : 48,
         });
+        if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('brang_throw', fromX, fromY, Math.atan2(dy, dx));
         if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-boomerang-throw', fromX, fromY);
     }
 }
@@ -584,6 +606,7 @@ function updatePhotoBrangs(deltaTime) {
                 if (now_b - lastHit >= 200) { // can re-hit same enemy after 200ms
                     b._hitCooldowns.set(tgt, now_b);
                     if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-boomerang-hit', b.x, b.y);
+                    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('brang_hit', tgt.x, tgt.y, Math.atan2(b.vy, b.vx));
                     // Cut mark: a quick radial spark burst plus 2 streak
                     // particles fired straight along the boomerang's own
                     // travel direction (both ways), reading as a slash
@@ -648,6 +671,7 @@ function updatePhotoBrangs(deltaTime) {
             let bounced = false;
             if (b.x < 0 || b.x > canvas.width) { b.vx = -b.vx; b._bounces++; bounced = true; }
             if (b.y < 0 || b.y > canvas.height) { b.vy = -b.vy; b._bounces++; bounced = true; }
+            if (bounced && typeof _spawnSkillSFx === 'function') _spawnSkillSFx('brang_bounce', b.x, b.y);
             if (b._bounces >= 2 && !bounced) {
                 // Check if new enemies appeared
                 const newValid = enemies.filter(e =>
@@ -743,6 +767,7 @@ function updateBladeArcProjectiles(deltaTime) {
             if (enemy.type.startsWith('enemy_bullet')) {
                 if (Math.hypot(enemy.x - arc.x, enemy.y - arc.y) < arc.radius + enemy.size) {
                     enemy.hp = 0;
+                    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('arc_cut_bullet', enemy.x, enemy.y, arc.isSpinnerBlade ? 1 : 0);
                 }
                 continue;
             }
@@ -797,6 +822,7 @@ function updateBladeArcProjectiles(deltaTime) {
                     createParticles(enemy.x, enemy.y, 6, '#e0ffff', 2, 6);
                     createParticles(enemy.x, enemy.y, 4, '#00ffff', 1, 4);
                 }
+                if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx(arc.isSpinnerBlade ? 'mini_arc_hit' : 'arc_hit', enemy.x, enemy.y, Math.atan2(arc.vy, arc.vx));
                 // Great Sage's stolen Absolute Verdict: the orb marks every
                 // enemy it pierces with 1 Vulnerability stack and Soul Reaver,
                 // real judgment against foes tough enough to shrug off a
@@ -839,6 +865,7 @@ function _fireSpinnerBlades(s, now, atkRatio, twinAtkRatio) {
     // the Spinner, a beat before the blades snap out. Read by
     // drawSpiritSpinner() every frame while now < this.
     s._arcFlashEnd = now + 180;
+    s._arcVfxEnd = (typeof _fxNow === 'function' ? _fxNow() : now) + 180;
     // Twin Blades (Sagittarius): doubles each direction into a pair (+60%
     // damage each, 2nd fires 15ms later at +20% radius) - the same
     // multiplier/stagger the Spirit's own Blade Arc gets from this sigil.
@@ -877,9 +904,13 @@ function updateSpiritSpinners(deltaTime) {
         s.lifetime -= deltaTime;
         if (s.lifetime <= 0) {
             // Despawn: a clean finish, not a fade - shatters inward into dust.
-            addExplosion(s.x, s.y, s.size * 0.9, '#ff44aa');
-            createParticles(s.x, s.y, 22, '#ff44aa', 3, 10);
-            createParticles(s.x, s.y, 8, '#ffffff', 1, 4);
+            if (typeof _spawnSkillSFx === 'function') {
+                _spawnSkillSFx('spinner_despawn', s.x, s.y, s.size);
+            } else {
+                addExplosion(s.x, s.y, s.size * 0.9, '#ff44aa');
+                createParticles(s.x, s.y, 22, '#ff44aa', 3, 10);
+                createParticles(s.x, s.y, 8, '#ffffff', 1, 4);
+            }
             if (window.AudioMgr) window.AudioMgr.playSfxAt('sentinel-explode', s.x, s.y);
             spiritSpinners.splice(i, 1);
             if (spiritSpinners.length === 0) _spinnerHitTimestamps.clear();
@@ -909,6 +940,8 @@ function updateSpiritSpinners(deltaTime) {
         else if (s.y > canvas.height - s.size) { s.y = canvas.height - s.size; s.vy = -Math.abs(s.vy); bounced = true; _bouncedYSign = -1; }
         if (bounced) {
             s.bounceBoostEnd = now + 1000; // refreshes on each bounce, never stacks
+            s._sBounceVfxUntil = (typeof _fxNow === 'function' ? _fxNow() : now) + 1000;
+            if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('spinner_bounce', s.x, s.y, _bouncedXSign, _bouncedYSign);
             if (window.AudioMgr) window.AudioMgr.playSfxAt('spinner-bounce', s.x, s.y);
             // Small random angle jitter on every bounce so a near-axis
             // trajectory doesn't lock into a short repeating back-and-forth
@@ -983,8 +1016,12 @@ function updateSpiritSpinners(deltaTime) {
                 if (_hasBuff('song_luoi')) s._songLuoiStacks = 0;
                 // On-hit: a sharp crack - jagged magenta shards plus a quick
                 // white flash at the contact point, selling the heavy true damage.
-                createParticles(enemy.x, enemy.y, 8, '#ff44aa', 3, 8);
-                createParticles(enemy.x, enemy.y, 3, '#ffffff', 2, 5);
+                if (typeof _spawnSkillSFx === 'function') {
+                    _spawnSkillSFx('spinner_hit', enemy.x, enemy.y);
+                } else {
+                    createParticles(enemy.x, enemy.y, 8, '#ff44aa', 3, 8);
+                    createParticles(enemy.x, enemy.y, 3, '#ffffff', 2, 5);
+                }
             }
             // Colliding with ANY target also fires the mini Arc Blade volley,
             // on top of the body-damage cooldown above, so overlapping a
@@ -1087,6 +1124,7 @@ function updateSpiritBullets(deltaTime) {
             if (b.destroysEnemyBullets && enemy.type.startsWith('enemy_bullet')) {
                 if (Math.hypot(enemy.x - b.x, enemy.y - b.y) < b.size + enemy.size) {
                     enemy.hp = 0; // destroy bullet
+                    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('bullet_erase', enemy.x, enemy.y);
                 }
                 continue;
             }
@@ -1103,7 +1141,8 @@ function updateSpiritBullets(deltaTime) {
                     primevalEnergy = Math.min(100, primevalEnergy + 2 * (_hasBuff('dong_chay_luan_hoi') ? 1.50 : 1));
                 }
                 b.lifetime = 0;
-                createParticles(b.x, b.y, 5, b.isPhoto ? 'lime' : 'lime', 1, 3);
+                if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('bullet_hit', b.x, b.y, b.isPhoto ? 1 : 0);
+                else createParticles(b.x, b.y, 5, b.isPhoto ? '#4ade80' : '#ff55cc', 1, 3);
                 break;
             }
         }
@@ -1119,6 +1158,7 @@ function updateSpiritFinale(spirit, deltaTime) {
             const dx = spirit.finaleTargetPos.x - spirit.x, dy = spirit.finaleTargetPos.y - spirit.y;
             if (Math.hypot(dx, dy) < 5) {
                 spirit.finaleState = 'charging'; spirit.finaleChargeTime = 2500; spirit.finaleLastLaserTick = 0;
+                spirit._finaleChargeStart = typeof _fxNow === 'function' ? _fxNow() : performance.now();
                 // Plays once for the whole charge, not per tick - retriggering
                 // it every 100ms stacked overlapping copies into a harsh mess.
                 if (window.AudioMgr) window.AudioMgr.playSfxAt('spirit-finale-laser', spirit.x, spirit.y);
@@ -1135,7 +1175,8 @@ function updateSpiritFinale(spirit, deltaTime) {
                     if (enemy.type === 'abyssal_chain') return;
                     if (enemy.type === 'veilshroud_echo') return; // untargetable
                     if (enemy.inCoronation) return;
-                    particles.push({ isLaserLine: true, x1: spirit.x, y1: spirit.y, x2: enemy.x, y2: enemy.y, lifetime: 150, maxLifetime: 150, color: 'red' });
+                    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('finale_laser', spirit.x, spirit.y, enemy.x, enemy.y);
+                    else particles.push({ isLaserLine: true, x1: spirit.x, y1: spirit.y, x2: enemy.x, y2: enemy.y, lifetime: 150, maxLifetime: 150, color: 'red' });
                     dealDamage(enemy, { damage: 0.0115 * player.atk, isSpiritLaser: true, isTrueDamage: true });
                 });
             }
@@ -1143,8 +1184,9 @@ function updateSpiritFinale(spirit, deltaTime) {
             break;
         case 'firing': {
             addExplosion(spirit.x, spirit.y, 200, 'red');
-            _setShake(25, 600);
+            if (!window._fxOpts?.reducedMotion) _setShake(5, 180);
             _launchSpinner(spirit.x, spirit.y);
+            if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('spirit_depart', spirit.x, spirit.y);
             spirit.isFinishing = false;
             break;
         }
@@ -1172,11 +1214,13 @@ function _launchSpinner(x, y) {
         x, y, size: 56 * 1.5, // was 1.35, bumped bigger again
         vx: Math.cos(_spinAngle) * _spinSpeed, vy: Math.sin(_spinAngle) * _spinSpeed,
         spawnAt: performance.now(), lifetime: 5000,
+        _sSpawnAt: typeof _fxNow === 'function' ? _fxNow() : performance.now(),
         bounceBoostEnd: 0, lastArcTick: 0,
         _statSrc: 'Skill S: Spinner',
     });
     addExplosion(x, y, 22, '#ff44aa');
     createParticles(x, y, 18, '#ffffff', 5, 12);
+    if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('spinner_launch', x, y, _spinAngle);
     if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-boomerang-throw', x, y);
 }
 

@@ -91,6 +91,27 @@ function _endScreenHud() {
     if ((window._hudScale || 1) !== 1) ctx.restore();
 }
 
+// I advance visual time only with simulation updates.
+let _vfxClock = performance.now();
+function _fxNow() { return _vfxClock; }
+function _advanceVfxClock(deltaTime) {
+    if (gamePaused || loading || window._sigilPicker || window._kanadeCutscene || window._hitStopUntil > performance.now()) return;
+    _vfxClock += Math.max(0, deltaTime);
+}
+const _fxPoolResets = [];
+function _registerFxPoolReset(fn) {
+    if (typeof fn === 'function' && !_fxPoolResets.includes(fn)) _fxPoolResets.push(fn);
+}
+function _runFxPoolResets() {
+    if (typeof dimensionalRifts !== 'undefined') dimensionalRifts.length = 0;
+    for (let i = 0; i < _fxPoolResets.length; i++) _fxPoolResets[i]();
+}
+if (typeof window !== 'undefined') {
+    window._fxNow = _fxNow;
+    window._registerFxPoolReset = _registerFxPoolReset;
+    window._runFxPoolResets = _runFxPoolResets;
+}
+
 const _GFX_PARTICLE_SCALE = [1.0, 0.65, 0.35, 0.2, 0.12];
 const _GFX_PARTICLE_CAP   = [350,  250,  150, 100, 60];
 
@@ -2604,6 +2625,8 @@ function draw(deltaTime) {
         if (typeof _drawMuiImpacts === 'function') _drawMuiImpacts();
         if (typeof _drawMuiScreenOver === 'function') _drawMuiScreenOver();
         if (typeof _drawBloodArrowTargetRings === 'function') _drawBloodArrowTargetRings();
+        if (typeof drawSkillAEntityOverlays === 'function') drawSkillAEntityOverlays();
+        if (typeof drawSkillAVfx === 'function') drawSkillAVfx();
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
         if (window._usePixi && window._pixiDrawBullets) {
             const _pxbT0 = performance.now();
@@ -2616,6 +2639,7 @@ function draw(deltaTime) {
         spirits.forEach(drawSpirit);
         photoBrangs.forEach(drawPhotoBrang);
         if (primevalSummonEffect) drawPrimevalSummonEffect(primevalSummonEffect);
+        if (typeof _drawSkillSVfx === 'function') _drawSkillSVfx();
         if (deathStar) { drawDeathStar(); drawSkillDMarks(); }
         drawSkillDLasers();
         drawSkillDBolts();
@@ -2717,6 +2741,7 @@ function draw(deltaTime) {
         chainLightningEffects.forEach(drawChainLightning);
         marchoDeathBursts.forEach(_drawMarchoDeathBurst);
         marchoBarrierBursts.forEach(_drawMarchoBarrierBurst);
+        if (typeof _drawMarchosiasWorldVfx === 'function') _drawMarchosiasWorldVfx();
         raphaelDeathBursts.forEach(_drawRaphaelDeathBurst);
         _drawRaphaelWisdomZones();
         if (skillFState !== 'ready') {

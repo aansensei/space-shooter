@@ -346,30 +346,129 @@ function _drawDiamond(ctx, x, y, r) {
     ctx.fill();
 }
 
-// Spirit bullets (ALLY – magenta-pink, no shadowBlur)
-function drawSpiritBullet(b) {
-    ctx.save();
-    if (_mobPerf || _gfxLevel >= 1) {
-        // Fast path: hình thoi, không gradient, không halo (medium+)
-        const _col  = b.isPhoto ? '#2dff73' : '#ff55cc';
-        const s = b.size, x = b.x, y = b.y;
-        // Inner main diamond
-        ctx.fillStyle = _col;
-        ctx.beginPath();
-        ctx.moveTo(x,   y - s);
-        ctx.lineTo(x + s, y);
-        ctx.lineTo(x,   y + s);
-        ctx.lineTo(x - s, y);
-        ctx.closePath(); ctx.fill();
-        // Center dot
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(x, y, s * 0.28, 0, Math.PI * 2); ctx.fill();
-    } else {
-        // Full quality, pre-rendered sprite with additive blending
-        ctx.globalCompositeOperation = 'lighter';
-        const _ss = _getSpiritSprite(b.isPhoto, b.size);
-        ctx.drawImage(_ss, b.x - _ss.width / 2, b.y - _ss.height / 2);
+// Spirit bullets: offscreen baked directional crystal bolts (zero per-frame grad/shadow)
+const _spiritBoltCache = {};
+function _getSpiritBoltSprite(isPhoto, size, tier) {
+    const sz = Math.max(4, Math.round(size || 7));
+    const key = (isPhoto ? 'p' : 's') + '_' + sz + '_' + tier;
+    if (_spiritBoltCache[key]) return _spiritBoltCache[key];
+
+    const tailLen = tier === 0 ? sz * 2.5 : tier === 1 ? sz * 1.7 : sz * 1.1;
+    const tipLen = sz * 1.35;
+    const halfH = tier === 0 ? sz * 1.9 : sz * 1.15;
+    const pad = 4;
+    const w = Math.ceil(tailLen + tipLen + pad * 2);
+    const h = Math.ceil(halfH * 2 + pad * 2);
+    const cx = Math.ceil(tailLen + pad);
+    const cy = Math.ceil(halfH + pad);
+
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.translate(cx, cy);
+
+    if (tier === 0) {
+        // I bake the outer crystal bloom once here so runtime draw only calls drawImage.
+        const haloG = g.createRadialGradient(0, 0, 0, 0, 0, sz * 1.75);
+        if (isPhoto) {
+            haloG.addColorStop(0, 'rgba(217,255,230,0.65)');
+            haloG.addColorStop(0.45, 'rgba(45,255,115,0.34)');
+            haloG.addColorStop(1, 'rgba(0,170,68,0)');
+        } else {
+            haloG.addColorStop(0, 'rgba(255,215,255,0.65)');
+            haloG.addColorStop(0.45, 'rgba(255,65,210,0.34)');
+            haloG.addColorStop(1, 'rgba(123,31,162,0)');
+        }
+        g.fillStyle = haloG;
+        g.beginPath();
+        g.arc(0, 0, sz * 1.75, 0, Math.PI * 2);
+        g.fill();
+
+        const tailG = g.createLinearGradient(-tailLen, 0, tipLen * 0.4, 0);
+        if (isPhoto) {
+            tailG.addColorStop(0, 'rgba(45,255,115,0)');
+            tailG.addColorStop(0.65, 'rgba(74,222,128,0.55)');
+            tailG.addColorStop(1, 'rgba(255,233,133,0.9)');
+        } else {
+            tailG.addColorStop(0, 'rgba(180,0,255,0)');
+            tailG.addColorStop(0.65, 'rgba(255,85,204,0.55)');
+            tailG.addColorStop(1, 'rgba(255,210,255,0.9)');
+        }
+        g.fillStyle = tailG;
+        g.beginPath();
+        g.moveTo(tipLen * 0.35, 0);
+        g.lineTo(-tailLen, -sz * 0.34);
+        g.lineTo(-tailLen * 0.55, 0);
+        g.lineTo(-tailLen, sz * 0.34);
+        g.closePath();
+        g.fill();
+    } else if (tier === 1) {
+        g.fillStyle = isPhoto ? 'rgba(45,255,115,0.45)' : 'rgba(255,85,204,0.45)';
+        g.beginPath();
+        g.moveTo(tipLen * 0.3, 0);
+        g.lineTo(-tailLen, -sz * 0.25);
+        g.lineTo(-tailLen, sz * 0.25);
+        g.closePath();
+        g.fill();
     }
+
+    // Faceted crystal bolt silhouette (kept distinct from player & enemy bullets)
+    g.fillStyle = isPhoto ? '#2dff73' : '#ff55cc';
+    g.beginPath();
+    g.moveTo(tipLen, 0);
+    g.lineTo(0, -sz * 0.62);
+    g.lineTo(-sz * 0.95, 0);
+    g.lineTo(0, sz * 0.62);
+    g.closePath();
+    g.fill();
+
+    // Inner white-hot core + gold/lavender facet highlight
+    g.fillStyle = isPhoto ? 'rgba(255,233,133,0.75)' : 'rgba(255,184,255,0.75)';
+    g.beginPath();
+    g.moveTo(tipLen * 0.85, 0);
+    g.lineTo(0, -sz * 0.42);
+    g.lineTo(-sz * 0.45, 0);
+    g.lineTo(0, sz * 0.42);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(tipLen * 0.58, 0);
+    g.lineTo(0, -sz * 0.24);
+    g.lineTo(-sz * 0.32, 0);
+    g.lineTo(0, sz * 0.24);
+    g.closePath();
+    g.fill();
+
+    c._cx = cx;
+    c._cy = cy;
+    _spiritBoltCache[key] = c;
+    return c;
+}
+
+function drawSpiritBullet(b) {
+    let ang;
+    if (b.vx !== undefined && b.vy !== undefined && b.target === null) {
+        ang = Math.atan2(b.vy, b.vx);
+    } else if (b.target) {
+        ang = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+        b._ang = ang;
+    } else {
+        ang = b._ang !== undefined ? b._ang : -Math.PI / 2;
+    }
+
+    const allowGlow = !(typeof window !== 'undefined' && window._fxOpts && window._fxOpts.glow === false);
+    const allowTrails = !(typeof window !== 'undefined' && window._fxOpts && window._fxOpts.trails === false);
+    const tier = (_mobPerf || _gfxLevel >= 2 || !allowTrails) ? 2 : (_gfxLevel === 1 || !allowGlow ? 1 : 0);
+    const sp = _getSpiritBoltSprite(b.isPhoto, b.size, tier);
+
+    ctx.save();
+    if (tier === 0 && allowGlow) ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
+    ctx.drawImage(sp, -sp._cx, -sp._cy);
     ctx.restore();
 }
 

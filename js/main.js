@@ -126,6 +126,7 @@ function playerTakesHit(attacker) {
         if (orbIndex !== -1) {
             let orb = skillAOrbs.splice(orbIndex, 1)[0];
 
+            if (typeof _vfxSkillAOrbSacrifice === 'function') _vfxSkillAOrbSacrifice(orb.x, orb.y, player.x, player.y);
             addExplosion(orb.x, orb.y, 40, 'yellow');
             addExplosion(player.x, player.y, 80, 'gold');
             createParticles(player.x, player.y, 20, 'yellow', 2, 6);
@@ -154,6 +155,7 @@ function playerTakesHit(attacker) {
                 _curseTarget.soulReaverEnd = performance.now() + 2000;
                 _curseTarget._orbRetaliationSlowEnd = performance.now() + 3000;
                 createParticles(_curseTarget.x, _curseTarget.y, 12, '#d800ff', 2, 5);
+                if (typeof _vfxSkillAAttackerCurse === 'function') _vfxSkillAAttackerCurse(_curseTarget, player.x, player.y);
             }
 
             if (skillAOrbs.length === 0) skillAActive = false;
@@ -392,6 +394,7 @@ function _endRun(quit) {
     }
     _ammitReset();
     _resetMarchosiasEffects();
+    if (typeof _runFxPoolResets === 'function') _runFxPoolResets();
     if (typeof _muiReset === 'function' && _muiHasSpec()) _muiReset();
     gameState = "gameover";
     if (window._timelineDistortion && window._timelineDistortion.id !== 'stack_overflow') _clearTimelineDistortion();
@@ -503,6 +506,7 @@ function update(rawDeltaTime) {
     const deltaTime = rawDeltaTime * timeScale; // Bẻ cong deltaTime vật lý
     const dt = deltaTime / 16.67;
 
+    if (typeof _advanceVfxClock === 'function') _advanceVfxClock(deltaTime);
     _marchBeginFrame(deltaTime);
     _leoBeginFrame(deltaTime, currentTime);
     if (typeof _dauBeginFrame === 'function') _dauBeginFrame(deltaTime, currentTime);
@@ -1895,6 +1899,8 @@ function update(rawDeltaTime) {
             if (enemy.type === 'marchosias') {
                 enemy._barrierHitMs = Math.max(0, (enemy._barrierHitMs || 0) - deltaTime);
                 enemy._barrierReviveFxMs = Math.max(0, (enemy._barrierReviveFxMs || 0) - deltaTime);
+                enemy._marchSpawnMs = Math.max(0, (enemy._marchSpawnMs || 0) - deltaTime);
+                enemy._marchShotFxMs = Math.max(0, (enemy._marchShotFxMs || 0) - deltaTime);
                 // Trigger Sword khi HP còn <= 1% lần đầu tiên
                 if (!enemy.swordLastStandTriggered && enemy.hp <= enemy.maxHp * 0.01) {
                     enemy.swordLastStandTriggered = true;
@@ -1934,6 +1940,8 @@ function update(rawDeltaTime) {
                     const bulletHp = Math.ceil(enemy.hp * 0.0125);
                     const target = findClosestSentinelOrPlayer(enemy.x, enemy.y);
                     if (target) {
+                        enemy._marchShotFxMs = 150;
+                        enemy._marchShotAngle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
                         for (let bshot = 0; bshot < 2; bshot++) {
                             const spreadA = (bshot - 0.5) * 0.18;
                             const baseA = Math.atan2(target.y - enemy.y, target.x - enemy.x);
@@ -2016,6 +2024,7 @@ function update(rawDeltaTime) {
                 );
                 if (_nearHost) {
                     _nearHost._marchosiasParasiteHost = true;
+                    if (typeof _marchVfxParasiteLatch === 'function') _marchVfxParasiteLatch(enemy.x, enemy.y, _nearHost);
                     // docs/combat-scaling-rebalance.md Part 3: capped at 15% host Max HP
                     _addEnemyShield(_nearHost, Math.min(enemy.hp, 0.15 * _nearHost.maxHp) + (enemy._miniBarrier ? Math.min(enemy.shield || 0, 0.05 * _nearHost.maxHp) : 0));
                     createParticles(_nearHost.x, _nearHost.y, 12, '#00ff88', 2, 5);
@@ -2456,7 +2465,9 @@ function update(rawDeltaTime) {
         window._blessingRegenTimer += deltaTime;
         if (window._blessingRegenTimer >= 750) {
             window._blessingRegenTimer = 0;
+            const _nowBless = typeof _fxNow === 'function' ? _fxNow() : performance.now();
             _allyUnits.forEach(s => {
+                if (s.hp < (s.maxHp || 100)) s._blessingHealAt = _nowBless;
                 const healAmt2 = (s.maxHp || 100) * 0.015;
                 s.hp = Math.min(s.maxHp || 100, s.hp + healAmt2);
             });
@@ -2466,6 +2477,7 @@ function update(rawDeltaTime) {
         window._blessingShieldTimer += deltaTime;
         if (window._blessingShieldTimer >= 3000) {
             window._blessingShieldTimer = 0;
+            const _nowBless = typeof _fxNow === 'function' ? _fxNow() : performance.now();
             _allyUnits.forEach(s => {
                 const cap = Math.min(0.046 * player.atk, 0.15 * (s.maxHp || 100));
                 const current = s._blessingShield || 0;
@@ -2473,6 +2485,7 @@ function update(rawDeltaTime) {
                 if (toAdd > 0) {
                     const actualAdded = _addAllyShield(s, toAdd);
                     s._blessingShield = Math.min(cap, current + actualAdded);
+                    if (actualAdded > 0) s._blessingShieldAt = _nowBless;
                 }
             });
         }
@@ -3752,6 +3765,7 @@ function startGame() {
     raphaelLasers = [];
     marchosiasBlades = [];
     _resetMarchosiasEffects();
+    if (typeof _runFxPoolResets === 'function') _runFxPoolResets();
     _thaelisWaves.length = 0; _thaelisSlashes.length = 0; _thaelisCutFx.length = 0; _thaelisDeathFx.length = 0; _thaelisClock = 0;
     window._levDeathLasers = [];
     window._levDeathLaserSoundPending = false;
