@@ -216,6 +216,8 @@ While active, press **← or →** to teleport. The teleport range increases the
 
 **Cooldown:** 6s
 
+Homing orbs leave their orbit along a gentle outward curve, then converge onto the live target. Their starting speed remains 10 px per reference frame and increases by 0.8 each reference frame. The curve narrows near contact, and Astral Pierce continues along the impact tangent. The aquamarine celestial range chart marks the actual sensor radius; violet, rose and gold accents distinguish the stars and impact fragments.
+
 Summons **20 homing energy orbs** (up to 80 total on screen). Each orb homes in on the nearest enemy and deals **23% ATK + 2% Max HP** on impact (27.6% ATK + 2% Max HP for the split-orb path, e.g. Libra's Astral Pierce below), plus an additional **11.5% ATK + 15% of the target's lost HP** (13.8% ATK + 18% lost HP, split path) as true damage, then shatters into **16 scattered projectiles** (0.9% ATK each) that fly outward in all directions.
 
 **Dimensional Rift** — When a targeting orb hits an enemy and actually deals damage (not blocked by Iron Body, Absolute Shield, or Evade), a **50 px spatial rift zone** tears open at the impact point and lasts **3 seconds**. Enemies inside the zone:

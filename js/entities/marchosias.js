@@ -131,7 +131,6 @@ const MARCH_BREAK_IRON_BODY = 5, MARCH_BREAK_IRON_BODY_LOW = 7, MARCH_IRON_BODY_
 // barrier break shockwave, slows a ship within 420px by 25% for 1s
 const MARCH_SHOCK_RANGE = 420, MARCH_SHOCK_MS = 1000, MARCH_SHOCK_SLOW = 0.75;
 function _marchosiasBreakShock(enemy) {
-    addExplosion(enemy.x, enemy.y, enemy.size * 2.2, '#ff9a3c');
     if (!window._fxOpts?.reducedMotion) createParticles(enemy.x, enemy.y, _mobPerf || _gfxLevel >= 2 ? 4 : 16, '#ffb070', 3, 10);
     if (!window._fxOpts?.reducedMotion && typeof _setShake === 'function') _setShake(5, 180);
     const _hitSlow = Math.hypot(player.x - enemy.x, player.y - enemy.y) <= MARCH_SHOCK_RANGE;

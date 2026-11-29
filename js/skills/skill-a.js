@@ -68,6 +68,7 @@ function activateSkillA() {
                 x: player.x, y: player.y, speed: 0, size: _orbSize,
                 isDefensive: false
             });
+            if (typeof _vfxSkillAOrbBirth === 'function') _vfxSkillAOrbBirth(skillAOrbs[skillAOrbs.length - 1], player.x, player.y, i);
         }
 
         updateDefensiveOrbs();
@@ -149,9 +150,13 @@ function updateSkillA(deltaTime) {
         if (availableOrb) {
             availableOrb.target = availableEnemy;
             availableOrb.speed = 10;
+            availableOrb._saFlightDistance = Math.hypot(availableEnemy.x - availableOrb.x, availableEnemy.y - availableOrb.y);
+            const launchCross = (availableEnemy.x - availableOrb.x) * (availableOrb.y - player.y) - (availableEnemy.y - availableOrb.y) * (availableOrb.x - player.x);
+            availableOrb._saCurveSign = launchCross < 0 ? -1 : 1;
             availableEnemy.isTargetedByA = true;
             if (window.AudioMgr) window.AudioMgr.playSfxAt('skill-a-orb-lock', availableOrb.x, availableOrb.y);
             if (typeof _vfxSkillAOrbLock === 'function') _vfxSkillAOrbLock(availableOrb.x, availableOrb.y, availableEnemy, availableOrb.isDefensive, typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo'));
+            if (typeof _vfxSkillAOrbLaunch === 'function') _vfxSkillAOrbLaunch(availableOrb, availableEnemy, _hasBuff('mui_ten_apollo'));
 
             if (availableOrb.isDefensive) {
                 availableOrb.isDefensive = false;
@@ -179,8 +184,10 @@ function updateSkillA(deltaTime) {
             orb.speed = 0;
         }
         if (orb._pierced) {
+            const _saAx = orb.x, _saAy = orb.y;
             orb.x += orb._pvx * dt;
             orb.y += orb._pvy * dt;
+            if (typeof _vfxSkillAOrbMotion === 'function') _vfxSkillAOrbMotion(orb, _saAx, _saAy, deltaTime, _libraBloodOrbs);
             if (_libraBloodOrbs && typeof _spawnSolArrowParticle === 'function') {
                 _spawnSolArrowParticle({
                     x: orb.x, y: orb.y, vx: -orb._pvx * 0.12, vy: -orb._pvy * 0.12,
@@ -213,8 +220,7 @@ function updateSkillA(deltaTime) {
                     const _didTrueDmg = _pe.hp > 0;
                     if (_didTrueDmg) applyMarchosiasSkillASplit(_pe, { damage: 0.138 * player.atk + Math.ceil((_pe.maxHp - _pe.hp) * 0.18), isTrueDamage: true, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
                     spawnScatteredProjectiles(orb.x, orb.y, 8, { damage: 0.009 * player.atk });
-                    addExplosion(orb.x, orb.y, 20, 'cyan');
-                    if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _pe, orb.isDefensive, true, _libraBloodOrbs, 8, _didTrueDmg);
+                    if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _pe, orb.isDefensive, true, _libraBloodOrbs, 8, _didTrueDmg, orb);
                     if (_libraBloodOrbs && typeof _spawnBloodPoolSplat === 'function') {
                         _spawnBloodPoolSplat(orb.x, orb.y);
                     }
@@ -232,18 +238,28 @@ function updateSkillA(deltaTime) {
                 continue;
             }
             const dx = orb.target.x - orb.x, dy = orb.target.y - orb.y, dist = Math.hypot(dx, dy);
+            const _saAx = orb.x, _saAy = orb.y;
+            const hitRadius = orb.target.size / 2 + orb.size;
+            if (!Number.isFinite(orb._saFlightDistance)) orb._saFlightDistance = dist;
+            // A gentle outward bend converges to the live target as distance closes.
+            const bend = (orb._saCurveSign || 1) * 0.42 * Math.max(0, Math.min(1, (dist - hitRadius) / Math.max(1, orb._saFlightDistance - hitRadius)));
+            const cs = Math.cos(bend), sn = Math.sin(bend), invDist = dist > 0.001 ? 1 / dist : 0;
+            const flightX = dist > 0.001 ? (dx * cs - dy * sn) * invDist : Math.cos(orb.angle || 0);
+            const flightY = dist > 0.001 ? (dy * cs + dx * sn) * invDist : Math.sin(orb.angle || 0);
             orb.speed += 0.8 * dt;
-            orb.x += (dx / dist) * orb.speed * dt;
-            orb.y += (dy / dist) * orb.speed * dt;
+            const step = Math.min(orb.speed * dt, dist);
+            orb.x += flightX * step;
+            orb.y += flightY * step;
+            if (typeof _vfxSkillAOrbMotion === 'function') _vfxSkillAOrbMotion(orb, _saAx, _saAy, deltaTime, _libraBloodOrbs);
             if (_libraBloodOrbs && typeof _spawnSolArrowParticle === 'function') {
                 _spawnSolArrowParticle({
-                    x: orb.x, y: orb.y, vx: -(dx / dist) * 2.4, vy: -(dy / dist) * 2.4,
+                    x: orb.x, y: orb.y, vx: -flightX * 2.4, vy: -flightY * 2.4,
                     ax: 0, ay: 0, drag: 0.9, type: 'tendril', scale: 2.4,
                     color: 'rgba(200, 10, 20, 0.85)', life: 0, maxLife: 16 + Math.random() * 10,
-                    angle: Math.atan2(dy, dx),
+                    angle: Math.atan2(flightY, flightX),
                 });
             }
-            if (dist < orb.target.size / 2 + orb.size) {
+            if (Math.hypot(orb.target.x - orb.x, orb.target.y - orb.y) < hitRadius) {
                 // Detect actual damage dealt (not blocked by iron body / absoluteShield / evade)
                 const _preTotal = orb.target.hp + (orb.target.shield || 0);
                 // Small target-Max-HP term kept deliberately (per AanSensei), same reasoning as the split path above.
@@ -256,8 +272,7 @@ function updateSkillA(deltaTime) {
                 orb.target.isTargetedByA = false;
 
                 spawnScatteredProjectiles(orb.x, orb.y, 16, { damage: 0.009 * player.atk });
-                addExplosion(orb.x, orb.y, 30, orb.isDefensive ? 'yellow' : 'cyan');
-                if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _hitTarget, orb.isDefensive, false, _libraBloodOrbs, 16, _didTrueDmg);
+                if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _hitTarget, orb.isDefensive, false, _libraBloodOrbs, 16, _didTrueDmg, orb);
                 if (_libraBloodOrbs && typeof _spawnBloodPoolSplat === 'function') {
                     _spawnBloodPoolSplat(orb.x, orb.y);
                 }
@@ -265,8 +280,8 @@ function updateSkillA(deltaTime) {
                 if (_didDmg) spawnDimensionalRift(orb.x, orb.y);
                 if (_hasBuff('xuyen_pha')) {
                     orb._pierced = true;
-                    orb._pvx = (dx / dist) * orb.speed;
-                    orb._pvy = (dy / dist) * orb.speed;
+                    orb._pvx = flightX * orb.speed;
+                    orb._pvy = flightY * orb.speed;
                     orb._pierceHits = new Set([_hitTarget]);
                     orb.target = null;
                     if (typeof _vfxSkillAPierceLaunch === 'function') _vfxSkillAPierceLaunch(orb.x, orb.y, Math.atan2(orb._pvy, orb._pvx), _libraBloodOrbs);
@@ -444,7 +459,7 @@ function spawnScatteredProjectiles(x, y, count, damageProps) {
         scatteredProjectiles.push({
             x, y,
             vx: Math.cos(angle) * 12, vy: Math.sin(angle) * 12,
-            damage: damageProps.damage, _statSrc: 'Skill A: Scattered Projectiles',
+            damage: damageProps.damage, _statSrc: 'Skill A: Scattered Projectiles', _saTint: i % 7 === 0 ? 'gold' : i % 5 === 0 ? 'rose' : i % 3 === 0 ? 'violet' : 'cyan',
             percentDamage: damageProps.percentDamage || 0,
             size: 4, lifetime: 3000, maxLifetime: 3000
         });

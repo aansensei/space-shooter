@@ -136,10 +136,23 @@ const _marchSprites = (() => {
         q.save(); q.rotate(a); q.beginPath(); q.moveTo(12, 0); q.lineTo(r * 0.55, 5); q.lineTo(r * 0.7, -4); q.lineTo(r, 2); q.stroke(); q.restore();
     }
 
-    const flash = makeRadialGlow(128, [[0, '#ffffff'], [0.22, '#e7fff4'], [0.5, 'rgba(91,255,182,0.55)'], [1, 'rgba(0,255,136,0)']]);
-    const flashAmber = makeRadialGlow(128, [[0, '#ffffff'], [0.22, '#fff1c4'], [0.55, 'rgba(255,154,60,0.58)'], [1, 'rgba(204,51,0,0)']]);
-    const flashCyan = makeRadialGlow(128, [[0, '#ffffff'], [0.25, '#d8f4ff'], [0.58, 'rgba(102,204,255,0.5)'], [1, 'rgba(0,140,255,0)']]);
-    const flashGold = makeRadialGlow(128, [[0, '#ffffff'], [0.24, '#fff2ba'], [0.56, 'rgba(255,212,107,0.58)'], [1, 'rgba(255,154,60,0)']]);
+    function contact(edge, second) {
+        const c = canvas(128), g = c.getContext('2d'); g.translate(64, 64);
+        g.strokeStyle = edge; g.lineWidth = 4;
+        g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            g.strokeStyle = second; g.lineWidth = 2;
+            g.beginPath(); g.arc(0, 0, 36, a + 0.07, a + 0.4); g.stroke();
+            g.save(); g.rotate(a); g.fillStyle = edge;
+            g.beginPath(); g.moveTo(40, 0); g.lineTo(48, -2.5); g.lineTo(58, 0); g.lineTo(48, 2.5); g.closePath(); g.fill(); g.restore();
+        }
+        return c;
+    }
+    const flash = contact('#27eab8', '#4fa5ff');
+    const flashAmber = contact('#ffac32', '#f54a9b');
+    const flashCyan = contact('#2ce7ff', '#8d61ff');
+    const flashGold = contact('#ffd044', '#f97d38');
 
     // Pre-baked core gem + halo so _drawMarchosias uses zero per-frame gradients or shadowBlur.
     const core = canvas(192), cg = core.getContext('2d');
@@ -149,7 +162,7 @@ const _marchSprites = (() => {
     cHalo.addColorStop(1, 'rgba(0,255,136,0)');
     cg.fillStyle = cHalo; cg.fillRect(0, 0, 192, 192);
     const cGem = cg.createRadialGradient(96, 96, 0, 96, 96, 48);
-    cGem.addColorStop(0, '#ffffff');
+    cGem.addColorStop(0, '#9affd1');
     cGem.addColorStop(0.35, '#36c58e');
     cGem.addColorStop(0.7, '#075d43');
     cGem.addColorStop(1, '#004422');
@@ -198,10 +211,10 @@ function _marchGetRuneSeal() {
     if (_marchRuneSeal) return _marchRuneSeal;
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d'); g.translate(128, 128);
-    g.lineWidth = 1.2;
+    g.lineWidth = 2;
     for (let i = 0; i < 12; i++) {
         const a = i * Math.PI / 6;
-        g.strokeStyle = i % 2 ? '#75cdb0' : '#dba568';
+        g.strokeStyle = i % 2 ? '#35edc1' : '#ffc454';
         g.beginPath(); g.arc(0, 0, 108, a + 0.025, a + Math.PI / 6 - 0.025); g.stroke();
         g.save(); g.rotate(a);
         g.beginPath(); g.moveTo(97, -4); g.lineTo(104, 0); g.lineTo(97, 4);
@@ -881,7 +894,7 @@ function _drawMarchoBlade(blade) {
         if (!low) {
             ctx.save();
             if (!reduced) ctx.rotate(-age * 0.0007);
-            ctx.globalAlpha = 0.4;
+            ctx.globalAlpha = 0.8;
             ctx.drawImage(_marchGetRuneSeal(), -r, -r, r * 2, r * 2);
             ctx.restore();
         }
@@ -1437,7 +1450,7 @@ function _drawMarchosiasWorldVfx() {
         ctx.restore();
     }
 
-    // Additive 60-150ms flashes (white core + colored rim).
+    // I keep contact bursts hollow and saturated so the body stays visible.
     for (let i = 0; i < _marchFlashes.length; i++) {
         const f = _marchFlashes[i];
         const p = f.age / f.dur;
@@ -1449,7 +1462,7 @@ function _drawMarchosiasWorldVfx() {
             : _marchSprites.flash;
 
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.angle);
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = (1 - p) * (reduced ? 0.2 : 0.85) * bright;
         ctx.drawImage(img, -sz, -sz, sz * 2, sz * 2);
         if (!low && !reduced && (f.kind === 'pierce' || f.kind === 'swordHit' || f.kind === 'latch')) {

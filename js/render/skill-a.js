@@ -71,9 +71,9 @@ function _saBuildOrbSprite(variant) {
     const g = off.getContext('2d');
 
     if (variant === 'gold' || variant === 'bloodGold') {
-        const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
-        outer.addColorStop(0, 'rgba(255, 224, 102, 0.16)');
-        outer.addColorStop(0.5, 'rgba(255, 170, 0, 0.04)');
+        const outer = g.createRadialGradient(c, c, r * 0.65, c, c, r * 1.9);
+        outer.addColorStop(0, 'rgba(255, 204, 50, 0.62)');
+        outer.addColorStop(0.5, 'rgba(255, 150, 0, 0.20)');
         outer.addColorStop(1, 'rgba(255, 140, 0, 0)');
         g.fillStyle = outer;
         g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
@@ -90,18 +90,18 @@ function _saBuildOrbSprite(variant) {
         g.lineWidth = 1.4;
         g.beginPath(); g.arc(c, c, r * 0.88, 0, Math.PI * 2); g.stroke();
     } else {
-        const outer = g.createRadialGradient(c, c, r * 0.4, c, c, r * 2.1);
-        outer.addColorStop(0, 'rgba(125, 249, 255, 0.15)');
-        outer.addColorStop(0.5, 'rgba(0, 180, 255, 0.04)');
-        outer.addColorStop(1, 'rgba(0, 102, 204, 0)');
+        const outer = g.createRadialGradient(c, c, r * 0.65, c, c, r * 1.9);
+        outer.addColorStop(0, 'rgba(70, 255, 197, 0.78)');
+        outer.addColorStop(0.5, 'rgba(0, 215, 170, 0.30)');
+        outer.addColorStop(1, 'rgba(0, 140, 133, 0)');
         g.fillStyle = outer;
         g.beginPath(); g.arc(c, c, r * 2.1, 0, Math.PI * 2); g.fill();
 
         const body = g.createRadialGradient(c, c, 0, c, c, r);
-        body.addColorStop(0, '#ffffff');
-        body.addColorStop(0.35, '#44aace');
-        body.addColorStop(0.78, '#075676');
-        body.addColorStop(1, 'rgba(0, 102, 204, 0.42)');
+        body.addColorStop(0, '#c4ffe5');
+        body.addColorStop(0.35, '#63f6c5');
+        body.addColorStop(0.78, '#079b92');
+        body.addColorStop(1, 'rgba(0, 102, 105, 0.72)');
         g.fillStyle = body;
         g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.fill();
 
@@ -135,13 +135,13 @@ function _saBuildOrbSprite(variant) {
     // I keep the round shell and etch a small stellar core inside it.
     const blood = variant === 'bloodCyan' || variant === 'bloodGold';
     const gold = variant === 'gold' || variant === 'bloodGold';
-    g.strokeStyle = blood ? '#ff798a' : gold ? '#fff1b5' : '#b6f6ff';
+    g.strokeStyle = blood ? '#ff798a' : gold ? '#fff1b5' : '#acffe0';
     g.lineWidth = 1.1;
     g.beginPath(); g.arc(c, c, r * 0.94, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = blood ? 'rgba(255,140,150,0.6)' : 'rgba(216,246,255,0.6)';
     g.lineWidth = 0.7;
     g.beginPath(); g.ellipse(c, c, r * 0.84, r * 0.3, -0.55, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = blood ? '#ffe2d7' : '#ffffff';
+    g.fillStyle = blood ? '#ffe2d7' : gold ? '#fff3c3' : '#d5ffe9';
     g.beginPath();
     for (let k = 0; k < 8; k++) {
         const a = k * Math.PI / 4, sr = k % 2 ? 1.5 : r * 0.56;
@@ -152,6 +152,16 @@ function _saBuildOrbSprite(variant) {
     for (let k = 0; k < 3; k++) {
         const a = k * 2.2 + 0.8;
         g.fillRect(c + Math.cos(a) * r * 0.64 - 0.65, c + Math.sin(a) * r * 0.64 - 0.65, 1.3, 1.3);
+    }
+    if (!blood) {
+        // Colored orbit etchings surround a fully spherical mint shell.
+        g.lineWidth = 1.9;
+        for (let k = 0; k < 3; k++) {
+            const a = k * Math.PI * 2 / 3 + 0.2;
+            g.strokeStyle = k === 0 ? '#ffcf77' : k === 1 ? '#c18aff' : '#61ffd0';
+            g.beginPath(); g.arc(c, c, r * 1.18, a, a + 0.8); g.stroke();
+        }
+        g.fillStyle = '#ff86ce'; g.beginPath(); g.arc(c - 9, c + 8, 1.5, 0, Math.PI * 2); g.fill();
     }
     _saOrbSpriteCache[variant] = off;
     return off;
@@ -332,32 +342,31 @@ function _saGetBloodPoolSprite(idx) {
 
 function _saGetBinaryRingCanvas(quantR) {
     const blood = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
-    const cacheKey = quantR + (blood ? '_blood' : '_sky');
+    const cacheKey = quantR + (blood ? '_blood' : '_aqua');
     if (_saBinaryRingCache.has(cacheKey)) return _saBinaryRingCache.get(cacheKey);
-    if (_saBinaryRingCache.size >= 2) {
-        const firstKey = _saBinaryRingCache.keys().next().value;
-        _saBinaryRingCache.delete(firstKey);
-    }
-    const pad = 16;
-    const dim = quantR * 2 + pad * 2;
-    const ctr = dim / 2;
-    const off = document.createElement('canvas');
-    off.width = off.height = dim;
-    const g = off.getContext('2d');
-    // I bake an astronomical rim and twelve small constellations.
-    g.strokeStyle = blood ? 'rgba(205,110,140,0.22)' : 'rgba(126,218,255,0.22)'; g.lineWidth = 0.8;
-    g.beginPath(); g.arc(ctr, ctr, quantR, 0, Math.PI * 2); g.stroke();
-    for (let i = 0; i < 12; i++) {
-        const a = i * Math.PI / 6;
-        const x = ctr + Math.cos(a) * quantR, y = ctr + Math.sin(a) * quantR;
-        const b = a + 0.065, d = quantR - 6 - (i % 3) * 4;
-        const nx = ctr + Math.cos(b) * d, ny = ctr + Math.sin(b) * d;
-        const ex = ctr + Math.cos(a + 0.1) * (quantR - 3), ey = ctr + Math.sin(a + 0.1) * (quantR - 3);
-        g.strokeStyle = blood ? 'rgba(235,145,170,0.42)' : 'rgba(155,224,255,0.42)'; g.lineWidth = 0.8;
-        g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.lineTo(ex, ey); g.stroke();
-        g.fillStyle = blood ? '#ffd7db' : '#d8f6ff'; g.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
-        const s = i % 3 === 0 ? 3.7 : 2;
-        g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + 0.8, y); g.lineTo(x, y + s); g.lineTo(x - 0.8, y); g.closePath(); g.fill();
+    if (_saBinaryRingCache.size >= 2) _saBinaryRingCache.delete(_saBinaryRingCache.keys().next().value);
+    const pad = 24, dim = quantR * 2 + pad * 2, ctr = dim / 2;
+    const off = document.createElement('canvas'); off.width = off.height = dim;
+    const g = off.getContext('2d'); g.translate(ctr, ctr);
+    g.strokeStyle = blood ? 'rgba(98,10,75,0.8)' : 'rgba(3,63,76,0.8)'; g.lineWidth = 12;
+    g.beginPath(); g.arc(0, 0, quantR, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = blood ? '#ff497d' : '#33edb5'; g.lineWidth = 5;
+    g.beginPath(); g.arc(0, 0, quantR, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = blood ? '#ffa4b9' : '#b4ffe5'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(0, 0, quantR, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 36; i++) {
+        const a = i * Math.PI / 18;
+        g.strokeStyle = blood ? i % 3 ? '#ff769d' : '#ffca79' : i % 6 === 0 ? '#ffd37b' : i % 3 === 0 ? '#c38aff' : '#59ffd2';
+        g.lineWidth = i % 3 ? 2 : 3;
+        g.beginPath(); g.arc(0, 0, quantR - 11, a + 0.025, a + 0.12); g.stroke();
+        g.save(); g.rotate(a); g.fillStyle = g.strokeStyle;
+        const len = i % 3 ? 5 : 10, r = quantR - 2;
+        g.beginPath(); g.moveTo(r - len, 0); g.lineTo(r, -3); g.lineTo(r + len, 0); g.lineTo(r, 3); g.closePath(); g.fill();
+        if (i % 3 === 0) {
+            g.lineWidth = 1.8; g.beginPath(); g.moveTo(quantR - 18, 0); g.lineTo(quantR - 25, -5); g.lineTo(quantR - 32, 2); g.lineTo(quantR - 43, -1); g.stroke();
+            g.fillStyle = blood ? '#ffc78c' : '#ff87cf'; g.fillRect(quantR - 34, 0, 4, 4);
+        }
+        g.restore();
     }
     _saBinaryRingCache.set(cacheKey, off);
     return off;
@@ -375,7 +384,287 @@ const _saSlashes = [];
 let _saLastTitleDrawnFrame = -1;
 let _saActivateAt = -Infinity;
 
+const _SA_TRAIL_POINTS = 12;
+const _SA_LAUNCH_CAP = 32, _SA_NOVA_CAP = 40, _SA_MOTE_CAP = 128, _SA_REMNANT_CAP = 24;
+const _saLaunches = Array.from({ length: _SA_LAUNCH_CAP }, () => ({ active: false }));
+const _saNovas = Array.from({ length: _SA_NOVA_CAP }, () => ({ active: false }));
+const _saMotes = Array.from({ length: _SA_MOTE_CAP }, () => ({ active: false }));
+const _saRemnants = Array.from({ length: _SA_REMNANT_CAP }, () => ({ active: false, points: new Float32Array(_SA_TRAIL_POINTS * 2) }));
+let _saLaunchHead = 0, _saNovaHead = 0, _saMoteHead = 0, _saRemnantHead = 0, _saMoteBudget = 0;
+let _saStellarPending = false;
+const _saStellarKits = {};
+const _SA_STELLAR_COLORS = {
+    cyan: { edge: '#55ffd0', core: '#b0ffe6', deep: '#087e88', second: '#bf86ff' },
+    violet: { edge: '#c087ff', core: '#e9b5ff', deep: '#673acf', second: '#59ffd3' },
+    rose: { edge: '#ff83ce', core: '#ffbfdf', deep: '#b73b93', second: '#7fffd4' },
+    gold: { edge: '#ffc132', core: '#ffe78b', deep: '#e7771e', second: '#ff65af' },
+    crimson: { edge: '#ff3569', core: '#ff97b3', deep: '#a720c0', second: '#ffa54b' }
+};
+
+function _saGetStellarKit(col) {
+    if (_saStellarKits[col]) return _saStellarKits[col];
+    const p = _SA_STELLAR_COLORS[col] || _SA_STELLAR_COLORS.cyan;
+    const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const ring = make(160, 160), g = ring.getContext('2d'); g.translate(80, 80);
+    g.strokeStyle = p.deep; g.lineWidth = 5;
+    g.beginPath(); g.arc(0, 0, 66, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = p.edge; g.lineWidth = 2.2;
+    g.beginPath(); g.arc(0, 0, 65, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        g.strokeStyle = i % 2 ? p.second : p.core; g.lineWidth = 2;
+        g.beginPath(); g.arc(0, 0, 54, a + 0.04, a + 0.31); g.stroke();
+        g.save(); g.rotate(a); g.fillStyle = i % 2 ? p.second : p.edge;
+        g.beginPath(); g.moveTo(58, 0); g.lineTo(65, -2); g.lineTo(72, 0); g.lineTo(65, 2); g.closePath(); g.fill(); g.restore();
+    }
+    const star = make(40, 40), s = star.getContext('2d'); s.translate(20, 20);
+    s.fillStyle = p.edge; s.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 2.6 : 18; if (!i) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    s.closePath(); s.fill(); s.fillStyle = p.core; s.fillRect(-1.3, -1.3, 2.6, 2.6);
+    const shard = make(28, 16), h = shard.getContext('2d');
+    h.fillStyle = p.deep; h.beginPath(); h.moveTo(0, 8); h.lineTo(17, 1); h.lineTo(28, 8); h.lineTo(17, 15); h.closePath(); h.fill();
+    h.strokeStyle = p.edge; h.lineWidth = 1.2; h.stroke(); h.strokeStyle = p.core; h.beginPath(); h.moveTo(5, 8); h.lineTo(25, 8); h.stroke();
+    const jet = make(160, 64), j = jet.getContext('2d');
+    j.fillStyle = p.deep; j.globalAlpha = 0.45; j.beginPath(); j.moveTo(157, 32); j.lineTo(8, 14); j.lineTo(46, 32); j.lineTo(8, 50); j.closePath(); j.fill();
+    j.globalAlpha = 1; j.strokeStyle = p.edge; j.lineWidth = 2;
+    j.beginPath(); j.moveTo(8, 14); j.quadraticCurveTo(95, 14, 157, 32); j.quadraticCurveTo(95, 50, 8, 50); j.stroke();
+    j.strokeStyle = p.core; j.lineWidth = 1.2; j.beginPath(); j.moveTo(14, 32); j.lineTo(157, 32); j.stroke();
+    const scar = make(96, 96), k = scar.getContext('2d'); k.translate(48, 48);
+    for (let i = 0; i < 6; i++) { k.save(); k.rotate(i * Math.PI / 3); k.strokeStyle = i % 2 ? p.second : p.edge; k.lineWidth = 2.1; k.beginPath(); k.moveTo(8, 0); k.lineTo(17, -3); k.lineTo(24, 2); k.lineTo(39, -1); k.stroke(); k.restore(); }
+    const nova = make(192, 192), v = nova.getContext('2d'); v.translate(96, 96);
+    // A hollow plasma shell keeps the impact colorful and the target visible.
+    for (let layer = 0; layer < 3; layer++) {
+        v.beginPath();
+        for (let i = 0; i <= 96; i++) {
+            const a = i * Math.PI / 48;
+            const radius = 67 + layer * 5 + Math.sin(a * 7 + layer) * 3 + Math.sin(a * 11) * 2;
+            if (!i) v.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+            else v.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        }
+        v.closePath(); v.strokeStyle = layer === 0 ? p.deep : layer === 1 ? p.second : p.edge;
+        v.lineWidth = layer === 0 ? 18 : layer === 1 ? 8 : 3.5;
+        v.globalAlpha = layer === 0 ? 0.52 : layer === 1 ? 0.85 : 1; v.stroke();
+    }
+    v.globalAlpha = 1;
+    for (let i = 0; i < 16; i++) {
+        v.save(); v.rotate(i * Math.PI / 8);
+        v.fillStyle = i % 3 === 0 ? '#ffc755' : i % 2 ? p.second : p.edge;
+        v.beginPath(); v.moveTo(57, -3); v.quadraticCurveTo(73, -9, 91, -2);
+        v.lineTo(75, 1); v.lineTo(65, 7); v.closePath(); v.fill(); v.restore();
+    }
+    const kit = { ring, star, shard, jet, scar, nova };
+    _saStellarKits[col] = kit;
+    return kit;
+}
+
+function _saTrailInit(orb) {
+    if (orb._saTrail) return;
+    orb._saTrail = new Float32Array(_SA_TRAIL_POINTS * 2);
+    orb._saTrailHead = -1; orb._saTrailCount = 0; orb._saDustDistance = 0;
+}
+
+function _saTrailPoint(orb, x, y) {
+    const h = orb._saTrailHead = (orb._saTrailHead + 1) % _SA_TRAIL_POINTS;
+    orb._saTrail[h * 2] = x; orb._saTrail[h * 2 + 1] = y;
+    orb._saTrailCount = Math.min(_SA_TRAIL_POINTS, orb._saTrailCount + 1);
+}
+
+function _vfxSkillAOrbBirth(orb, x, y, index) {
+    _saTrailInit(orb);
+    orb._saBirthAt = _saNow() + index * 7;
+    orb._saBirthX = x; orb._saBirthY = y;
+}
+
+function _vfxSkillAOrbLaunch(orb, target, blood) {
+    _saStellarPending = true;
+    _saTrailInit(orb); orb._saTrailCount = 0; orb._saTrailHead = -1;
+    orb._saLaunchAt = _saNow(); orb._saBirthAt = -Infinity;
+    const event = _saLaunches[_saLaunchHead]; _saLaunchHead = (_saLaunchHead + 1) % _SA_LAUNCH_CAP;
+    event.active = true; event.age = 0; event.dur = 260;
+    event.x = orb._saDrawX != null ? orb._saDrawX : orb.x; event.y = orb._saDrawY != null ? orb._saDrawY : orb.y;
+    event.angle = Math.atan2(target.y - orb.y, target.x - orb.x);
+    event.col = blood ? 'crimson' : orb.isDefensive ? 'gold' : 'cyan'; event.r = (orb.size || 8) * 2.4;
+}
+
+function _saEmitMote(x, y, vx, vy, col, size, dur) {
+    if (_saMoteBudget <= 0) return;
+    _saStellarPending = true;
+    _saMoteBudget--;
+    const m = _saMotes[_saMoteHead]; _saMoteHead = (_saMoteHead + 1) % _SA_MOTE_CAP;
+    m.active = true; m.x = x; m.y = y; m.vx = vx; m.vy = vy; m.age = 0; m.dur = dur; m.col = col; m.size = size;
+}
+
+function _vfxSkillAOrbMotion(orb, ax, ay, deltaTime, blood) {
+    const dx = orb.x - ax, dy = orb.y - ay, distance = Math.hypot(dx, dy);
+    if (!(deltaTime > 0) || distance < 0.001) return;
+    _saTrailInit(orb);
+    if (orb._saTrailCount === 0) _saTrailPoint(orb, ax, ay);
+    _saTrailPoint(orb, orb.x, orb.y);
+    orb._saVx = dx * 16.67 / deltaTime; orb._saVy = dy * 16.67 / deltaTime;
+    orb._saVisualSpeed = Math.hypot(orb._saVx, orb._saVy);
+    orb._saDustDistance += distance;
+    const gfx = _saGfx();
+    if (!gfx.reduced && gfx.particlesOn && orb._saDustDistance > 25) {
+        orb._saDustDistance %= 25;
+        _saEmitMote(orb.x - dx * 0.5, orb.y - dy * 0.5, -dx / distance * 0.18, -dy / distance * 0.18,
+            blood ? 'crimson' : orb.isDefensive ? 'gold' : _saMoteHead % 5 === 0 ? 'rose' : _saMoteHead % 3 === 0 ? 'violet' : 'cyan', 3 + _saRandom() * 2, 230 + _saRandom() * 100);
+    }
+}
+
+function _saNewNova(x, y, target, col, count, trueDamage, orb, pierce) {
+    _saStellarPending = true;
+    const n = _saNovas[_saNovaHead]; _saNovaHead = (_saNovaHead + 1) % _SA_NOVA_CAP;
+    n.active = true; n.x = x; n.y = y; n.age = 0; n.dur = pierce ? 340 : 440;
+    n.col = col; n.trueDamage = !!trueDamage; n.count = count;
+    n.r = pierce ? 39 : Math.min(82, 49 + (target && target.size || 20) * 0.25);
+    n.angle = orb ? Math.atan2(orb._saVy || orb._pvy || -1, orb._saVx || orb._pvx || 0) : -Math.PI / 2;
+    if (orb && orb._saTrailCount > 1) {
+        const r = _saRemnants[_saRemnantHead]; _saRemnantHead = (_saRemnantHead + 1) % _SA_REMNANT_CAP;
+        r.active = true; r.age = 0; r.dur = 180; r.head = orb._saTrailHead; r.count = orb._saTrailCount; r.col = col;
+        r.points.set(orb._saTrail);
+    }
+}
+
+function _saUpdateStellarEvents(deltaTime) {
+    const gfx = _saGfx();
+    _saMoteBudget = gfx.reduced || !gfx.particlesOn ? 0 : gfx.lvl >= 2 ? 3 : 12;
+    if (!_saStellarPending) return;
+    _saStellarPending = false;
+    for (let i = 0; i < _SA_LAUNCH_CAP; i++) { const s = _saLaunches[i]; if (s.active) { s.age += deltaTime; s.active = s.age < s.dur; if (s.active) _saStellarPending = true; } }
+    for (let i = 0; i < _SA_NOVA_CAP; i++) { const s = _saNovas[i]; if (s.active) { s.age += deltaTime; s.active = s.age < s.dur; if (s.active) _saStellarPending = true; } }
+    for (let i = 0; i < _SA_REMNANT_CAP; i++) { const s = _saRemnants[i]; if (s.active) { s.age += deltaTime; s.active = s.age < s.dur; if (s.active) _saStellarPending = true; } }
+    for (let i = 0; i < _SA_MOTE_CAP; i++) {
+        const m = _saMotes[i]; if (!m.active) continue;
+        m.age += deltaTime; if (m.age >= m.dur) { m.active = false; continue; }
+        _saStellarPending = true;
+        m.x += m.vx * deltaTime / 16.67; m.y += m.vy * deltaTime / 16.67;
+    }
+}
+
+function _saStellarTrailPath(points, head, count, limit) {
+    const x = points[head * 2], y = points[head * 2 + 1];
+    ctx.moveTo(x, y);
+    for (let j = 1; j < Math.min(count, limit); j++) {
+        const i = (head - j + _SA_TRAIL_POINTS) % _SA_TRAIL_POINTS;
+        const px = points[i * 2], py = points[i * 2 + 1];
+        if (Math.hypot(px - x, py - y) > 190) break;
+        ctx.lineTo(px, py);
+    }
+}
+
+function _saDrawOrbTrails(gfx, blood) {
+    if (gfx.reduced) return;
+    let groups = 0;
+    for (let i = 0; i < skillAOrbs.length; i++) {
+        const o = skillAOrbs[i];
+        if ((o.target || o._pierced) && o._saTrailCount > 1) groups |= o.isDefensive ? 2 : 1;
+    }
+    if (!groups) return;
+    const limit = gfx.lvl >= 3 ? 4 : gfx.lvl >= 2 ? 6 : 12;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let group = 0; group < 2; group++) {
+        if (!(groups & (1 << group))) continue;
+        const p = _SA_STELLAR_COLORS[blood ? 'crimson' : group ? 'gold' : 'cyan'];
+        for (let pass = 0; pass < 3; pass++) {
+            ctx.beginPath();
+            for (let i = 0; i < skillAOrbs.length; i++) {
+                const o = skillAOrbs[i];
+                if ((!o.target && !o._pierced) || !o._saTrailCount || !!o.isDefensive !== !!group) continue;
+                _saStellarTrailPath(o._saTrail, o._saTrailHead, o._saTrailCount, pass === 2 ? Math.min(5, limit) : limit);
+            }
+            ctx.strokeStyle = pass === 0 ? p.deep : pass === 1 ? p.edge : p.core;
+            ctx.globalAlpha = (pass === 0 ? 0.45 : pass === 1 ? 0.86 : 1) * gfx.bright;
+            ctx.lineWidth = pass === 0 ? 10 : pass === 1 ? 4.2 : 1.3;
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
+function _saDrawStellarEvents(gfx) {
+    if (!_saStellarPending) return;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    if (!gfx.reduced) for (let i = 0; i < _SA_REMNANT_CAP; i++) {
+        const r = _saRemnants[i]; if (!r.active || r.count < 2) continue;
+        const p = _SA_STELLAR_COLORS[r.col];
+        ctx.beginPath(); _saStellarTrailPath(r.points, r.head, r.count, gfx.lvl >= 2 ? 5 : 12);
+        ctx.lineCap = 'round'; ctx.lineWidth = 2.8; ctx.strokeStyle = p.edge;
+        ctx.globalAlpha = (1 - r.age / r.dur) * 0.68 * gfx.bright; ctx.stroke();
+    }
+    if (!gfx.reduced && gfx.particlesOn) for (let i = 0; i < _SA_MOTE_CAP; i++) {
+        const m = _saMotes[i]; if (!m.active) continue;
+        const fade = 1 - m.age / m.dur, size = m.size * (0.5 + fade * 0.5);
+        ctx.globalAlpha = fade * gfx.bright;
+        ctx.drawImage(_saGetStellarKit(m.col).star, m.x - size, m.y - size, size * 2, size * 2);
+    }
+    for (let i = 0; i < _SA_LAUNCH_CAP; i++) {
+        const s = _saLaunches[i]; if (!s.active) continue;
+        const t = s.age / s.dur, kit = _saGetStellarKit(s.col), r = s.r * (gfx.reduced ? 1 : 0.6 + t * 1.3);
+        ctx.globalAlpha = (1 - t) * 0.95 * gfx.bright;
+        ctx.drawImage(kit.ring, s.x - r, s.y - r, r * 2, r * 2);
+        if (!gfx.reduced) {
+            ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle);
+            ctx.drawImage(kit.jet, -54 - t * 18, -14, 62 + t * 24, 28);
+            ctx.restore();
+        }
+    }
+    for (let i = 0; i < _SA_NOVA_CAP; i++) {
+        const n = _saNovas[i]; if (!n.active) continue;
+        const t = n.age / n.dur, ease = 1 - Math.pow(1 - t, 3), kit = _saGetStellarKit(n.col);
+        const r = n.r * (gfx.reduced ? 0.85 : 0.32 + ease * 1.1);
+        ctx.globalAlpha = (1 - t * t) * gfx.bright;
+        ctx.drawImage(kit.nova, n.x - r, n.y - r, r * 2, r * 2);
+        const inner = r * (0.55 + t * 0.22);
+        ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(n.angle - t * 0.45);
+        ctx.globalAlpha = (1 - t) * 0.88 * gfx.bright;
+        ctx.drawImage(kit.ring, -inner, -inner * 0.48, inner * 2, inner * 0.96);
+        if (t < 0.55) {
+            const cr = n.r * (0.45 + t * 0.3);
+            ctx.globalAlpha = (1 - t / 0.55) * gfx.bright;
+            ctx.drawImage(kit.scar, -cr, -cr, cr * 2, cr * 2);
+        }
+        if (!gfx.reduced && gfx.lvl < 2 && t < 0.5) {
+            const length = n.r * (0.8 + ease * 1.4), height = n.r * (0.18 + (1 - t * 2) * 0.18);
+            ctx.globalAlpha = (1 - t * 2) * 0.9 * gfx.bright;
+            ctx.drawImage(kit.jet, 0, -height / 2, length, height);
+            ctx.rotate(Math.PI); ctx.drawImage(kit.jet, 0, -height / 2, length, height);
+        }
+        ctx.restore();
+        if (!gfx.reduced && gfx.lvl < 2 && t > 0.08) {
+            const band = r * (0.75 + t * 0.38);
+            ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(-0.55 - n.angle * 0.15);
+            ctx.globalAlpha = Math.sin(Math.min(1, (t - 0.08) / 0.92) * Math.PI) * 0.9 * gfx.bright;
+            ctx.drawImage(_saGetStellarKit(n.col === 'crimson' ? 'gold' : 'rose').ring, -band, -band * 0.37, band * 2, band * 0.74);
+            ctx.restore();
+        }
+        if (!gfx.reduced) {
+            const count = gfx.lvl >= 2 ? 4 : n.count >= 16 ? 16 : 8;
+            for (let k = 0; k < count; k++) {
+                const a = n.angle + k * Math.PI * 2 / count, distance = n.r * (0.28 + ease * (0.9 + k % 3 * 0.1));
+                const x = n.x + Math.cos(a) * distance, y = n.y + Math.sin(a) * distance;
+                const size = (gfx.lvl >= 2 ? 8 : 13) * (1 - t * 0.6);
+                ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+                ctx.globalAlpha = (1 - t) * gfx.bright;
+                const ejecta = k % 4 === 0 ? _saGetStellarKit('gold') : k % 5 === 0 ? _saGetStellarKit('rose') : k % 3 === 0 ? _saGetStellarKit('violet') : kit;
+                ctx.drawImage(ejecta.shard, -size, -size * 0.3, size * 2, size * 0.6); ctx.restore();
+            }
+        }
+        if (n.trueDamage && t > 0.12 && t < 0.9) {
+            const sr = n.r * (0.5 + ease * 0.45);
+            ctx.globalAlpha = Math.sin((t - 0.12) / 0.78 * Math.PI) * 0.8 * gfx.bright;
+            ctx.drawImage(_saGetStellarKit(n.col === 'crimson' ? 'gold' : 'violet').scar, n.x - sr, n.y - sr, sr * 2, sr * 2);
+        }
+    }
+    ctx.restore();
+}
+
 function _resetSkillAVfx() {
+    for (let i = 0; i < _SA_LAUNCH_CAP; i++) _saLaunches[i].active = false;
+    for (let i = 0; i < _SA_NOVA_CAP; i++) _saNovas[i].active = false;
+    for (let i = 0; i < _SA_MOTE_CAP; i++) _saMotes[i].active = false;
+    for (let i = 0; i < _SA_REMNANT_CAP; i++) _saRemnants[i].active = false;
+    _saLaunchHead = _saNovaHead = _saMoteHead = _saRemnantHead = _saMoteBudget = 0;
+    _saStellarPending = false;
     _saBursts.length = 0;
     _saArcs.length = 0;
     _saCuts.length = 0;
@@ -455,30 +744,9 @@ function _vfxSkillAOrbLock(x, y, target, isDefensive, isLibra) {
     });
 }
 
-function _vfxSkillAOrbHit(x, y, target, isDefensive, isPierce, isLibra, shatterCount, didTrueDmg) {
-    const gfx = _saGfx();
+function _vfxSkillAOrbHit(x, y, target, isDefensive, isPierce, isLibra, shatterCount, didTrueDmg, orb) {
     const col = isLibra ? 'crimson' : (isDefensive ? 'gold' : 'cyan');
-    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
-        x, y, r: isPierce ? 36 : 46, age: 0, dur: 130,
-        kind: shatterCount >= 16 ? 'shatter16' : 'hit', col,
-    });
-    if (didTrueDmg && !gfx.reduced) {
-        _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
-            x, y, angle: -0.68, len: 34, age: 0, dur: 130,
-            col: isLibra ? 'crimson' : 'cyan', kind: 'truedmg',
-        });
-    }
-    if (gfx.reduced || gfx.lvl >= 2) return;
-    const needleCount = gfx.lvl === 0 ? 5 : 3;
-    for (let i = 0; i < needleCount; i++) {
-        const ang = (Math.PI * 2 / needleCount) * i + _saRandom() * 0.5;
-        const len = 24 + _saRandom() * 14;
-        _saPushCapped(_saArcs, _SA_MAX_ARCS, {
-            x1: x, y1: y, x2: x + Math.cos(ang) * len, y2: y + Math.sin(ang) * len,
-            age: 0, dur: 100, col,
-            offsets: _saMakeBoltOffsets(3, 7),
-        });
-    }
+    _saNewNova(x, y, target, col, shatterCount, didTrueDmg, orb, isPierce);
 }
 
 function _vfxSkillAPierceLaunch(x, y, angle, isLibra) {
@@ -491,11 +759,8 @@ function _vfxSkillAPierceLaunch(x, y, angle, isLibra) {
 }
 
 function _vfxSkillAShardHit(x, y) {
-    const gfx = _saGfx();
-    if (gfx.reduced || gfx.lvl >= 2) return;
-    _saPushCapped(_saSlashes, _SA_MAX_SLASHES, {
-        x, y, angle: _saRandom() * Math.PI, len: 14, age: 0, dur: 75,
-        col: 'cyan', kind: 'shard',
+    _saPushCapped(_saBursts, _SA_MAX_BURSTS, {
+        x, y, r: 12, age: 0, dur: 180, col: _hasBuff('mui_ten_apollo') ? 'crimson' : 'cyan', kind: 'chip',
     });
 }
 
@@ -602,6 +867,7 @@ function _vfxBloodArrowPierce(x, y, angle, isPrimary) {
 }
 
 function updateSkillAVfx(deltaTime) {
+    _saUpdateStellarEvents(deltaTime);
     for (let i = _saBursts.length - 1; i >= 0; i--) {
         _saBursts[i].age += deltaTime;
         if (_saBursts[i].age >= _saBursts[i].dur) _saBursts.splice(i, 1);
@@ -617,23 +883,6 @@ function updateSkillAVfx(deltaTime) {
     for (let i = _saSlashes.length - 1; i >= 0; i--) {
         _saSlashes[i].age += deltaTime;
         if (_saSlashes[i].age >= _saSlashes[i].dur) _saSlashes.splice(i, 1);
-    }
-
-    // Track homing/piercing orb history in primitives on each orb (zero allocs).
-    if (typeof skillAOrbs !== 'undefined' && skillAOrbs.length > 0) {
-        for (let i = 0; i < skillAOrbs.length; i++) {
-            const o = skillAOrbs[i];
-            if (o.target || o._pierced) {
-                o._tx2 = o._tx1 !== undefined ? o._tx1 : o.x;
-                o._ty2 = o._ty1 !== undefined ? o._ty1 : o.y;
-                o._tx1 = o._tx0 !== undefined ? o._tx0 : o.x;
-                o._ty1 = o._ty0 !== undefined ? o._ty0 : o.y;
-                o._tx0 = o.x;
-                o._ty0 = o.y;
-            } else if (o._tx0 !== undefined) {
-                o._tx0 = o._tx1 = o._tx2 = undefined;
-            }
-        }
     }
 
     // Cap Libra particle/lily/splat pools and watch for non-target arrow pierce hits.
@@ -698,7 +947,7 @@ function _saDrawTitleFlash(now) {
 
     ctx.globalAlpha = textT * 0.28 * gfx.bright;
     ctx.font = 'bold 110px serif';
-    ctx.fillStyle = '#00eeff';
+    ctx.fillStyle = '#51ffcb';
     ctx.fillText('星王天雷爆星', player.x, player.y - 80);
 
     ctx.globalAlpha = textT * 0.94 * gfx.bright;
@@ -708,7 +957,7 @@ function _saDrawTitleFlash(now) {
 
     ctx.globalAlpha = textT * 0.92 * gfx.bright;
     ctx.font = 'italic 13px monospace';
-    ctx.fillStyle = '#88eeff';
+    ctx.fillStyle = '#9affdb';
     ctx.fillText('Tinh Vương: Thiên Lôi Bộc Tinh', player.x, player.y - 98);
     ctx.restore();
 }
@@ -723,13 +972,14 @@ function drawSkillA() {
 
     // I rotate the cached celestial chart around the spherical orbs.
     if (typeof skillASensorRadius !== 'undefined' && skillASensorRadius > 12) {
-        const quantR = Math.max(16, Math.round(skillASensorRadius / 8) * 8);
+        const quantR = Math.max(16, Math.ceil(skillASensorRadius));
         const ringCanvas = _saGetBinaryRingCanvas(quantR);
         ctx.save();
         ctx.translate(player.x, player.y);
         if (!gfx.reduced) ctx.rotate(now / 6000);
-        ctx.globalAlpha = gfx.lvl >= 2 ? 0.5 : 0.85;
-        ctx.drawImage(ringCanvas, -ringCanvas.width / 2, -ringCanvas.height / 2);
+        ctx.globalAlpha = (gfx.lvl >= 2 ? 0.88 : 1) * gfx.bright;
+        const scale = skillASensorRadius / quantR, half = ringCanvas.width * scale / 2;
+        ctx.drawImage(ringCanvas, -half, -half, half * 2, half * 2);
         ctx.restore();
     }
 
@@ -763,8 +1013,8 @@ function drawSkillA() {
     }
 
     if (gfx.lvl < 3) {
-        ctx.save(); ctx.strokeStyle = isLibra ? '#bf657e' : '#8bc6ee';
-        ctx.lineWidth = 0.65; ctx.globalAlpha = gfx.lvl === 0 ? 0.24 : 0.16;
+        ctx.save(); ctx.strokeStyle = isLibra ? '#d96b8d' : '#77f9cf';
+        ctx.lineWidth = 1.1; ctx.globalAlpha = gfx.lvl === 0 ? 0.58 : 0.4;
         ctx.beginPath();
         let previous = null, links = 0;
         for (let i = 0; i < skillAOrbs.length && links < 12; i++) {
@@ -778,32 +1028,7 @@ function drawSkillA() {
         ctx.stroke(); ctx.restore();
     }
 
-    // Batched homing/pierce trails (zero per-orb allocations).
-    if (!gfx.reduced && gfx.lvl < 3) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        for (let pass = 0; pass < 3; pass++) {
-            ctx.strokeStyle = pass === 0
-                ? (isLibra ? 'rgba(255, 59, 78, 0.65)' : 'rgba(0, 220, 255, 0.65)')
-                : (pass === 1 ? 'rgba(255, 224, 102, 0.72)' : 'rgba(255, 255, 255, 0.75)');
-            ctx.lineWidth = pass === 2 ? 1 : 2.2;
-            ctx.beginPath();
-            let anySeg = false;
-            for (let i = 0; i < skillAOrbs.length; i++) {
-                const o = skillAOrbs[i];
-                if (!o.target && !o._pierced) continue;
-                if (o._tx2 === undefined) continue;
-                if (pass === 1 && !o.isDefensive) continue;
-                if (pass === 0 && o.isDefensive) continue;
-                ctx.moveTo(o.x, o.y);
-                ctx.lineTo(o._tx1, o._ty1);
-                ctx.lineTo(o._tx2, o._ty2);
-                anySeg = true;
-            }
-            if (anySeg) ctx.stroke();
-        }
-        ctx.restore();
-    }
+    _saDrawOrbTrails(gfx, isLibra);
 
     const cyanSprite = _saBuildOrbSprite(isLibra ? 'bloodCyan' : 'cyan');
     const goldSprite = _saBuildOrbSprite(isLibra ? 'bloodGold' : 'gold');
@@ -816,15 +1041,37 @@ function drawSkillA() {
         const phase = orb.angle || (i * 0.7);
         const pulse = gfx.reduced ? 1 : (1 + 0.045 * Math.abs(Math.sin(now / 420 + phase)));
         const r = (orb.size || 8) * pulse;
-        const half = r * (32 / 14);
+        let half = r * (32 / 14);
         const sprite = orb.isDefensive ? goldSprite : cyanSprite;
-
-        ctx.drawImage(sprite, orb.x - half, orb.y - half, half * 2, half * 2);
+        let drawX = orb.x, drawY = orb.y;
+        if (!orb.target && !orb._pierced && Number.isFinite(orb._saBirthAt) && now < orb._saBirthAt + 280) {
+            const p = Math.max(0, Math.min(1, (now - orb._saBirthAt) / 280));
+            const ease = p * p * (3 - 2 * p);
+            const swirl = gfx.reduced ? 0 : Math.sin(p * Math.PI) * 12;
+            drawX = orb._saBirthX + (orb.x - orb._saBirthX) * ease - Math.sin(phase) * swirl;
+            drawY = orb._saBirthY + (orb.y - orb._saBirthY) * ease + Math.cos(phase) * swirl;
+            half *= gfx.reduced ? 1 : 0.35 + ease * 0.65;
+            if (p > 0 && p < 1 && !gfx.reduced) {
+                ctx.save(); ctx.strokeStyle = isLibra ? '#ff4a88' : orb.isDefensive ? '#ffc842' : '#65ffd0';
+                ctx.globalAlpha = (1 - p) * 0.75 * gfx.bright; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.moveTo(orb._saBirthX, orb._saBirthY);
+                ctx.quadraticCurveTo(drawX - Math.cos(phase) * 18, drawY - Math.sin(phase) * 18, drawX, drawY); ctx.stroke(); ctx.restore();
+            }
+        }
+        orb._saDrawX = drawX; orb._saDrawY = drawY;
+        if ((orb.target || orb._pierced) && !gfx.reduced && orb._saVisualSpeed > 0) {
+            const col = isLibra ? 'crimson' : orb.isDefensive ? 'gold' : 'cyan';
+            const length = Math.min(100, 25 + orb._saVisualSpeed * 2.1);
+            ctx.save(); ctx.translate(drawX, drawY); ctx.rotate(Math.atan2(orb._saVy, orb._saVx));
+            ctx.globalAlpha = 0.8 * gfx.bright;
+            ctx.drawImage(_saGetStellarKit(col).jet, -length, -r, length, r * 2); ctx.restore();
+        }
+        ctx.drawImage(sprite, drawX - half, drawY - half, half * 2, half * 2);
 
         if (orb.isDefensive && !gfx.reduced && gfx.lvl < 2) {
             const gHalf = r * 1.65;
             ctx.save();
-            ctx.translate(orb.x, orb.y);
+            ctx.translate(drawX, drawY);
             ctx.rotate(now / 700 + i);
             ctx.drawImage(hexGuard, -gHalf, -gHalf, gHalf * 2, gHalf * 2);
             ctx.restore();
@@ -832,7 +1079,7 @@ function drawSkillA() {
             const ang = Math.atan2(orb._pvy || 0, orb._pvx || 1);
             const lw = r * 3.8, lh = r * 2.6;
             ctx.save();
-            ctx.translate(orb.x, orb.y);
+            ctx.translate(drawX, drawY);
             ctx.rotate(ang);
             ctx.drawImage(lanceSprite, -lw * 0.62, -lh / 2, lw, lh);
             ctx.restore();
@@ -840,8 +1087,8 @@ function drawSkillA() {
             const dotAngle = now / 1200 + phase * 1.7;
             ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
             ctx.fillRect(
-                orb.x + Math.cos(dotAngle) * r * 0.72 - 1.2,
-                orb.y + Math.sin(dotAngle) * r * 0.72 - 1.2,
+                drawX + Math.cos(dotAngle) * r * 0.72 - 1.2,
+                drawY + Math.sin(dotAngle) * r * 0.72 - 1.2,
                 2.4, 2.4
             );
         }
@@ -853,7 +1100,7 @@ function _saColHex(col) {
     if (col === 'crimson') return '#ff3b4e';
     if (col === 'violet') return '#c77dff';
     if (col === 'turquoise') return '#5effc8';
-    return '#7df9ff';
+    return '#7fffd4';
 }
 
 function _saColGlow(col) {
@@ -869,7 +1116,7 @@ function _saColRing(col) {
     if (col === 'crimson') return _saGetRing('crimson', 'rgba(220, 20, 40, 0.7)', '#ffd0d5');
     if (col === 'violet') return _saGetRing('violet', 'rgba(157, 78, 221, 0.7)', '#f3dcff');
     if (col === 'turquoise') return _saGetRing('turquoise', 'rgba(0, 255, 136, 0.7)', '#dcfff0');
-    return _saGetRing('cyan', 'rgba(0, 212, 255, 0.7)', '#e0ffff');
+    return _saGetRing('cyan', 'rgba(47, 239, 185, 0.9)', '#b5ffe5');
 }
 
 function _saColStar(col) {
@@ -877,12 +1124,13 @@ function _saColStar(col) {
     if (col === 'crimson') return _saGetStar('crimson', 'rgba(255, 59, 78, 0.88)');
     if (col === 'violet') return _saGetStar('violet', 'rgba(199, 125, 255, 0.85)');
     if (col === 'turquoise') return _saGetStar('turquoise', 'rgba(80, 255, 180, 0.85)');
-    return _saGetStar('cyan', 'rgba(0, 225, 255, 0.88)');
+    return _saGetStar('cyan', 'rgba(95, 255, 205, 0.95)');
 }
 
 function drawSkillAVfx() {
     const now = _saNow();
     const gfx = _saGfx();
+    _saDrawStellarEvents(gfx);
 
     // Finish fading activation title even if all orbs were consumed before 1350ms.
     if (typeof skillAActive !== 'undefined' && !skillAActive && Math.round(now * 10) !== _saLastTitleDrawnFrame) {
@@ -893,7 +1141,7 @@ function drawSkillAVfx() {
 
     ctx.save();
     // 1. Additive shock rings, starbursts, and flashes.
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < _saBursts.length; i++) {
         const b = _saBursts[i];
         const t = Math.min(1, b.age / b.dur);
@@ -908,7 +1156,7 @@ function drawSkillAVfx() {
 
         if (t < 0.55 && !gfx.reduced) {
             const flashAlpha = (1 - t / 0.55) * gfx.bright;
-            const star = _saColStar(b.col);
+            const star = _saGetStellarKit(_SA_STELLAR_COLORS[b.col] ? b.col : 'cyan').star;
             const starR = b.r * (b.kind === 'activate' ? 1.15 : 0.72) * (0.65 + 0.35 * ease);
             ctx.globalAlpha = flashAlpha * 0.9;
             ctx.drawImage(star, b.x - starR, b.y - starR, starR * 2, starR * 2);
