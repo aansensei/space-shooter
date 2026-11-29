@@ -72,6 +72,7 @@ function activateSkillA() {
 
         updateDefensiveOrbs();
         rebalanceSkillAOrbs();
+        if (typeof _vfxSkillAActivate === 'function') _vfxSkillAActivate(player.x, player.y, hasSolJudgment);
     }
     // Blood Arrow: same bank-then-release shape as Great Sage's stolen gem
     // (js/render/skill-f.js's _drawGreatSageReleasePrompt) - the first press
@@ -93,6 +94,7 @@ function activateSkillA() {
             window._bloodArrowStacks = 0;
         } else {
             window._bloodArrowStacks++;
+            if (typeof _vfxBloodArrowStackGain === 'function') _vfxBloodArrowStackGain(player.x, player.y, window._bloodArrowStacks);
         }
     }
 }
@@ -118,6 +120,7 @@ function rebalanceSkillAOrbs() {
 }
 
 function updateSkillA(deltaTime) {
+    if (typeof updateSkillAVfx === 'function') updateSkillAVfx(deltaTime);
     if (!skillAActive) return;
     let dt = deltaTime / 16.67;
     const rotationSpeed = 0.02 * dt;
@@ -148,6 +151,7 @@ function updateSkillA(deltaTime) {
             availableOrb.speed = 10;
             availableEnemy.isTargetedByA = true;
             if (window.AudioMgr) window.AudioMgr.playSfxAt('skill-a-orb-lock', availableOrb.x, availableOrb.y);
+            if (typeof _vfxSkillAOrbLock === 'function') _vfxSkillAOrbLock(availableOrb.x, availableOrb.y, availableEnemy, availableOrb.isDefensive, typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo'));
 
             if (availableOrb.isDefensive) {
                 availableOrb.isDefensive = false;
@@ -209,9 +213,11 @@ function updateSkillA(deltaTime) {
                     // a little faster than pure ATK alone would allow.
                     applyMarchosiasSkillASplit(_pe, { damage: 0.276 * player.atk, percentDamage: 0.02, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
                     // Sát thương CHUẨN (true damage) thêm: hệ số ATK + 18% HP đã mất của mục tiêu
-                    if (_pe.hp > 0) applyMarchosiasSkillASplit(_pe, { damage: 0.138 * player.atk + Math.ceil((_pe.maxHp - _pe.hp) * 0.18), isTrueDamage: true, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
+                    const _didTrueDmg = _pe.hp > 0;
+                    if (_didTrueDmg) applyMarchosiasSkillASplit(_pe, { damage: 0.138 * player.atk + Math.ceil((_pe.maxHp - _pe.hp) * 0.18), isTrueDamage: true, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
                     spawnScatteredProjectiles(orb.x, orb.y, 8, { damage: 0.009 * player.atk });
                     addExplosion(orb.x, orb.y, 20, 'cyan');
+                    if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _pe, orb.isDefensive, true, _libraBloodOrbs, 8, _didTrueDmg);
                     if (_libraBloodOrbs && typeof _spawnBloodPoolSplat === 'function') {
                         _spawnBloodPoolSplat(orb.x, orb.y);
                     }
@@ -251,12 +257,15 @@ function updateSkillA(deltaTime) {
                 // Small target-Max-HP term kept deliberately (per AanSensei), same reasoning as the split path above.
                 applyMarchosiasSkillASplit(orb.target, { damage: 0.23 * player.atk, percentDamage: 0.02, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
                 // Sát thương CHUẨN (true damage) thêm: hệ số ATK + 15% HP đã mất của mục tiêu
-                if (orb.target.hp > 0) applyMarchosiasSkillASplit(orb.target, { damage: 0.115 * player.atk + Math.ceil((orb.target.maxHp - orb.target.hp) * 0.15), isTrueDamage: true, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
+                const _didTrueDmg = orb.target.hp > 0;
+                if (_didTrueDmg) applyMarchosiasSkillASplit(orb.target, { damage: 0.115 * player.atk + Math.ceil((orb.target.maxHp - orb.target.hp) * 0.15), isTrueDamage: true, _noHitSfx: true, _statSrc: 'Skill A: Thunder Orbs' });
                 const _didDmg = orb.target.hp + (orb.target.shield || 0) < _preTotal;
+                const _hitTarget = orb.target;
                 orb.target.isTargetedByA = false;
 
                 spawnScatteredProjectiles(orb.x, orb.y, 16, { damage: 0.009 * player.atk });
                 addExplosion(orb.x, orb.y, 30, orb.isDefensive ? 'yellow' : 'cyan');
+                if (typeof _vfxSkillAOrbHit === 'function') _vfxSkillAOrbHit(orb.x, orb.y, _hitTarget, orb.isDefensive, false, _libraBloodOrbs, 16, _didTrueDmg);
                 if (_libraBloodOrbs && typeof _spawnBloodPoolSplat === 'function') {
                     _spawnBloodPoolSplat(orb.x, orb.y);
                 }
@@ -266,8 +275,9 @@ function updateSkillA(deltaTime) {
                     orb._pierced = true;
                     orb._pvx = (dx / dist) * orb.speed;
                     orb._pvy = (dy / dist) * orb.speed;
-                    orb._pierceHits = new Set([orb.target]);
+                    orb._pierceHits = new Set([_hitTarget]);
                     orb.target = null;
+                    if (typeof _vfxSkillAPierceLaunch === 'function') _vfxSkillAPierceLaunch(orb.x, orb.y, Math.atan2(orb._pvy, orb._pvx), _libraBloodOrbs);
                 } else {
                     skillAOrbs.splice(i, 1);
                 }
@@ -331,7 +341,7 @@ function updateDimensionalRifts(deltaTime) {
         // Particle spawn (45% chance per frame, matches Pixi reference).
         // Trimmed on phone - this fires every single frame a rift is up.
         const _riftParticleChance = window._deviceTier === 'phone' ? 0.30 : 0.45;
-        if (Math.random() < _riftParticleChance) {
+        if (rift._particles.length < 28 && Math.random() < _riftParticleChance) {
             const pA = Math.random() * Math.PI * 2;
             const pD = Math.random() * rift.radius * 1.1;
             rift._particles.push({
@@ -358,7 +368,10 @@ function updateDimensionalRifts(deltaTime) {
                     enemy.vx += ((rift.x - enemy.x) / bd) * pullStr;
                     enemy.vy += ((rift.y - enemy.y) / bd) * pullStr;
                     // Absorbed when inside core
-                    if (bd < rift.radius * 0.45) enemy.hp = 0;
+                    if (bd < rift.radius * 0.45) {
+                        enemy.hp = 0;
+                        if (typeof _vfxRiftBulletSwallow === 'function') _vfxRiftBulletSwallow(rift.x, rift.y, enemy.x, enemy.y, typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo'));
+                    }
                 }
                 continue;
             }
@@ -400,6 +413,7 @@ function updateDimensionalRifts(deltaTime) {
                 enemy._riftDotTimer = 350;
                 const dotDmg = Math.ceil(0.069 * player.atk);
                 dealDamage(enemy, { damage: dotDmg, isTrueDamage: true, _isDtuDot: true, _statSrc: 'Skill A: Dimensional Rift' });
+                if (typeof _vfxRiftDotTick === 'function') _vfxRiftDotTick(enemy, rift.x, rift.y);
                 createParticles(
                     enemy.x + (Math.random() - 0.5) * (enemy.size || 20),
                     enemy.y + (Math.random() - 0.5) * (enemy.size || 20),
@@ -422,6 +436,7 @@ function updateDimensionalRifts(deltaTime) {
                             const _chainSrc = { damage: chainDmg, isChainLightning: true, applySoulReaver: Math.random() < 0.60 };
                             if (!_soakIntoArcBarrier(other, _chainSrc)) dealDamage(other, _chainSrc);
                             chainLightningEffects.push({ x1: enemy.x, y1: enemy.y, x2: other.x, y2: other.y, lifetime: 250, maxLifetime: 250 });
+                            if (typeof _vfxRiftChain === 'function') _vfxRiftChain(rift.x, rift.y, enemy.x, enemy.y, other.x, other.y);
                             chainCount++;
                         }
                     }
@@ -473,9 +488,11 @@ function updateScatteredProjectiles(deltaTime) {
                     if (checkMarchosiasArcBarrier(enemy, proj, proj.x, proj.y)) { proj.hitEnemies.push(enemy); continue; }
                     dealDamage(enemy, proj);
                     proj.hitEnemies.push(enemy);
+                    if (typeof _vfxSkillAShardHit === 'function') _vfxSkillAShardHit(proj.x, proj.y);
                 } else {
                     if (checkMarchosiasArcBarrier(enemy, proj, proj.x, proj.y)) { proj.lifetime = 0; break; }
                     dealDamage(enemy, proj);
+                    if (typeof _vfxSkillAShardHit === 'function') _vfxSkillAShardHit(proj.x, proj.y);
                     proj.lifetime = 0;
                     break;
                 }
@@ -487,6 +504,7 @@ function updateScatteredProjectiles(deltaTime) {
 
 function _marchCutSkillAOrb(index, orb, ax, ay) {
     if (orb.isDefensive || typeof _marchCutsShot !== 'function' || !_marchCutsShot(orb, ax, ay, orb.size || 8)) return false;
+    if (typeof _vfxSkillAOrbCut === 'function') _vfxSkillAOrbCut(orb.x, orb.y, orb.isDefensive);
     if (orb.target) orb.target.isTargetedByA = false;
     skillAOrbs.splice(index, 1);
     updateDefensiveOrbs(); rebalanceSkillAOrbs();

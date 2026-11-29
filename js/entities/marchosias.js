@@ -133,8 +133,10 @@ const MARCH_SHOCK_RANGE = 420, MARCH_SHOCK_MS = 1000, MARCH_SHOCK_SLOW = 0.75;
 function _marchosiasBreakShock(enemy) {
     addExplosion(enemy.x, enemy.y, enemy.size * 2.2, '#ff9a3c');
     if (!window._fxOpts?.reducedMotion) createParticles(enemy.x, enemy.y, _mobPerf || _gfxLevel >= 2 ? 4 : 16, '#ffb070', 3, 10);
-    if (typeof _setShake === 'function') _setShake(5, 180);
-    if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= MARCH_SHOCK_RANGE) window._marchosiasShockUntil = performance.now() + MARCH_SHOCK_MS;
+    if (!window._fxOpts?.reducedMotion && typeof _setShake === 'function') _setShake(5, 180);
+    const _hitSlow = Math.hypot(player.x - enemy.x, player.y - enemy.y) <= MARCH_SHOCK_RANGE;
+    if (_hitSlow) window._marchosiasShockUntil = performance.now() + MARCH_SHOCK_MS;
+    if (typeof _marchVfxShockwave === 'function') _marchVfxShockwave(enemy.x, enemy.y, MARCH_SHOCK_RANGE, _hitSlow);
 }
 function _marchosiasShockSlowMult() {
     return performance.now() < (window._marchosiasShockUntil || 0) ? MARCH_SHOCK_SLOW : 1;
@@ -216,6 +218,7 @@ function _tryTriggerMarchosiasCounter(enemy, free) {
     const _wTx = player.x, _wTy = player.y;
     _marchPlaySfx('march-sword-charge', enemy.x, enemy.y);
     enemy.marchosiasWindups.push({ timer: MARCH_SWORD_WINDUP_MS, target: { x: _wTx, y: _wTy } });
+    if (typeof _marchVfxSwordQueue === 'function') _marchVfxSwordQueue(enemy, _wTx, _wTy, !!free);
     if (!enemy._ghostWindups) enemy._ghostWindups = [];
     enemy._ghostWindups.push({
         targetX: _wTx, targetY: _wTy,
@@ -247,6 +250,7 @@ function _fireMarchosiasDeathSwords(enemy) {
         });
     });
     enemy.marchosiasWindups = [];
+    if (typeof _marchVfxLastStandSwords === 'function') _marchVfxLastStandSwords(enemy, count);
     _marchPlaySfx('march-sword-launch', enemy.x, enemy.y);
     if (enemy._ghostWindups) for (let i = 0; i < enemy._ghostWindups.length; i++) {
         enemy._ghostWindups[i].freezeTimer = 0;
@@ -283,6 +287,7 @@ function spawnMarchosias() {
         },
         _arcBarrierReviveAt: null,
         _barrierSwordsThisCycle: 0,
+        _marchSpawnMs: 650,
     });
     _enemySnapshotAtk(enemies[enemies.length - 1], 'marchosias');
     if (window.AudioMgr) window.AudioMgr.playSfxAt('march-enter', enemies[enemies.length - 1].x, 80);
@@ -344,6 +349,8 @@ function spawnMarchosiasMinion(parentX, parentY, parentMaxHp, opts) {
         _addEnemyShield(host, Math.min(hp, 0.15 * host.maxHp) + Math.min(wardHp, 0.05 * host.maxHp));
         createParticles(host.x, host.y, 20, '#00ff88', 2, 6);
         addExplosion(host.x, host.y, host.size * 0.8, '#00ff88');
+        if (typeof _marchVfxMinionSplit === 'function') _marchVfxMinionSplit(parentX, parentY, host.x, host.y, true, wardHp > 0);
+        if (typeof _marchVfxParasiteLatch === 'function') _marchVfxParasiteLatch(parentX, parentY, host);
     } else {
         const baseSpeed = (1 + Math.random() * 2) * 0.8;
         enemies.push({
@@ -356,12 +363,14 @@ function spawnMarchosiasMinion(parentX, parentY, parentMaxHp, opts) {
             DR: 0.75, // 75% innate DR
             shootTimer: 1000,
         });
-        _enemySnapshotAtk(enemies[enemies.length - 1], 'marchosias_minion');
+        const _m = enemies[enemies.length - 1];
+        _enemySnapshotAtk(_m, 'marchosias_minion');
         if (wardHp > 0) {
             // ward = shield that follows the minion, drawn as a small arc facing the ship
-            enemies[enemies.length - 1]._miniBarrier = true;
-            _addEnemyShield(enemies[enemies.length - 1], wardHp);
+            _m._miniBarrier = true;
+            _addEnemyShield(_m, wardHp);
         }
+        if (typeof _marchVfxMinionSplit === 'function') _marchVfxMinionSplit(parentX, parentY, _m.x, _m.y, false, wardHp > 0);
     }
 }
 
@@ -370,5 +379,6 @@ function _marchBarrierContact(enemy, x, y, kind) {
     enemy._barrierHitY = Number.isFinite(y) ? y : enemy.y;
     enemy._barrierHitKind = kind;
     enemy._barrierHitMs = 180;
+    if (typeof _marchVfxBarrierHit === 'function') _marchVfxBarrierHit(enemy, enemy._barrierHitX, enemy._barrierHitY, kind);
     if (kind !== 'evade') _marchPlaySfx('march-barrier-hit', enemy._barrierHitX, enemy._barrierHitY);
 }

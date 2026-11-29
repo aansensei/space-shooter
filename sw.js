@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v754';
+const CACHE_VERSION = 'v755';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -287,6 +287,11 @@ const CORE_FILES = [
     'assets/images/game/enemies/marchosias/rain-sword.png',
     'assets/images/game/enemies/marchosias/rain-sword-stuck.png',
     'assets/images/game/enemies/marchosias/death-ground.png',
+    'assets/images/game/enemies/marchosias/shield-arc.png',
+    'assets/images/game/enemies/marchosias/shield-shard.png',
+    'assets/images/game/enemies/marchosias/last-ward-ring.png',
+    'assets/images/game/enemies/marchosias/minion-drone.png',
+    'assets/images/game/enemies/marchosias/minion-ward.png',
     'assets/images/game/enemies/thaelis-cocoon.png',
     'assets/images/game/enemies/thaelis-axe.png',
     'assets/images/game/enemies/uriel-divine-core.png',

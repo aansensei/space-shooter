@@ -396,57 +396,96 @@ _riftGardenImg.decode().catch(() => {});
 // same untouched `rift` object. Layout (bloom positions/sizes, pool outline)
 // is rolled once per rift instance and cached on it so the garden doesn't
 // reshuffle every frame.
+let _fxRiftSpriteCache = null;
+let _fxGardenSeed = 0x19a4f31;
+function _fxGardenRandom() {
+    _fxGardenSeed ^= _fxGardenSeed << 13; _fxGardenSeed ^= _fxGardenSeed >>> 17; _fxGardenSeed ^= _fxGardenSeed << 5;
+    return (_fxGardenSeed >>> 0) / 4294967296;
+}
+function _fxRiftNow() {
+    return typeof _fxNow === 'function' ? _fxNow() : performance.now();
+}
+function _fxRiftNoise(seed) {
+    const value = Math.sin(seed * 12.9898) * 43758.5453;
+    return value - Math.floor(value);
+}
+function _fxGetRiftSprites() {
+    if (_fxRiftSpriteCache) return _fxRiftSpriteCache;
+    const makeGlow = (dim, stops) => {
+        const c = document.createElement('canvas'); c.width = c.height = dim;
+        const g = c.getContext('2d'), h = dim / 2;
+        const gr = g.createRadialGradient(h, h, stops[0][0] * h, h, h, h);
+        for (let i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+        g.fillStyle = gr; g.fillRect(0, 0, dim, dim);
+        return c;
+    };
+    const makeRing = (dim, rim, core) => {
+        const c = document.createElement('canvas'); c.width = c.height = dim;
+        const g = c.getContext('2d'), h = dim / 2, r = h * 0.78;
+        g.strokeStyle = rim; g.lineWidth = 7;
+        g.beginPath(); g.arc(h, h, r, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = core; g.lineWidth = 2.2;
+        g.beginPath(); g.arc(h, h, r, 0, Math.PI * 2); g.stroke();
+        return c;
+    };
+    _fxRiftSpriteCache = {
+        voidHalo: makeGlow(160, [[0.3, 'rgba(157,78,221,0.38)'], [1, 'rgba(157,78,221,0)']]),
+        voidFallback: makeGlow(128, [[0, 'rgba(2,1,5,1)'], [0.6, 'rgba(60,9,108,0.55)'], [1, 'rgba(36,0,70,0)']]),
+        gardenPool: makeGlow(128, [[0, 'rgba(40,0,6,0.88)'], [0.7, 'rgba(70,0,8,0.62)'], [1, 'rgba(20,0,4,0)']]),
+        gardenPulse: makeGlow(128, [[0, 'rgba(200,15,28,0.32)'], [1, 'rgba(180,10,20,0)']]),
+        gardenWisp: makeGlow(32, [[0, 'rgba(255,120,140,0.92)'], [1, 'rgba(255,60,80,0)']]),
+        voidSnap: makeRing(128, 'rgba(157,78,221,0.75)', '#e0ffff'),
+        bloodSnap: makeRing(128, 'rgba(220,20,38,0.78)', '#ffd8dc'),
+    };
+    return _fxRiftSpriteCache;
+}
+
+// I draw the Libra blood-garden reskin of Dimensional Rift using cached sprites.
 function _drawDimensionalRiftBloodGarden(rift, alpha) {
     const r = rift.radius;
     if (!rift._gardenBlooms) {
-        const bloomCount = 6 + Math.floor(Math.random() * 3);
+        const bloomCount = 6 + Math.floor(_fxGardenRandom() * 3);
         rift._gardenBlooms = [];
         for (let i = 0; i < bloomCount; i++) {
-            const a = Math.random() * Math.PI * 2;
-            const dist = Math.random() * r * 0.65;
+            const a = _fxGardenRandom() * Math.PI * 2;
+            const dist = _fxGardenRandom() * r * 0.65;
             rift._gardenBlooms.push({
                 x: Math.cos(a) * dist, y: Math.sin(a) * dist,
-                scale: 0.4 + Math.random() * 0.5, rot: Math.random() * Math.PI * 2,
-                sway: Math.random() * Math.PI * 2, petals: 6 + Math.floor(Math.random() * 3),
+                scale: 0.4 + _fxGardenRandom() * 0.5, rot: _fxGardenRandom() * Math.PI * 2,
+                sway: _fxGardenRandom() * Math.PI * 2, petals: 6 + Math.floor(_fxGardenRandom() * 3),
             });
         }
-        const poolPoints = 10 + Math.floor(Math.random() * 4);
+        const poolPoints = 10 + Math.floor(_fxGardenRandom() * 4);
         rift._gardenPool = [];
         for (let i = 0; i < poolPoints; i++) {
-            rift._gardenPool.push({ angle: (Math.PI * 2 / poolPoints) * i, r: r * (0.75 + Math.random() * 0.4) });
+            rift._gardenPool.push({ angle: (Math.PI * 2 / poolPoints) * i, r: r * (0.75 + _fxGardenRandom() * 0.4) });
         }
-        // Drifting petals (fall top-to-bottom) and will-o-wisp motes (rise
-        // bottom-to-top) - both stateless, positioned as a pure function of
-        // `now` (a phase offset + speed rolled once here) rather than
-        // integrated frame to frame, so they never need their own update()
-        // pass and can't drift out of sync after a pause.
-        const petalCount = 5 + Math.floor(Math.random() * 4);
+        const petalCount = 5 + Math.floor(_fxGardenRandom() * 4);
         rift._gardenPetals = [];
         for (let i = 0; i < petalCount; i++) {
             rift._gardenPetals.push({
-                seedX: (Math.random() - 0.5) * r * 1.6, phase: Math.random(),
-                speed: 0.00012 + Math.random() * 0.00008, sway: Math.random() * Math.PI * 2,
-                size: 3 + Math.random() * 2.5, rotSpeed: (Math.random() - 0.5) * 0.003,
+                seedX: (_fxGardenRandom() - 0.5) * r * 1.6, phase: _fxGardenRandom(),
+                speed: 0.00012 + _fxGardenRandom() * 0.00008, sway: _fxGardenRandom() * Math.PI * 2,
+                size: 3 + _fxGardenRandom() * 2.5, rotSpeed: (_fxGardenRandom() - 0.5) * 0.003,
             });
         }
-        const wispCount = 3 + Math.floor(Math.random() * 3);
+        const wispCount = 3 + Math.floor(_fxGardenRandom() * 3);
         rift._gardenWisps = [];
         for (let i = 0; i < wispCount; i++) {
             rift._gardenWisps.push({
-                seedX: (Math.random() - 0.5) * r * 1.2, phase: Math.random(),
-                speed: 0.00009 + Math.random() * 0.00006, sway: Math.random() * Math.PI * 2,
-                size: 2 + Math.random() * 2,
+                seedX: (_fxGardenRandom() - 0.5) * r * 1.2, phase: _fxGardenRandom(),
+                speed: 0.00009 + _fxGardenRandom() * 0.00006, sway: _fxGardenRandom() * Math.PI * 2,
+                size: 2 + _fxGardenRandom() * 2,
             });
         }
     }
 
-    const now = performance.now();
+    const now = _fxRiftNow();
+    const spr = _fxGetRiftSprites();
+    const reduced = !!(window._fxOpts && window._fxOpts.reducedMotion);
     ctx.save();
     ctx.translate(rift.x, rift.y);
 
-    // Ground layer: the commissioned garden background art once it exists
-    // (same circular-clip technique as the old void sprite), falling back
-    // to the procedural ink-wash gradient pool until then.
     if (_riftGardenImg.complete && _riftGardenImg.naturalWidth) {
         const d = r * 2.2;
         ctx.save();
@@ -456,56 +495,36 @@ function _drawDimensionalRiftBloodGarden(rift, alpha) {
         ctx.drawImage(_riftGardenImg, -d / 2, -d / 2, d, d);
         ctx.restore();
     } else {
-        ctx.beginPath();
-        rift._gardenPool.forEach((p, i) => {
-            const px = Math.cos(p.angle) * p.r, py = Math.sin(p.angle) * p.r;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        const poolGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.1);
-        poolGrad.addColorStop(0, 'rgba(40, 0, 6, 0.85)');
-        poolGrad.addColorStop(0.7, 'rgba(70, 0, 8, 0.6)');
-        poolGrad.addColorStop(1, 'rgba(20, 0, 4, 0.3)');
-        ctx.fillStyle = poolGrad;
-        ctx.fill();
+        ctx.drawImage(spr.gardenPool, -r * 1.15, -r * 1.15, r * 2.3, r * 2.3);
     }
-    // Rim stroke - drawn either way, over the art or the fallback gradient,
-    // so the garden always reads as a distinct patch with a clean edge.
+
     ctx.beginPath();
-    rift._gardenPool.forEach((p, i) => {
-        const px = Math.cos(p.angle) * p.r, py = Math.sin(p.angle) * p.r;
+    for (let i = 0; i < rift._gardenPool.length; i++) {
+        const point = rift._gardenPool[i];
+        const px = Math.cos(point.angle) * point.r, py = Math.sin(point.angle) * point.r;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    });
+    }
     ctx.closePath();
     ctx.strokeStyle = 'rgba(8, 0, 2, 0.7)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // A slow breathing pulse over the whole garden, tied to the rift's own
-    // existing age counter - reads as the ground itself being alive/
-    // pulsing rather than a static painting.
-    {
+    if (!reduced) {
         const breathe = 0.5 + 0.5 * Math.sin((rift._age || 0) * 1.2);
         ctx.save();
-        ctx.globalAlpha = alpha;
         ctx.globalCompositeOperation = 'lighter';
-        const pulseGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.05);
-        pulseGrad.addColorStop(0, `rgba(180, 10, 20, ${0.08 + breathe * 0.06})`);
-        pulseGrad.addColorStop(1, 'rgba(180, 10, 20, 0)');
-        ctx.fillStyle = pulseGrad;
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = alpha * (0.28 + breathe * 0.24);
+        ctx.drawImage(spr.gardenPulse, -r * 1.05, -r * 1.05, r * 2.1, r * 2.1);
         ctx.restore();
     }
 
-    // Curling thorn/vine tendrils around the rim - replaces the sci-fi
-    // crack lines, rotating with the rift's own existing _ringRot state.
     ctx.save();
     ctx.rotate(rift._ringRot || 0);
     const vineCount = 8;
     for (let i = 0; i < vineCount; i++) {
         const a = (i / vineCount) * Math.PI * 2;
         const baseX = Math.cos(a) * r * 0.95, baseY = Math.sin(a) * r * 0.95;
-        const curl = Math.sin(a * 3 + now / 900) * 8;
+        const curl = reduced ? 0 : Math.sin(a * 3 + now / 900) * 8;
         ctx.beginPath();
         ctx.moveTo(baseX, baseY);
         ctx.quadraticCurveTo(
@@ -518,13 +537,11 @@ function _drawDimensionalRiftBloodGarden(rift, alpha) {
     }
     ctx.restore();
 
-    // The blood-flower blooms themselves - simplified spider-lily petals,
-    // same silhouette language as Sol Arrow's own impact bloom.
     for (const bloom of rift._gardenBlooms) {
         ctx.save();
         ctx.translate(bloom.x, bloom.y);
         ctx.scale(bloom.scale, bloom.scale);
-        ctx.rotate(bloom.rot + Math.sin(now / 700 + bloom.sway) * 0.08);
+        ctx.rotate(bloom.rot + (reduced ? 0 : Math.sin(now / 700 + bloom.sway) * 0.08));
         for (let p = 0; p < bloom.petals; p++) {
             const pa = (Math.PI * 2 / bloom.petals) * p;
             const len = 22, curl = (p % 2 === 0 ? 1 : -1) * 0.7;
@@ -544,10 +561,7 @@ function _drawDimensionalRiftBloodGarden(rift, alpha) {
         ctx.restore();
     }
 
-    // Drifting petals + will-o-wisp motes - cut entirely at Low/Min like
-    // every other pure-ambience layer in this game, since neither carries
-    // any gameplay information.
-    if ((window._gfxLevel || 0) < 2) {
+    if ((window._gfxLevel || 0) < 2 && !reduced) {
         for (const p of rift._gardenPetals) {
             const cycle = ((now * p.speed) + p.phase) % 1;
             const py = -r * 0.9 + cycle * r * 1.9;
@@ -569,14 +583,9 @@ function _drawDimensionalRiftBloodGarden(rift, alpha) {
             const wx = w.seedX + Math.sin(now / 500 + w.sway) * 8;
             const flicker = 0.5 + 0.5 * Math.sin(now / 180 + w.sway * 3);
             const fadeEdge = Math.min(1, Math.min(cycle, 1 - cycle) * 5);
-            ctx.save();
+            const wr = w.size * 3;
             ctx.globalAlpha = alpha * fadeEdge * flicker;
-            const wispGrad = ctx.createRadialGradient(wx, wy, 0, wx, wy, w.size * 3);
-            wispGrad.addColorStop(0, 'rgba(255,120,140,0.9)');
-            wispGrad.addColorStop(1, 'rgba(255,60,80,0)');
-            ctx.fillStyle = wispGrad;
-            ctx.beginPath(); ctx.arc(wx, wy, w.size * 3, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+            ctx.drawImage(spr.gardenWisp, wx - wr, wy - wr, wr * 2, wr * 2);
         }
     }
 
@@ -586,53 +595,55 @@ function _drawDimensionalRiftBloodGarden(rift, alpha) {
 function _drawDimensionalRiftsCtx() {
     if (!dimensionalRifts || !dimensionalRifts.length) return;
     const _bloodGarden = typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const reduced = !!(window._fxOpts && window._fxOpts.reducedMotion);
+    const spr = _fxGetRiftSprites();
+    const phase = Math.floor(_fxRiftNow() / 90);
     ctx.save();
     for (const rift of dimensionalRifts) {
-        const lifeRatio = rift.timer / rift.maxTimer;
-        const alpha = lifeRatio < 0.167 ? lifeRatio / 0.167 : 1;
+        const maxT = rift.maxTimer || 3000;
+        const elapsed = Math.max(0, maxT - rift.timer);
+        const openT = Math.min(1, elapsed / 220);
+        const closeT = rift.timer < 280 ? Math.max(0, rift.timer / 280) : 1;
+        const openEase = 1 - Math.pow(1 - openT, 3);
+        const closeEase = 1 - (1 - closeT) * (1 - closeT);
+        const alpha = closeT;
         const r = rift.radius;
 
         ctx.save();
         ctx.globalAlpha = alpha;
+        if (openT < 1 || closeT < 1) {
+            const sx = (0.28 + 0.72 * openEase) * (0.22 + 0.78 * closeEase);
+            const sy = (0.85 + 0.15 * openEase) * (0.22 + 0.78 * closeEase);
+            ctx.translate(rift.x, rift.y);
+            ctx.scale(sx, sy);
+            ctx.translate(-rift.x, -rift.y);
+        }
 
         if (_bloodGarden) {
             _drawDimensionalRiftBloodGarden(rift, alpha);
-            for (const p of (rift._particles || [])) {
+            if (rift._particles) for (const p of rift._particles) {
                 ctx.globalAlpha = alpha * Math.max(0, p.life);
                 ctx.fillStyle = p.isCyan ? 'rgba(160,10,20,0.9)' : 'rgba(255,90,110,0.9)';
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, 1.2 + Math.random() * 1.8, 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
                 ctx.fill();
+            }
+            if ((openT < 0.75 || closeT < 0.65) && !reduced) {
+                const snapR = r * (openT < 0.75 ? 0.55 + 0.75 * openEase : 0.4 + 0.75 * closeEase);
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = (openT < 0.75 ? 1 - openT / 0.75 : 1 - closeT / 0.65) * 0.85;
+                ctx.drawImage(spr.bloodSnap, rift.x - snapR, rift.y - snapR, snapR * 2, snapR * 2);
             }
             ctx.restore();
             continue;
         }
 
-        // Void core: a torn-open window into another universe. Static -
-        // no pulse/scale animation on the background art itself, only the
-        // energy ring and crack lines below stay animated.
         if (_riftVoidImg.complete && _riftVoidImg.naturalWidth) {
             const d = r * 2.0;
-
-            // Soft glow halo behind the void, medium/high graphics only
             if (!_mobPerf && _gfxLevel <= 1) {
                 const haloR = d * 0.75;
-                const halo = ctx.createRadialGradient(rift.x, rift.y, d * 0.3, rift.x, rift.y, haloR);
-                halo.addColorStop(0, 'rgba(157,78,221,0.35)');
-                halo.addColorStop(1, 'rgba(157,78,221,0)');
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(rift.x, rift.y, haloR, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.drawImage(spr.voidHalo, rift.x - haloR, rift.y - haloR, haloR * 2, haloR * 2);
             }
-
-            // Clip to a clean circle: the source art's own edge is jagged
-            // (torn-crack silhouette, not a perfect circle) and chroma-key
-            // cutout can leave faint background residue right at the edge -
-            // clipping hides both instead of relying on a perfect cutout.
-            // Draw the source art oversized relative to the clip circle so
-            // any faint chroma-key fringe left right at its outer edge
-            // always lands outside the visible circle.
             const dImg = d * 1.18;
             ctx.save();
             ctx.beginPath();
@@ -641,42 +652,47 @@ function _drawDimensionalRiftsCtx() {
             ctx.drawImage(_riftVoidImg, rift.x - dImg / 2, rift.y - dImg / 2, dImg, dImg);
             ctx.restore();
         } else {
-            const pulse = 1 + Math.sin((rift._age || 0) * 2.5) * 0.05;
-            // Sprite not loaded yet - fall back to the old gradient rather
-            // than drawing nothing.
-            const grad = ctx.createRadialGradient(rift.x, rift.y, 0, rift.x, rift.y, r * 1.25);
-            grad.addColorStop(0,    'rgba(2,1,5,1)');
-            grad.addColorStop(0.60, 'rgba(60,9,108,0.5)');
-            grad.addColorStop(1,    'rgba(36,0,70,0.3)');
+            ctx.drawImage(spr.voidFallback, rift.x - r * 1.25, rift.y - r * 1.25, r * 2.5, r * 2.5);
             ctx.beginPath();
-            ctx.arc(rift.x, rift.y, r * 1.25, 0, Math.PI * 2);
-            ctx.fillStyle = grad;
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(rift.x, rift.y, r * 0.75 * pulse, 0, Math.PI * 2);
+            ctx.arc(rift.x, rift.y, r * 0.75, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(2,1,5,1)';
             ctx.fill();
         }
 
-        // Energy ring (rotates)
         ctx.save();
         ctx.translate(rift.x, rift.y);
         ctx.rotate(rift._ringRot || 0);
 
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(0,245,255,0.4)';
+        ctx.strokeStyle = 'rgba(0,245,255,0.45)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(157,78,221,0.7)';
+        ctx.strokeStyle = 'rgba(157,78,221,0.72)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
 
+        // Inward vortex suction arcs on high/med.
+        if (_gfxLevel < 2 && !reduced) {
+            ctx.strokeStyle = 'rgba(0,245,255,0.32)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let v = 0; v < 4; v++) {
+                const va = (v * Math.PI / 2) + (rift._age || 0) * 0.6;
+                ctx.moveTo(Math.cos(va) * r * 1.25, Math.sin(va) * r * 1.25);
+                ctx.quadraticCurveTo(
+                    Math.cos(va + 0.5) * r * 0.85, Math.sin(va + 0.5) * r * 0.85,
+                    Math.cos(va + 0.9) * r * 0.45, Math.sin(va + 0.9) * r * 0.45
+                );
+            }
+            ctx.stroke();
+        }
+
         for (let i = 0; i < 12; i++) {
-            const ang   = (i / 12) * Math.PI * 2;
+            const ang = (i / 12) * Math.PI * 2;
             const inner = r * 0.78;
             const outer = r * (1.0 + (i % 3 === 0 ? 0.08 : 0.04));
             ctx.beginPath();
@@ -688,48 +704,56 @@ function _drawDimensionalRiftsCtx() {
         }
         ctx.restore();
 
-        // Cracks (redrawn each frame with 18% glitch chance)
-        const triggerGlitch = Math.random() < 0.18;
+        const noiseSeed = phase * 131 + rift.x * 0.17 + rift.y * 0.11;
+        const triggerGlitch = !reduced && _fxRiftNoise(noiseSeed) < 0.18;
         ctx.save();
         ctx.translate(rift.x, rift.y);
-        for (const crack of rift.cracksInfo) {
-            const cAngle = crack.baseAngle + (triggerGlitch ? (Math.random() - 0.5) * 0.2 : 0);
-            const cLen   = crack.maxLength  * (triggerGlitch ? (0.85 + Math.random() * 0.3) : 1);
+        for (let ci = 0; ci < rift.cracksInfo.length; ci++) {
+            const crack = rift.cracksInfo[ci];
+            const cAngle = crack.baseAngle + (triggerGlitch ? (_fxRiftNoise(noiseSeed + ci * 71 + 1) - 0.5) * 0.2 : 0);
+            const cLen = crack.maxLength * (triggerGlitch ? (0.85 + _fxRiftNoise(noiseSeed + ci * 71 + 2) * 0.3) : 1);
             let lastX = 0, lastY = 0;
             ctx.beginPath();
             ctx.moveTo(0, 0);
             for (let s = 1; s <= 4; s++) {
-                const ratio   = s / 4;
-                const tx      = Math.cos(cAngle) * cLen * ratio;
-                const ty      = Math.sin(cAngle) * cLen * ratio;
-                const jitter  = s < 4 ? (r * 0.22) : 0;
-                const offset  = (Math.random() - 0.5) * jitter;
+                const ratio = s / 4;
+                const tx = Math.cos(cAngle) * cLen * ratio;
+                const ty = Math.sin(cAngle) * cLen * ratio;
+                const jitter = s < 4 ? (r * 0.22) : 0;
+                const offset = reduced ? 0 : (_fxRiftNoise(noiseSeed + ci * 71 + s * 17) - 0.5) * jitter;
                 lastX = tx + (-Math.sin(cAngle) * offset);
-                lastY = ty + ( Math.cos(cAngle) * offset);
+                lastY = ty + (Math.cos(cAngle) * offset);
                 ctx.lineTo(lastX, lastY);
             }
             ctx.strokeStyle = triggerGlitch ? 'rgba(255,255,255,0.85)' : 'rgba(216,0,255,0.85)';
-            ctx.lineWidth   = triggerGlitch ? 3.0 : 1.5;
+            ctx.lineWidth = triggerGlitch ? 3.0 : 1.5;
             ctx.stroke();
 
             if (crack.hasSubBranch && triggerGlitch) {
-                const bAngle = cAngle + (Math.random() > 0.5 ? 0.5 : -0.5);
+                const bAngle = cAngle + (_fxRiftNoise(noiseSeed + ci * 71 + 3) > 0.5 ? 0.5 : -0.5);
                 ctx.beginPath();
                 ctx.moveTo(lastX * 0.5, lastY * 0.5);
                 ctx.lineTo(lastX * 0.5 + Math.cos(bAngle) * 20, lastY * 0.5 + Math.sin(bAngle) * 20);
                 ctx.strokeStyle = 'rgba(0,245,255,0.7)';
-                ctx.lineWidth   = 1.2;
+                ctx.lineWidth = 1.2;
                 ctx.stroke();
             }
         }
         ctx.restore();
 
-        // Particles
-        for (const p of (rift._particles || [])) {
+        if ((openT < 0.75 || closeT < 0.65) && !reduced) {
+            const snapR = r * (openT < 0.75 ? 0.55 + 0.75 * openEase : 0.4 + 0.75 * closeEase);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = (openT < 0.75 ? 1 - openT / 0.75 : 1 - closeT / 0.65) * 0.9;
+            ctx.drawImage(spr.voidSnap, rift.x - snapR, rift.y - snapR, snapR * 2, snapR * 2);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        if (rift._particles) for (const p of rift._particles) {
             ctx.globalAlpha = alpha * Math.max(0, p.life);
-            ctx.fillStyle   = p.isCyan ? '#00e5ff' : '#ff007f';
+            ctx.fillStyle = p.isCyan ? '#00e5ff' : '#ff007f';
             ctx.beginPath();
-            ctx.arc(p.x, p.y, 1.2 + Math.random() * 1.8, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
             ctx.fill();
         }
 
@@ -1019,6 +1043,7 @@ function _drawYogBulletClearBursts() {
 // wrap the rooted enemy's base over the first 1s, then a pulsing green aura
 // marks the 2s 50% slow that follows — both fade out together at the end.
 function _drawVineBinds() {
+    if (typeof _drawVineBindsVfx === 'function') { _drawVineBindsVfx(); return; }
     const now = performance.now();
     for (const enemy of enemies) {
         if (!enemy._vineStart) continue;
@@ -1158,6 +1183,7 @@ function drawBossShockwaves() {
 
         // BTM shockwave: green expanding ring
         if (wave._isBTMWave) {
+            if (typeof _drawBtmShockwaveVfx === 'function') { _drawBtmShockwaveVfx(wave, fade); return; }
             ctx.save(); ctx.translate(wave.x, wave.y);
             const blink2 = 0.7 + 0.3 * Math.sin(now / 50);
             // Inner fill
@@ -2282,6 +2308,9 @@ function drawSentinel(sentinel) {
 
     // Blessing of the Primordial, green outer ring + shield glow
     if (sentinel._blessingDR && sentinel._blessingDR > 0) {
+        if (typeof _drawSentinelBlessingVfx === 'function') {
+            _drawSentinelBlessingVfx(sentinel, x, y, size);
+        } else {
         ctx.save();
         const bPulse = 0.55 + 0.45 * Math.sin(now / 700);
         // Outer blessing ring
@@ -2306,6 +2335,7 @@ function drawSentinel(sentinel) {
             ctx.beginPath(); ctx.arc(x, y, size + 11, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.restore();
+        }
     }
 
     // Gaia Barrier outer ring (dashed green, visible when barrier active)
@@ -2498,36 +2528,65 @@ function drawParticle(p) {
     ctx.restore();
 }
 
-// Skill A – Thunder Orbs
+// Skill A - Thunder Orbs
+
+let _fxShardSpriteCache = null;
+function _fxGetShardSprites() {
+    if (_fxShardSpriteCache) return _fxShardSpriteCache;
+    const makeNeedle = (rimCol, coreCol) => {
+        const w = 36, h = 18, cy = h / 2;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        const glow = g.createRadialGradient(w * 0.65, cy, 1, w * 0.65, cy, 10);
+        glow.addColorStop(0, rimCol); glow.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = glow; g.fillRect(0, 0, w, h);
+        g.beginPath();
+        g.moveTo(w - 2, cy); g.lineTo(14, cy - 4.5); g.lineTo(4, cy); g.lineTo(14, cy + 4.5);
+        g.closePath();
+        g.fillStyle = rimCol; g.fill();
+        g.beginPath();
+        g.moveTo(w - 4, cy); g.lineTo(17, cy - 2); g.lineTo(10, cy); g.lineTo(17, cy + 2);
+        g.closePath();
+        g.fillStyle = coreCol; g.fill();
+        return c;
+    };
+    const bounce = document.createElement('canvas'); bounce.width = bounce.height = 40;
+    const bg = bounce.getContext('2d');
+    const gr = bg.createRadialGradient(20, 20, 0, 20, 20, 18);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#ff4400');
+    gr.addColorStop(0.75, '#cc0000'); gr.addColorStop(1, 'rgba(139,0,0,0)');
+    bg.fillStyle = gr; bg.beginPath(); bg.arc(20, 20, 18, 0, Math.PI * 2); bg.fill();
+    _fxShardSpriteCache = {
+        cyan: makeNeedle('rgba(0, 212, 255, 0.92)', '#ffffff'),
+        blood: makeNeedle('rgba(220, 25, 45, 0.92)', '#ffe6ea'),
+        bounce,
+    };
+    return _fxShardSpriteCache;
+}
 
 function drawScatteredProjectile(p) {
-    ctx.save();
-    ctx.globalAlpha = p.lifetime / p.maxLifetime;
-
+    const sprites = _fxGetShardSprites();
+    const alpha = Math.max(0, Math.min(1, p.lifetime / p.maxLifetime));
     if (p.isBouncingBall) {
-        const pulse = Math.sin(performance.now() / 90) * 4;
-        const cs = Math.max(1, p.size + pulse);
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, cs);
-        grad.addColorStop(0, 'white');
-        grad.addColorStop(0.35, '#ff4400');
-        grad.addColorStop(0.7, '#cc0000');
-        grad.addColorStop(1, 'darkred');
-        ctx.fillStyle = grad;
-        if (!_mobPerf) ctx.shadowColor = 'red'; if (!_mobPerf) ctx.shadowBlur = 22;
-        ctx.beginPath(); ctx.arc(p.x, p.y, cs, 0, Math.PI * 2); ctx.fill();
-        // bright highlight dot
-        ctx.fillStyle = 'rgba(255,220,200,0.7)';
-        ctx.shadowBlur = 0;
-        ctx.beginPath(); ctx.arc(p.x - cs * 0.3, p.y - cs * 0.3, cs * 0.22, 0, Math.PI * 2); ctx.fill();
-    } else {
-        const sg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(1, p.size));
-        sg.addColorStop(0, 'white');
-        sg.addColorStop(0.5, '#ff8800');
-        sg.addColorStop(1, 'rgba(200,60,0,0.5)');
-        ctx.fillStyle = sg;
-        if (!_mobPerf) ctx.shadowColor = 'orange'; if (!_mobPerf) ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        const now = _fxRiftNow();
+        const pulse = Math.sin(now / 90) * 4;
+        const r = Math.max(2, p.size + pulse) * 1.4;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprites.bounce, p.x - r, p.y - r, r * 2, r * 2);
+        ctx.restore();
+        return;
     }
+    const isLibra = p._statSrc === 'Skill A: Scattered Projectiles' && typeof _hasBuff === 'function' && _hasBuff('mui_ten_apollo');
+    const spr = isLibra ? sprites.blood : sprites.cyan;
+    const ang = Math.atan2(p.vy || 0, p.vx || 1);
+    const sc = Math.max(0.7, (p.size || 4) / 4);
+    const w = 22 * sc, h = 11 * sc;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(ang);
+    ctx.drawImage(spr, -w * 0.72, -h / 2, w, h);
     ctx.restore();
 }
 
