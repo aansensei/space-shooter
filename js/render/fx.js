@@ -429,10 +429,10 @@ function _fxGetRiftSprites() {
         return c;
     };
     _fxRiftSpriteCache = {
-        voidHalo: makeGlow(160, [[0.3, 'rgba(157,78,221,0.38)'], [1, 'rgba(157,78,221,0)']]),
+        voidHalo: makeGlow(160, [[0.3, 'rgba(157,78,221,0.12)'], [1, 'rgba(157,78,221,0)']]),
         voidFallback: makeGlow(128, [[0, 'rgba(2,1,5,1)'], [0.6, 'rgba(60,9,108,0.55)'], [1, 'rgba(36,0,70,0)']]),
         gardenPool: makeGlow(128, [[0, 'rgba(40,0,6,0.88)'], [0.7, 'rgba(70,0,8,0.62)'], [1, 'rgba(20,0,4,0)']]),
-        gardenPulse: makeGlow(128, [[0, 'rgba(200,15,28,0.32)'], [1, 'rgba(180,10,20,0)']]),
+        gardenPulse: makeGlow(128, [[0, 'rgba(200,15,28,0.1)'], [1, 'rgba(180,10,20,0)']]),
         gardenWisp: makeGlow(32, [[0, 'rgba(255,120,140,0.92)'], [1, 'rgba(255,60,80,0)']]),
         voidSnap: makeRing(128, 'rgba(157,78,221,0.75)', '#e0ffff'),
         bloodSnap: makeRing(128, 'rgba(220,20,38,0.78)', '#ffd8dc'),

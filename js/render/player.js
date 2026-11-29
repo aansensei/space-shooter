@@ -353,7 +353,7 @@ function _getSpiritBoltSprite(isPhoto, size, tier) {
     const key = (isPhoto ? 'p' : 's') + '_' + sz + '_' + tier;
     if (_spiritBoltCache[key]) return _spiritBoltCache[key];
 
-    const tailLen = tier === 0 ? sz * 2.5 : tier === 1 ? sz * 1.7 : sz * 1.1;
+    const tailLen = tier === 0 ? sz * 2.1 : tier === 1 ? sz * 1.7 : sz * 1.1;
     const tipLen = sz * 1.35;
     const halfH = tier === 0 ? sz * 1.9 : sz * 1.15;
     const pad = 4;
@@ -370,19 +370,19 @@ function _getSpiritBoltSprite(isPhoto, size, tier) {
 
     if (tier === 0) {
         // I bake the outer crystal bloom once here so runtime draw only calls drawImage.
-        const haloG = g.createRadialGradient(0, 0, 0, 0, 0, sz * 1.75);
+        const haloG = g.createRadialGradient(0, 0, 0, 0, 0, sz * 1.35);
         if (isPhoto) {
-            haloG.addColorStop(0, 'rgba(217,255,230,0.65)');
-            haloG.addColorStop(0.45, 'rgba(45,255,115,0.34)');
+            haloG.addColorStop(0, 'rgba(217,255,230,0.18)');
+            haloG.addColorStop(0.45, 'rgba(45,255,115,0.06)');
             haloG.addColorStop(1, 'rgba(0,170,68,0)');
         } else {
-            haloG.addColorStop(0, 'rgba(255,215,255,0.65)');
-            haloG.addColorStop(0.45, 'rgba(255,65,210,0.34)');
+            haloG.addColorStop(0, 'rgba(255,215,255,0.18)');
+            haloG.addColorStop(0.45, 'rgba(255,65,210,0.06)');
             haloG.addColorStop(1, 'rgba(123,31,162,0)');
         }
         g.fillStyle = haloG;
         g.beginPath();
-        g.arc(0, 0, sz * 1.75, 0, Math.PI * 2);
+        g.arc(0, 0, sz * 1.35, 0, Math.PI * 2);
         g.fill();
 
         const tailG = g.createLinearGradient(-tailLen, 0, tipLen * 0.4, 0);
@@ -465,7 +465,7 @@ function drawSpiritBullet(b) {
     const sp = _getSpiritBoltSprite(b.isPhoto, b.size, tier);
 
     ctx.save();
-    if (tier === 0 && allowGlow) ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
     ctx.translate(b.x, b.y);
     ctx.rotate(ang);
     ctx.drawImage(sp, -sp._cx, -sp._cy);
