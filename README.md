@@ -44,10 +44,15 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - **Ten boss-class enemies.** Veilshroud, Uriel, Thaelis, Raphael, Marchosias, Egregor, Ammit, Dargruel, Leviathan and Goliath each break a different rule: barriers, shields that heal, rifts, gateways, waves you must read.
 - **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, most recently Mùi, the Wraith Warden, who calls a Legion of Souls). Each one grants two permanent buffs and changes how you play.
 - **Skills and Sentinels.** Six active skills on the keyboard, and Sentinels that join you, throw golden spears and form a network that shares damage.
+- **Showpiece moments.** Skills and bosses are staged like set pieces. The Remembrance Spirit's self destruction and Back to Motherland take over the screen with an ornate astral frame and a crystal nova, and Marchosias fights with a forged wolf sword that leaves a rain of blades behind, all with its own sound set.
 - **Readable danger.** Every strong area attack shows the same warning language: a zone, a closing ring and a tick clock. Enemy bullets always sit on top and glow, so dense screens stay fair.
 - **Timeline Distortion.** Boss waves bend the rules of the run for a while.
 - **A guided start.** The Tutorial teaches movement, every skill and how to read warnings, and awards a Voyage Pilot Licence you can save as an image.
 - **Smooth on modest hardware.** Five graphics levels, a Smart Quality mode that adjusts itself, and switches for each heavy effect.
+
+![Back to Motherland under its astral frame](assets/images/site/spirit-stage.jpg)
+
+*Back to Motherland: the Primordial Spirit takes the centre while the astral frame closes around the screen.*
 
 ## How to Play
 
@@ -66,6 +71,7 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - You start with **10 lives**. Earn **+1 life** every **500,000 points**, up to a maximum of **12**.
 - Your ship fires automatically at all times.
 - A small **cyan hitbox dot** at the exact center of your ship shows the true collision point — only that dot touching a bullet costs a life.
+- The opening card shows how many files are still loading, and the start prompt appears once the menu sounds are ready.
 - Enemy bullets always render on top of all effects and are outlined with a **pulsing white glow** so they remain visible in dense situations.
 - The game automatically **pauses** if you switch tabs, and resumes cleanly with no time skips.
 - The bar above **Initiate Hyperjump** picks the voyage: **Endless Voyage** is the standard run, **Tutorial** is a short guided lesson with Kanade that teaches movement, every skill and how to read attack warnings, **Showdown Voyage** (tagged High difficulty, right after Endless Voyage) is a boss duel against Egregor played on a computer (the Mobile tab shows it as Soon and locks it), and **Custom Voyage** is the debug sandbox (it opens the debug console, and on the live site the backquote key answers only while Custom Voyage is chosen).
