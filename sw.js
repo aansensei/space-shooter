@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v758';
+const CACHE_VERSION = 'v759';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -352,6 +352,7 @@ const CORE_FILES = [
         'js/render/ammit-portal.js',
     'assets/images/game/enemies/raphael-wisdom-orb.png',
     'js/vendor/pixi.min.js',
+    'js/game-clock.js',
     'js/canvas-guard.js',
     'js/audio.js',
     'js/background.js',

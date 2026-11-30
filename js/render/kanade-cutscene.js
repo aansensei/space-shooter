@@ -3,7 +3,7 @@
 // Kanade's pixel art is ported from misc/kanade-boss/kanade_boss_demo.html:
 // drawKanade, drawKanadeBack and the reality gate are verbatim apart from the
 // block-parry arm pose, which this sequence never uses. Self-contained besides
-// core.js — it reads `canvas`, `ctx` and `_frozenNow` and nothing else.
+// core.js. It reads `canvas`, `ctx` and `_uiNow` and nothing else.
 //
 // The whole module sits inside one IIFE on purpose: the sprite helpers below
 // use short generic names (rect, poly, line, ellipse, PAL) and classic
@@ -4283,7 +4283,7 @@
   }
 
   // The eight beats, in order, with their lengths in ms. Elapsed time is
-  // measured against _frozenNow, so an ESC pause mid-cutscene holds the whole
+  // measured against _uiNow, so an ESC pause mid-cutscene holds the whole
   // sequence in place instead of letting it run on behind the pause screen.
   const BEATS = [
     { id: 'freeze',  ms: 1200 },  // sim stops, the screen darkens
@@ -5138,17 +5138,13 @@
   function drawKanadeCutscene() {
     const cs = window._kanadeCutscene;
     if (!cs) return;
-    const realNow = (typeof _frozenNow === 'number' && _frozenNow > 0) ? _frozenNow : performance.now();
+    const realNow = _uiNow();
     if (!cs.startedAt) cs.startedAt = realNow;
-    // _frozenNow stops advancing while the game is paused (js/main.js) and
-    // then snaps forward to the current time on resume, so the clock jumps by
-    // however long the pause lasted. Left alone the sequence sees that as
-    // elapsed time and runs to its end the instant the game unpauses.
-    // Anything larger than a very long frame is that jump, not real time, so
-    // it is carried into startedAt and the sequence resumes where it stopped.
+    // A gap longer than a very long frame is a stall, so I carry it into
+    // startedAt and the sequence resumes where it stopped.
     // frameScale: how many 60Hz frames this one stands for, so everything
     // that steps per frame moves at the same speed at 60, 120 or 144Hz. The
-    // first frame and the frame after a pause count as one.
+    // first frame and the frame after a stall count as one.
     let frameScale = 1;
     if (cs.lastNow !== undefined) {
       const dt = realNow - cs.lastNow;
@@ -5261,7 +5257,8 @@
 
     const descending = goliathDrift(cs, elapsed);
     if (descending && typeof drawEnemy === 'function') {
-      drawEnemy(descending);
+      // His idle motion runs on a lead-in clock that meets the held game clock as the sequence ends.
+      _drawWithClockOffset(elapsed - TOTAL_MS, () => drawEnemy(descending));
       drawSummonAura(descending, descending._summonAuraQ || 0, now);
     }
 
@@ -5411,6 +5408,7 @@
       goliath: null,
       gateSparks: 0, flashSparks: 0, summonFx: null, applyFx: null,
     };
+    _syncGameClock();
   }
 
   // Model viewer for the debug console. Draws the body sprite on its own,
@@ -5428,7 +5426,7 @@
     const m = window._kanadeDebugModel;
     if (!m) return;
     const W = canvas.width, H = canvas.height;
-    const now = performance.now();
+    const now = _uiNow();
     const t = (now / 900) % 1;
 
     ctx.save();

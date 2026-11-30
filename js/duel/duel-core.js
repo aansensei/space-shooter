@@ -471,7 +471,7 @@
             if (peek) peek.style.display = 'none';
             if (typeof gamePaused !== 'undefined') gamePaused = false;
             window._bgPaused = false;
-            if (typeof lastTimeStamp !== 'undefined') lastTimeStamp = performance.now();
+            if (typeof lastTimeStamp !== 'undefined') lastTimeStamp = _realNow();
             if (window.AudioMgr && window.AudioMgr.resumeAll) window.AudioMgr.resumeAll();
             this.openRecapScreen();
             return true;

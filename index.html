@@ -4277,7 +4277,7 @@
             }, { passive: true });
 
             // the constellation lines up once the menu is actually in view
-            function beginAlign() { alignStart = performance.now(); tiltBaseX = NaN; tiltBaseY = NaN; }
+            function beginAlign() { alignStart = _realNow(); tiltBaseX = NaN; tiltBaseY = NaN; }
             const clickToStart = document.getElementById('click-to-start');
             if (clickToStart && getComputedStyle(clickToStart).display !== 'none') {
                 clickToStart.addEventListener('click', () => {
@@ -4331,7 +4331,7 @@
                 const t = e && e.target;
                 if (!t || typeof t.closest !== 'function' || !t.closest('#debugConsoleOverlay')) return;
                 if (jumpStart < 0 || handedOff) return;
-                const jt = performance.now() - jumpStart + jumpSkipShift;
+                const jt = _realNow() - jumpStart + jumpSkipShift;
                 if (jt < 250 || jt >= J_PASS) return;
                 jumpSkipShift += J_PASS - jt;
                 runFooterBar(J_HANDOFF - J_PASS);
@@ -4464,7 +4464,7 @@
                 const _gb = document.getElementById('guideBtn'); if (_gb) _gb.style.display = 'none';
                 const _sb = document.getElementById('settingsBtn'); if (_sb) _sb.style.display = 'none';
                 uiWrapper.style.background = 'transparent';
-                jumpStart = performance.now();
+                jumpStart = _realNow();
                 jumpSkipShift = 0;
                 handedOff = false;
                 flashUp = false;
@@ -5202,13 +5202,14 @@
     </script>
 
     <script src="js/vendor/pixi.min.js"></script>
+    <script src="js/game-clock.js?v=20261129-clock1"></script>
     <script src="js/canvas-guard.js?v=20261106a"></script>
-    <script src="js/audio.js?v=20261128-march-sfx"></script>
-    <script src="js/offline.js?v=20261129-astral1"></script>
+    <script src="js/audio.js?v=20261129-clock1"></script>
+    <script src="js/offline.js?v=20261129-clock1"></script>
     <script src="js/background.js?v=20261106a"></script>
     <script src="js/config.js?v=20261122-spawn1"></script>
     <script src="js/timeline-distortion.js?v=20261106a"></script>
-    <script src="js/sigils/core.js?v=20261121t"></script>
+    <script src="js/sigils/core.js?v=20261129-clock1"></script>
     <script src="js/sigils/aries.js?v=20261106a"></script>
     <script src="js/sigils/taurus.js?v=20261106a"></script>
     <script src="js/sigils/gemini.js?v=20261106a"></script>
@@ -5242,7 +5243,7 @@
     <script src="js/skills/skill-d.js?v=20261106a"></script>
     <script src="js/skills/sigil-great-sage.js?v=20261106a"></script>
     <script src="js/skills/sigil-cancer.js?v=20261106a"></script>
-    <script src="js/skills/sigil-leo.js?v=20261106a"></script>
+    <script src="js/skills/sigil-leo.js?v=20261129-clock1"></script>
     <script src="js/skills/sigil-dau.js?v=20261128-march1"></script>
     <script src="js/skills/sigil-mui.js?v=20261124a"></script>
     <script src="js/skills/sigil-pisces.js?v=20261128-march1"></script>
@@ -5258,7 +5259,7 @@
     <script src="js/skills/sigil-virgo.js?v=20261106a"></script>
     <script src="js/render/core.js?v=20261129-astral1"></script>
     <script src="js/render/kanade-face.js?v=20261015c"></script>
-    <script src="js/render/kanade-cutscene.js?v=20261106a"></script>
+    <script src="js/render/kanade-cutscene.js?v=20261129-clock1"></script>
     <script src="js/render/fx.js?v=20261129-aquamarine2"></script>
     <script src="js/render/player.js?v=20261129-fantasy1"></script>
     <script src="js/render/enemy-common.js?v=20261118b"></script>
@@ -5300,12 +5301,12 @@
     <script src="js/render/sigil-ty.js?v=20261102c"></script>
     <script src="js/render/skill-g.js?v=20261106a"></script>
     <script src="js/render/skill-buttons.js?v=20261106a"></script>
-    <script src="js/recap.js?v=20261122a"></script>
+    <script src="js/recap.js?v=20261129-clock1"></script>
     <script src="js/pixi-renderer.js?v=20261106a"></script>
-    <script src="js/input.js?v=20261122t"></script>
-    <script src="js/main.js?v=20261129-supernova1"></script>
-    <script src="js/tutorial.js?v=20261121t"></script>
-    <script src="js/tutorial-license.js?v=20261128-march-sfx"></script>
+    <script src="js/input.js?v=20261129-clock1"></script>
+    <script src="js/main.js?v=20261129-clock1"></script>
+    <script src="js/tutorial.js?v=20261129-clock1"></script>
+    <script src="js/tutorial-license.js?v=20261129-clock1"></script>
     <script src="js/duel/duel-theme.js?v=20261118a"></script>
     <script src="js/duel/duel-bullets.js?v=20261122-dimension1"></script>
     <script src="js/duel/duel-boss-weights.js?v=20261120a"></script>
@@ -5317,7 +5318,7 @@
     <script src="js/duel/duel-ui.js?v=20261122b"></script>
     <script src="js/duel/duel-recap.js?v=20261122a"></script>
     <script src="js/duel/duel-weapon-skills.js?v=20261120a"></script>
-    <script src="js/duel/duel-core.js?v=20261122-dimension1"></script>
+    <script src="js/duel/duel-core.js?v=20261129-clock1"></script>
     <script src="js/duel/duel-debug.js?v=20261120d"></script>
     <script>
         // The debug console (spawn or kill any enemy, force skills, edit HP) loads at once on a local host.

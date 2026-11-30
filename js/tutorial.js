@@ -86,7 +86,7 @@
     const lang = () => (window._lang === 'vi' ? 1 : 0);
     const tx = (k) => (TXT[k] ? TXT[k][lang()] : k);
     const stage = () => window._kanadeStage || null;
-    const nowMs = () => (typeof _frozenNow === 'number' && _frozenNow > 0 ? _frozenNow : performance.now());
+    const nowMs = () => _uiNow();
 
     const T = {
         on: false, t: 0, i: -1, S: null, shown: {}, glow: {}, hitSeq: 0, orig: null, advance: false,
@@ -587,7 +587,7 @@
     }
     window._tutorialPause = function () {
         if (!T.on) return;
-        if (T.picker && window._sigilPicker === T.picker) T.picker.tutorialPausedAt = performance.now();
+        if (T.picker && window._sigilPicker === T.picker) T.picker.tutorialPausedAt = _uiNow();
         releaseControls();
         window.AudioMgr?.stopTutorialSfx();
     };
@@ -595,8 +595,6 @@
         if (!T.on) return;
         const p = T.picker;
         if (p && p === window._sigilPicker && p.tutorialPausedAt !== undefined) {
-            const pausedMs = performance.now() - p.tutorialPausedAt;
-            for (const key of ['startTime', 'flyStart', 'mobileTransStart', 'rerollFlash']) if (p[key] !== undefined) p[key] += pausedMs;
             delete p.tutorialPausedAt;
         }
         playSfx('tut-resume');

@@ -1698,7 +1698,7 @@ function openRecap(container, data, lang, onPlayAgain, onMainMenu) {
   _recapState.shareFormat = "portrait";
   _recapState.pilotName = _rcLoadName();
   // Counters start once the title has lifted out of the way.
-  _recapState.startMs = performance.now() + RC_INTRO_LIFT_MS + 273;
+  _recapState.startMs = _realNow() + RC_INTRO_LIFT_MS + 273;
   _recapState.cleanupFns = [];
 
   // Top 5 kills

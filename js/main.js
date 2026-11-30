@@ -416,7 +416,7 @@ function _endRun(quit) {
         if (po) po.style.display = 'none';
         gamePaused = false;
         window._bgPaused = false;
-        lastTimeStamp = performance.now();
+        lastTimeStamp = _realNow();
     }
     if (typeof window._openVoyageRecap === 'function') window._openVoyageRecap();
     window._lowHpActive = false;
@@ -3614,37 +3614,9 @@ function gameLoop(timeStamp) {
         showPauseScreen();
     }
 
-    // Pause-duration compensation: every real-time-based cooldown/charge/
-    // sweep timestamp gets shifted forward by however long the pause just
-    // lasted, the instant it ends, so each of those resumes exactly where
-    // it left off instead of either jumping straight to "cooldown ready" /
-    // "sweep finished" (comparing against performance.now() would otherwise
-    // count the whole pause as elapsed time) or - for the sweep's own
-    // rendered angle, which reads _frozenNow instead - looking like nothing
-    // happened at all while paused, then snapping forward on resume. Runs
-    // here (not update(), which doesn't run while paused at all) so it can
-    // see both edges of the pause regardless of which button/key toggled it.
-    if (gamePaused && !window._wasPausedLastFrame) {
-        window._pauseStartedAt = performance.now();
-    } else if (!gamePaused && window._wasPausedLastFrame) {
-        const _pauseDelay = performance.now() - (window._pauseStartedAt || performance.now());
-        lastAutoFire += _pauseDelay;
-        if (charging) chargeStartTime += _pauseDelay;
-        if (laserActive) { laserStartTime += _pauseDelay; lastLaserTick += _pauseDelay; }
-        lastSkillA += _pauseDelay;
-        lastSkillS += _pauseDelay;
-        lastSkillD += _pauseDelay;
-        lastSkillF += _pauseDelay;
-        if (skillFState === 'charging') skillFChargeStart += _pauseDelay;
-        if (skillFState === 'sweeping') skillFSweepStart += _pauseDelay;
-        finalDefense.playerCooldownEnd += _pauseDelay;
-        finalDefense.boundaryCooldownEnd += _pauseDelay;
-        lastEnemySpawn += _pauseDelay;
-    }
-    window._wasPausedLastFrame = gamePaused;
     // Every way out of the pause screen clears gamePaused, so this wakes the audio the pause screen suspended
     if (!gamePaused && window.AudioMgr && window.AudioMgr.isAudioSuspendedByPause && window.AudioMgr.isAudioSuspendedByPause()) window.AudioMgr.wakeAudio();
-    _leoSyncSuspension(gamePaused || loading || !!window._sigilPicker || !!window._kanadeCutscene, performance.now());
+    _syncGameClock();
 
     const _debugSpeed = (typeof window._debugGameSpeed === 'number' && window._debugGameSpeed > 0) ? window._debugGameSpeed : 1;
     // Coarse profiling for the still-unexplained Safari FPS collapse on
@@ -3655,11 +3627,11 @@ function gameLoop(timeStamp) {
     // Inspector needed. Only logs when a frame is actually slow, so it's
     // silent during normal play.
     const _profOn = true;
-    const _t0 = _profOn ? performance.now() : 0;
+    const _t0 = _profOn ? _realNow() : 0;
     if (!gamePaused && !loading && !window._sigilPicker && !window._kanadeCutscene && !(window._hitStopUntil > performance.now())) {
         update(Math.max(0, Math.min(deltaTime, 50)) * _debugSpeed);
     }
-    const _t1 = _profOn ? performance.now() : 0;
+    const _t1 = _profOn ? _realNow() : 0;
     // Only advance while unpaused - see its declaration in config.js. Frozen
     // this way, any render code timing an animation off it (instead of a
     // raw performance.now() call) naturally stops moving during a pause
@@ -3672,7 +3644,7 @@ function gameLoop(timeStamp) {
         draw(gamePaused || loading ? 0 : Math.max(0, Math.min(deltaTime, 50)) * _debugSpeed);
     }
     if (_profOn) {
-        const _t2 = performance.now();
+        const _t2 = _realNow();
         const _upd = _t1 - _t0, _drw = _t2 - _t1, _tot = _t2 - _t0;
         // Disabling the Web Audio graph didn't fix the reported collapse,
         // and no [PROF]/[PROF2]/[PROF3] line showed up even while FPS sat
@@ -3900,7 +3872,7 @@ function startGame() {
     hideStartButton();
     hideMainMenuButton();
     if (typeof window._closeVoyageRecap === 'function') window._closeVoyageRecap();
-    lastTimeStamp = performance.now();
+    lastTimeStamp = _realNow();
     if (window._tutorialActive && typeof beginTutorial === 'function') beginTutorial();
     if (window._runGameMode === 'showdown' && typeof window._duelStart === 'function') window._duelStart();
     // gameLoop đang chạy liên tục từ draw(16.67) ở cuối file, không cần khởi động lại

@@ -71,7 +71,7 @@ function _triggerSigilPicker(entry) {
         entry: !!entry,
         entryOrb: null,
         phase: 'deal',
-        startTime: performance.now(),
+        startTime: _uiNow(),
         options,
         hoveredSigil: null,
         hoveredConfirm: false,
@@ -90,6 +90,7 @@ function _triggerSigilPicker(entry) {
     const mc = document.getElementById('mc');
     if (mc) { mc.style.pointerEvents = 'none'; mc.style.display = 'none'; }
     if (window.AudioMgr) window.AudioMgr.playSfx('sigil-open');
+    _syncGameClock();
 }
 
 function _completeSigilPicker(sigilId) {
@@ -169,7 +170,7 @@ const DEAL_STAGGER = 110, DEAL_FLY_DUR = 260, DEAL_FLIP_DUR = 220;
 function drawSigilPicker() {
     const p = window._sigilPicker;
     if (!p) return;
-    const now = p.tutorialPausedAt ?? performance.now();
+    const now = p.tutorialPausedAt ?? _uiNow();
 
     if (p.phase === 'deal') {
         const elapsed = now - p.startTime;
@@ -423,7 +424,7 @@ function _mobileBottomRowRects(L, yOff) {
 }
 
 function _drawPickerCards(p, slideEase, dealElapsed) {
-    const now = performance.now();
+    const now = _uiNow();
     const L = _pickerLayout();
     const { cardW, cardH, gapX, gapY, cols, rows, panelPad, panelW, panelH, panelX, panelY, titleH, isMob } = L;
     const yOff = (1 - slideEase) * -300;
@@ -1014,7 +1015,7 @@ function _shipEntryOffsetY() {
     if (!p || !p.entry) return 0;
     const below = canvas.height - player.y + player.height * _SHIP_ENTRY_START_SCALE + 40;
     if (p.phase !== 'fly_in') return below;
-    const e = performance.now() - p.flyStart;
+    const e = _uiNow() - p.flyStart;
     if (e <= _SHIP_ENTRY_RISE_START) return below;
     if (e < _SHIP_ENTRY_RISE_END) {
         const t = (e - _SHIP_ENTRY_RISE_START) / (_SHIP_ENTRY_RISE_END - _SHIP_ENTRY_RISE_START);
@@ -1034,7 +1035,7 @@ function _shipEntryZoom() {
     const p = window._sigilPicker;
     if (!p || !p.entry) return 1;
     if (p.phase !== 'fly_in') return _SHIP_ENTRY_ZOOM_START;
-    const e = performance.now() - p.flyStart;
+    const e = _uiNow() - p.flyStart;
     if (e < _SHIP_ENTRY_ORB_END) {
         const t = e / _SHIP_ENTRY_ORB_END;
         const k = t * t * (3 - 2 * t);
@@ -1050,7 +1051,7 @@ function _shipEntryScale() {
     const p = window._sigilPicker;
     if (!p || !p.entry) return 1;
     if (p.phase !== 'fly_in') return _SHIP_ENTRY_START_SCALE;
-    const e = performance.now() - p.flyStart;
+    const e = _uiNow() - p.flyStart;
     const t = Math.max(0, Math.min(1, (e - _SHIP_ENTRY_RISE_START) / (_SHIP_ENTRY_RISE_END - _SHIP_ENTRY_RISE_START)));
     const k = 1 - (1 - t) * (1 - t);
     return _SHIP_ENTRY_START_SCALE + (1 - _SHIP_ENTRY_START_SCALE) * k;
@@ -1467,10 +1468,10 @@ function _mobileGoTo(p, newIndex) {
     if (p.tutorialPausedAt !== undefined) return;
     newIndex = Math.max(0, Math.min(p.options.length - 1, newIndex));
     if (newIndex === p.mobileIndex) return;
-    if (p.mobileTransStart && performance.now() - p.mobileTransStart < MOBILE_SLIDE_DUR) return;
+    if (p.mobileTransStart && _uiNow() - p.mobileTransStart < MOBILE_SLIDE_DUR) return;
     p.mobileTransFrom = p.mobileIndex;
     p.mobileTransDir = newIndex > p.mobileIndex ? 1 : -1;
-    p.mobileTransStart = performance.now();
+    p.mobileTransStart = _uiNow();
     p.mobileIndex = newIndex;
     p.selectedSigil = p.options[newIndex];
     _sigilPickerCue('select', 'hover');
@@ -1524,7 +1525,7 @@ function _handleSigilPickerClick(ex, ey) {
             p.mobileIndex = 0;
             p.selectedSigil = L.isMob ? (p.options[0] || null) : null;
             p.hoveredSigil = null;
-            p.rerollFlash = performance.now();
+            p.rerollFlash = _uiNow();
             _sigilPickerCue('reroll', 'sigil-confirm');
             return;
         }
@@ -1534,7 +1535,7 @@ function _handleSigilPickerClick(ex, ey) {
         const btn = _sigilConfirmRect(L, 0);
         if (ex >= btn.x && ex <= btn.x + btn.w && ey >= btn.y && ey <= btn.y + btn.h) {
             p.phase = 'fly_in';
-            p.flyStart = performance.now();
+            p.flyStart = _uiNow();
             p.flyParticles = [];
             _sigilPickerCue('confirm', 'sigil-confirm');
         }
