@@ -71,7 +71,7 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - You start with **10 lives**. Earn **+1 life** every **500,000 points**, up to a maximum of **12**.
 - Your ship fires automatically at all times.
 - A small **cyan hitbox dot** at the exact center of your ship shows the true collision point — only that dot touching a bullet costs a life.
-- The opening card shows how many files are still loading, and the start prompt appears once the menu sounds are ready.
+- While the opening card loads, the Pisces constellation draws itself alongside a progress bar, a file count and rotating flight tips. The start prompt appears once the menu sounds are ready.
 - Enemy bullets always render on top of all effects and are outlined with a **pulsing white glow** so they remain visible in dense situations.
 - The game automatically **pauses** if you switch tabs, and resumes cleanly with no time skips.
 - The bar above **Initiate Hyperjump** picks the voyage: **Endless Voyage** is the standard run, **Tutorial** is a short guided lesson with Kanade that teaches movement, every skill and how to read attack warnings, **Showdown Voyage** (tagged High difficulty, right after Endless Voyage) is a boss duel against Egregor played on a computer (the Mobile tab shows it as Soon and locks it), and **Custom Voyage** is the debug sandbox (it opens the debug console, and on the live site the backquote key answers only while Custom Voyage is chosen).
