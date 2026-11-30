@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v757';
+const CACHE_VERSION = 'v758';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -480,6 +480,7 @@ const CORE_FILES = [
         'js/render/sigil-ty.js',
     'js/render/skill-g.js',
     'js/render/skill-s-spirit.js',
+    'js/render/skill-s-screen.js',
     'js/duel/duel-theme.js',
     'js/duel/duel-bullets.js',
     'js/duel/duel-boss-weights.js',
