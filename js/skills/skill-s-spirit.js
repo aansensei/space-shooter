@@ -1183,7 +1183,6 @@ function updateSpiritFinale(spirit, deltaTime) {
             if (spirit.finaleChargeTime <= 0) spirit.finaleState = 'firing';
             break;
         case 'firing': {
-            addExplosion(spirit.x, spirit.y, 200, 'red');
             if (!window._fxOpts?.reducedMotion) _setShake(5, 180);
             _launchSpinner(spirit.x, spirit.y);
             if (typeof _spawnSkillSFx === 'function') _spawnSkillSFx('spirit_depart', spirit.x, spirit.y);

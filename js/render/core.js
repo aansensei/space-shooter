@@ -2547,6 +2547,7 @@ function draw(deltaTime) {
     if (gameState === "playing") {
         _drawAmmitEntrances();
         if (typeof _drawMuiScreenUnder === 'function') _drawMuiScreenUnder();
+        if (typeof _drawSkillSScreenUnder === 'function') _drawSkillSScreenUnder();
         if (typeof _drawMuiArray === 'function') _drawMuiArray();
         _drawMarchRain();
         _drawEnemyDangerWarnings();
@@ -2624,6 +2625,7 @@ function draw(deltaTime) {
         if (typeof _drawMuiBlades === 'function') _drawMuiBlades();
         if (typeof _drawMuiImpacts === 'function') _drawMuiImpacts();
         if (typeof _drawMuiScreenOver === 'function') _drawMuiScreenOver();
+        if (typeof _drawSkillSScreenOver === 'function') _drawSkillSScreenOver();
         if (typeof _drawBloodArrowTargetRings === 'function') _drawBloodArrowTargetRings();
         if (typeof drawSkillAEntityOverlays === 'function') drawSkillAEntityOverlays();
         if (typeof drawSkillAVfx === 'function') drawSkillAVfx();

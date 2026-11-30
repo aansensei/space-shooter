@@ -468,17 +468,16 @@ function _sGetAtomSprite() {
 }
 
 function _sTraceMiniBladePath(g, r, teethScale) {
-    const innerR = r * 0.6;
-    const sa = -Math.PI / 2, ea = Math.PI / 2;
+    // a slim crescent with needle tips: the outer edge keeps the full hit width, the inner edge hooks in at the middle
+    const wrap = Math.PI * 0.55;
+    const tipX = Math.cos(wrap) * r, tipY = Math.sin(wrap) * r;
+    const mid = r * 0.68 * teethScale;
     g.beginPath();
-    g.arc(0, 0, r, sa, ea);
-    const teeth = 6;
-    for (let i = 0; i <= teeth; i++) {
-        const t = i / teeth;
-        const a = ea - (ea - sa) * t;
-        const rr = (i % 2 === 0 ? innerR : innerR * 0.7) * teethScale;
-        g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
+    g.arc(0, 0, r, -wrap, wrap);
+    g.bezierCurveTo(r * 0.34, r * 0.78, r * 0.7, r * 0.5, mid * 0.92, r * 0.2);
+    g.lineTo(mid * 0.7, 0);
+    g.lineTo(mid * 0.92, -r * 0.2);
+    g.bezierCurveTo(r * 0.7, -r * 0.5, r * 0.34, -r * 0.78, tipX, -tipY);
     g.closePath();
 }
 
@@ -520,7 +519,7 @@ function _sGetMiniBladeSprite(radius, tier) {
         _sTraceMiniBladePath(g, r, 1);
         g.fill();
 
-        const lg = g.createLinearGradient(r, 0, -r * 0.3, 0);
+        const lg = g.createLinearGradient(r, 0, r * 0.3, 0);
         lg.addColorStop(0, '#ffffff');
         lg.addColorStop(0.35, '#7ff5ff');
         lg.addColorStop(0.7, '#0088aa');
@@ -897,7 +896,10 @@ function _spawnSkillSFx(type, x, y, a, b) {
             _sPushBurst('crunch', x, y, _sVfxRandom() * Math.PI, 44, 120, 'spirit', 'crimson');
             break;
         }
-        case 'spirit_depart':
+        case 'spirit_depart': {
+            if (typeof _spawnSpiritNova === 'function') _spawnSpiritNova(x, y);
+            break;
+        }
         case 'spinner_despawn': {
             _sPushBurst('summon', x, y, 0, (a || 80) * 0.8, 240, 'spirit', 'cyan');
             const n = _gfxLevel === 0 ? 8 : 4;
@@ -1686,32 +1688,9 @@ function drawPhotokrystos(spirit) {
             ctx.restore();
         }
 
+        // the veil and the ornate frame are drawn by render/skill-s-screen.js
         ctx.save();
-        // Low-alpha verdant border wash so enemy bullets in the arena stay crisp
-        const barrierAlpha = btmRatio * 0.025;
-        ctx.fillStyle = `rgba(0,210,95,${barrierAlpha})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.strokeStyle = `rgba(0,255,136,${0.72 * btmRatio})`;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
         if (!low) {
-            ctx.strokeStyle = `rgba(255,233,133,${0.4 * btmRatio})`;
-            ctx.lineWidth = 1.2;
-            ctx.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
-
-            const cLen = 34;
-            ctx.strokeStyle = `rgba(200,255,220,${0.9 * btmRatio})`;
-            ctx.lineWidth = 2.5;
-            for (let ci = 0; ci < 4; ci++) {
-                const cx3 = ci % 2 ? canvas.width - 4 : 4, cy3 = ci < 2 ? 4 : canvas.height - 4;
-                const dx3 = ci % 2 ? -1 : 1, dy3 = ci < 2 ? 1 : -1;
-                ctx.beginPath();
-                ctx.moveTo(cx3, cy3); ctx.lineTo(cx3 + dx3 * cLen, cy3);
-                ctx.moveTo(cx3, cy3); ctx.lineTo(cx3, cy3 + dy3 * cLen);
-                ctx.stroke();
-            }
-
             // Drifting forest pollen motes along field edges
             if (emit && spirit._btmPhase === 'firing' && _sAllowParticles() && !reduced && _sVfxRandom() < 0.35) {
                 const px = _sVfxRandom() * canvas.width;
