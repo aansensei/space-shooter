@@ -291,6 +291,7 @@
         'js/render/ammit-portal.js',
         'assets/images/game/enemies/raphael-wisdom-orb.png',
         'js/vendor/pixi.min.js',
+        'js/game-clock.js',
         'js/canvas-guard.js',
         'js/audio.js',
         'js/background.js',

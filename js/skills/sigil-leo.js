@@ -23,7 +23,6 @@ function _leoReset() {
     window._leoFateWaveMs = 0;
     window._leoWildfirePending = [];
     window._leoVisuals = [];
-    window._leoSuspendedAt = null;
     window._leoHudTop = null;
     window._sthBurning = new Map();
     if (typeof enemies !== 'undefined') {
@@ -286,23 +285,6 @@ function _leoBeginFrame(deltaTime, now) {
             e._leoDeathBurn = { stacks: burn.stacks };
         }
         if (now >= burn.expiry) window._sthBurning.delete(e);
-    }
-}
-
-// Pauses, the sigil picker and Kanade's cutscene stop update(), so Burn
-// windows and petrified clocks are moved past the time spent suspended.
-function _leoSyncSuspension(suspended, now) {
-    if (suspended) {
-        if (window._leoSuspendedAt == null) window._leoSuspendedAt = now;
-    } else if (window._leoSuspendedAt != null) {
-        const delay = Math.max(0, now - window._leoSuspendedAt);
-        for (const burn of window._sthBurning.values()) {
-            burn.nextTick += delay; burn.expiry += delay;
-        }
-        for (const e of enemies) {
-            if (e._leoPetrifyLastAt != null) e._leoPetrifyLastAt += delay;
-        }
-        window._leoSuspendedAt = null;
     }
 }
 

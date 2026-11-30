@@ -177,6 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // showPauseScreen cần pauseOverlay nên vẫn ở trong DOMContentLoaded, expose ra window để main.js gọi được
     window.showPauseScreen = function showPauseScreen() {
+        _syncGameClock();
         pauseEpoch++;
         if (positionPeekOverlay) positionPeekOverlay.style.display = "none";
         pauseOverlay.style.display = "flex";
@@ -214,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.AudioMgr) window.AudioMgr.resumeAll();
 
         const DURATION_MS = 500;
-        const startTime = performance.now();
+        const startTime = _realNow();
         const epoch = pauseEpoch;
 
         function animateLoading(currentTime) {
@@ -229,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 pauseOverlay.style.display = "none";
                 gamePaused = false;
                 window._bgPaused = false;
-                lastTimeStamp = performance.now(); // reset or pause duration becomes a giant deltaTime spike next frame
+                lastTimeStamp = _realNow(); // reset or pause duration becomes a giant deltaTime spike next frame
                 window._tutorialResume?.();
             }
         }

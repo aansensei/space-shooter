@@ -289,7 +289,7 @@
             button.addEventListener('click', action); nav.appendChild(button);
         }
         overlay.appendChild(nav); status = document.createElement('p'); status.className = 'license-status'; status.setAttribute('aria-live', 'polite'); overlay.appendChild(status); document.body.appendChild(overlay);
-        bake(); loadFonts(); opened = performance.now(); sfx('tut-license-open');
+        bake(); loadFonts(); opened = _realNow(); sfx('tut-license-open');
         if (reprint) skip();
         else {
             card.style.animation = reduced ? 'license-fade .45s both' : 'license-enter .45s both';

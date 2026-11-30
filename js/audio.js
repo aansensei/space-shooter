@@ -1040,7 +1040,7 @@
     };
     const _sfxLastAt = {};
     function _sfxTooSoon(key) {
-        const t = performance.now();
+        const t = _realNow();
         const minGap = SFX_KEY_REPEAT_MS[key] || SFX_REPEAT_MS;
         if (t - (_sfxLastAt[key] || -Infinity) < minGap) return true;
         _sfxLastAt[key] = t;
@@ -1182,10 +1182,10 @@
     // the user's music volume, and any track switch or newer ramp cancels an older one.
     let _bgmRamp = 0;
     function _rampBgm(from, to, seconds, done) {
-        const token = ++_bgmRamp, t0 = performance.now();
+        const token = ++_bgmRamp, t0 = _realNow();
         const step = () => {
             if (token !== _bgmRamp || !state.bgmEl) return;
-            const p = Math.min(1, (performance.now() - t0) / (seconds * 1000));
+            const p = Math.min(1, (_realNow() - t0) / (seconds * 1000));
             state.bgmEl.volume = Math.min(1, bgmGain() * (from + (to - from) * p));
             if (p < 1) setTimeout(step, 50); else if (done) done();
         };
@@ -1442,9 +1442,9 @@
             return _playAmmitCue(sound, gain, true, true, { group, key });
         }
         if (!spec?.optional || _decodedBuffers[src]) return start(src);
-        const requestedAt = performance.now();
+        const requestedAt = _realNow();
         _decodeBuffer(src, true).then(buffer => {
-            if (performance.now() - requestedAt <= 300) start(buffer ? src : state.pool[spec.fallback]?.src);
+            if (_realNow() - requestedAt <= 300) start(buffer ? src : state.pool[spec.fallback]?.src);
         });
     }
     function stopTutorialSfx() {
