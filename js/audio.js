@@ -637,19 +637,19 @@
         'ammit-heart-devour': 1.0,
         'ammit-enrage': 1.0,
         'ammit-death-roar': 1.0,
-        'march-enter': 1,
-        'march-death': 1,
-        'march-assimilate': 0.8,
+        'march-enter': 1.6,
+        'march-death': 1.6,
+        'march-assimilate': 1.28,
         'march-barrier-hit': 0.45,
-        'march-barrier-break': 0.9,
-        'march-barrier-break-full': 1,
-        'march-sword-charge': 0.8,
-        'march-sword-launch': 0.9,
+        'march-barrier-break': 1.44,
+        'march-barrier-break-full': 1.6,
+        'march-sword-charge': 1.28,
+        'march-sword-launch': 1.44,
         'march-sword-hit': 1,
-        'march-sword-cut': 0.45,
-        'march-zone-open': 0.85,
-        'march-rain-strike': 0.65,
-        'march-idle': 0.55,
+        'march-sword-cut': 0.72,
+        'march-zone-open': 1.36,
+        'march-rain-strike': 1.04,
+        'march-idle': 0.88,
 
         autoshot: 1.0, charging: 1.0, 'skill-d-charge': 1.0, laser: 1.0,
         'enemy-hit': 0.25, 'enemy-death': 1.0, 'shield-hit': 1.0, 'life-lost': 1.0,
@@ -1453,13 +1453,16 @@
         tutorialLast.clear();
     }
 
+    // Marchosias clips peak near -1.5 dB, so I stop their gain here to keep a close one from clipping.
+    const MARCH_MAX_GAIN = 1.15;
     function playSfxAt(key, x, y, phase, boost) {
         if (_duelSounds[key] || _duelFamilies[key]) return playDuelSfx(key, x, y, phase, boost);
         if (_timeFrozen) return;
         const p = state.pool[key];
         if (!p) return;
         const cue = BOSS_CUE_SFX.has(key);
-        const g = sfxGain(key) * (cue ? 1 : _distanceGain(x, y));
+        let g = sfxGain(key) * (cue ? 1 : _distanceGain(x, y));
+        if (key.startsWith('march-')) g = Math.min(g, MARCH_MAX_GAIN);
         if (g <= 0.005) return;
         if (_sfxTooSoon(key)) return;
         if (key.startsWith('ammit-')) return _playAmmitCue(p.src, g, p.bypass, !cue);
