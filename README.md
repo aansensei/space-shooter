@@ -129,7 +129,15 @@ js/
   skills/               player skills and sigil mechanics
   sigils/               sigil definitions, one file per sigil
   vendor/               PixiJS (MIT licensed)
-assets/                 images, audio and video
+assets/
+  audio/bgm/            music tracks
+  audio/voice/ship/     the ship's voice lines
+  audio/sfx/            sound effects sorted by owner: ui, player, skills, sigils, enemies/<name>,
+                        showdown, cutscene, tutorial, game and ambience (sfxSrc() in js/audio.js)
+  images/game/          in game art: enemies/<name>, sigils, kanade, timeline-distortion, weapons and more
+  images/duel/          Showdown art
+  images/site/          README, share card and install icons
+  video/                cutscene video
 game_logic.md           the full game rules: skills, sigils, enemies, spawning, Showdown
 misc/                   development tools and test scripts
 LICENSE, LICENSES/, THIRD_PARTY_NOTICES.md

@@ -23,7 +23,7 @@ function _ammitPreparePyramid() {
     _amPyramid.onload = function () {
         _amPyramid.decode().then(function () { if (epoch === _amPyramidEpoch) _amPyramidReady = true; }).catch(function () {});
     };
-    _amPyramid.src = 'assets/images/game/enemies/ammit-pyramid.png';
+    _amPyramid.src = 'assets/images/game/enemies/ammit/ammit-pyramid.png';
 }
 
 function _ammitReleasePyramid() {

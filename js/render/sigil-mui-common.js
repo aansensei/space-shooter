@@ -23,22 +23,22 @@ const _muiWeaponImgs = _MUI_WEAPON_CFG.map(cfg => {
 });
 
 const _muiDrumImg = new Image();
-_muiDrumImg.src = 'assets/images/game/sigils/mui-array-drum.png';
+_muiDrumImg.src = 'assets/images/game/sigils/mui/mui-array-drum.png';
 if (_muiDrumImg.decode) _muiDrumImg.decode().catch(() => {});
 
 const _muiFrameImg = new Image();
-_muiFrameImg.src = 'assets/images/game/sigils/mui-meter-frame.png';
+_muiFrameImg.src = 'assets/images/game/sigils/mui/mui-meter-frame.png';
 if (_muiFrameImg.decode) _muiFrameImg.decode().catch(() => {});
 
 const _muiGhostImg = new Image();
-_muiGhostImg.src = 'assets/images/game/sigils/mui-ghost-soldier.png';
+_muiGhostImg.src = 'assets/images/game/sigils/mui/mui-ghost-soldier.png';
 if (_muiGhostImg.decode) _muiGhostImg.decode().catch(() => {});
 
 // Optional effect art. Every slot falls back to canvas drawing when file is missing.
 const _muiFxImgs = {};
 for (const name of ['goat-skull', 'blade-trail', 'hit-slash', 'blade-portal', 'root-ring', 'call-sigil', 'iron-orb']) {
     const img = new Image();
-    img.src = 'assets/images/game/sigils/mui-' + name + '.png';
+    img.src = 'assets/images/game/sigils/mui/mui-' + name + '.png';
     if (img.decode) img.decode().catch(() => {});
     _muiFxImgs[name] = img;
 }
