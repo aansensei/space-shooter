@@ -317,7 +317,7 @@
 
     // Decode overlapping MP3 windows and schedule only their central samples.
     function _makeAmbientStream() {
-        const src = 'assets/audio/sfx/ingame.mp3', fallback = _makeBufferLoop();
+        const src = 'assets/audio/sfx/ambience/ingame.mp3', fallback = _makeBufferLoop();
         fallback.setSrc(src);
         const gain = actx ? actx.createGain() : null;
         if (gain) gain.connect(_duckGain);
@@ -339,7 +339,7 @@
         }
         function ready() {
             if (!loading) loading = Promise.all([
-                fetch('assets/audio/sfx/ingame-slices.json').then(r => { if (!r.ok) throw Error('Ambient index unavailable'); return r.json(); }),
+                fetch('assets/audio/sfx/ambience/ingame-slices.json').then(r => { if (!r.ok) throw Error('Ambient index unavailable'); return r.json(); }),
                 fetch(src).then(r => { if (!r.ok) throw Error('Ambient unavailable'); return r.arrayBuffer(); }),
             ]).then(([manifest, bytes]) => {
                 if (bytes.byteLength !== manifest.bytes) throw Error('Ambient index mismatch');
@@ -421,7 +421,7 @@
     // fade in/out aren't shared needs, so this stays isolated instead of
     // growing the shared factory's surface for a one-off.
     let _yogThemeSource = null, _yogThemeGain = null, _yogThemeToken = 0;
-    const YOG_THEME_SRC = 'assets/audio/sfx/yog-sothoth-domain-theme.mp3';
+    const YOG_THEME_SRC = 'assets/audio/sfx/player/yog-sothoth-domain-theme.mp3';
     function startYogDomainTheme() {
         if (!actx || state.muted) return;
         const myToken = ++_yogThemeToken;
@@ -879,6 +879,34 @@
         return (SFX_BASE[k] || 0.5) * state.vol.sfx * state.vol.global;
     }
 
+    // Sound effects sit in folders by owner. sfxSrc() turns a bare file name into its path, so a name built at
+    // run time lands in the right folder. The first rule that matches wins, and a new file needs a rule here.
+    const SFX_FOLDERS = [
+        ['ui', /^(click|hover|overlay|ui-|sigil-(open|confirm)|skill-(ready|unlocked))/],
+        ['ambience', /^(menu-space|ingame)/],
+        ['player', /^(autoshot|engine|charg|laser|shift-|yog-|maou-haki)/],
+        ['skills', /^(skill-|spirit-|spinner-|photokrystos-|tesla-|chain-lightning|dimensional-rift)/],
+        ['sigils', /^(blood-arrow-|cancer-|dau-|mui-|ty-|enuma-elish-|gate-of-babylon|great-sage-)/],
+        ['enemies/ammit', /^ammit-/],
+        ['enemies/dargruel', /^dargruel-/],
+        ['enemies/egregor', /^(egregor-|dimension-break)/],
+        ['enemies/goliath', /^goliath-/],
+        ['enemies/leviathan', /^leviathan-/],
+        ['enemies/marchosias', /^march-/],
+        ['enemies/raphael', /^raphael-/],
+        ['enemies/thaelis', /^thaelis-/],
+        ['enemies/uriel', /^uriel-/],
+        ['enemies/veilshroud', /^phantom-/],
+        ['cutscene', /^(kanade-|stack-overflow|timeline-distortion)/],
+        ['tutorial', /^tut-/],
+        ['showdown', /^(arena-|boss-|chorus-|duel-|evolve-|eyebeam-|graze-|hp-layer|lock-on|mind|nullslash|orb-|portal-|result-|sensor-|shield-(break|restore)|spell-|tendril-|upheaval-)/],
+        ['game', /^(blackhole|coronation|enemy-|gameover|hyperjump|life-lost|low-hp|metal-hit|new-wave|sentinel-|shield-hit|wave-clear)/],
+    ];
+    function sfxSrc(file) {
+        const rule = SFX_FOLDERS.find(r => r[1].test(file));
+        return 'assets/audio/sfx/' + (rule ? rule[0] : 'game') + '/' + file;
+    }
+
     // Prefetch/decode a one-shot sfx clip. size is a historical pool-depth
     // hint from the pre-Web-Audio pooled-<audio> design , playback no longer
     // pools discrete elements (a fresh AudioBufferSourceNode per play()
@@ -886,8 +914,8 @@
     // kept only so the many call sites below don't need touching.
     // bypass routes straight past the duck/filter chain (see shift-hold).
     function _makeTyPool(key, fallback) {
-        const src = 'assets/audio/sfx/' + key + '.mp3';
-        _makePool(key, 'assets/audio/sfx/' + fallback);
+        const src = sfxSrc(key + '.mp3');
+        _makePool(key, sfxSrc(fallback));
         if (!actx) return;
         _queueDecode(() => fetch(src).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? actx.decodeAudioData(ab) : null)).then(buf => {
             if (!buf) return;
@@ -962,12 +990,12 @@
     // carries the stillness, the collapse layer carries the world failing
     // under it. They are mixed separately so the collapse can swell in on the
     // beat the Distortion lands while the ambience holds steady.
-    const KANADE_AMBIENCE_SRC = 'assets/audio/sfx/kanade-frozen-ambience.mp3';
-    const KANADE_COLLAPSE_SRC = 'assets/audio/sfx/kanade-collapse-loop.mp3';
+    const KANADE_AMBIENCE_SRC = 'assets/audio/sfx/cutscene/kanade-frozen-ambience.mp3';
+    const KANADE_COLLAPSE_SRC = 'assets/audio/sfx/cutscene/kanade-collapse-loop.mp3';
     // Fermata is cut to the 12.4s sequence: the piano opening runs under the
     // gate and her entrance, it falls silent for the summon and the cast, and
     // its swell lands just after the Distortion, then fades with the gate.
-    const KANADE_MUSIC_SRC = 'assets/audio/sfx/kanade-fermata.mp3';
+    const KANADE_MUSIC_SRC = 'assets/audio/sfx/cutscene/kanade-fermata.mp3';
 
     function _startBedLayer(refKey, src, key, loop = true) {
         const el = state[refKey];
@@ -1005,7 +1033,7 @@
     // to the menu, so only one 30s take is ever decoded and held in memory.
     // It sits under the menu theme and follows the sfx slider, while the
     // theme follows the bgm slider.
-    const MENU_SPACE_SRC = ['assets/audio/sfx/menu-space-1.mp3', 'assets/audio/sfx/menu-space-2.mp3', 'assets/audio/sfx/menu-space-3.mp3'];
+    const MENU_SPACE_SRC = ['assets/audio/sfx/ambience/menu-space-1.mp3', 'assets/audio/sfx/ambience/menu-space-2.mp3', 'assets/audio/sfx/ambience/menu-space-3.mp3'];
     function startMenuSpace() {
         const el = state.menuSpaceEl;
         if (!el || !el.paused) return;
@@ -1163,7 +1191,7 @@
             });
             // the ship voices (defeat, low health, phase calls) are not duel sounds but play in every fight
             const voices = Object.keys(state.pool).filter(k => k.startsWith('vo-') || k.startsWith('duel-victory')).map(k => state.pool[k].src);
-            const sources = order.filter(s => !s.optional).map(s => 'assets/audio/sfx/' + s.key + '.mp3');
+            const sources = order.filter(s => !s.optional).map(s => sfxSrc(s.key + '.mp3'));
             sources.splice(order.filter(s => s.group === 'ui' && !s.optional).length, 0, ...voices);
             // six at a time instead of one after another, so the wait is a few round trips rather than ninety
             let next = 0;
@@ -1396,7 +1424,7 @@
     }
     function getDuelAudioStatus() {
         return { active: _duelActive, paused: _duelPaused, voices: _duelVoices.size, liveVoices: _liveVoices, maxVoices: MAX_SFX_VOICES,
-            loops: Array.from(_duelLoops.keys()), decoded: DUEL_SOUNDS.filter(s => _decodedBuffers['assets/audio/sfx/' + s.key + '.mp3']).length,
+            loops: Array.from(_duelLoops.keys()), decoded: DUEL_SOUNDS.filter(s => _decodedBuffers[sfxSrc(s.key + '.mp3')]).length,
             voiceDuck: !!(actx && _duelVoiceUntil > actx.currentTime), cueDuck: !!(actx && _duelCueUntil > actx.currentTime),
             mix: actx ? { normal: _duelSfxBus.gain.value, cue: _duelCueBus.gain.value, music: _duelMusicBus.gain.value, limiterRatio: _masterLimiter.ratio.value } : null,
             rounds: { ..._duelRound }, groups: { ..._duelGroupVolumes } };
@@ -1425,7 +1453,7 @@
     function playTutorialSfx(key) {
         if (!actx || _timeFrozen || _hardPaused || state.muted) return;
         const spec = TUTORIAL_OPTIONAL[key], group = spec?.group || (key.startsWith('tut-type-') ? 'type' : 'scene');
-        const src = spec ? 'assets/audio/sfx/' + key + '.mp3' : state.pool[key]?.src;
+        const src = spec ? sfxSrc(key + '.mp3') : state.pool[key]?.src;
         if (!src) return;
         const now = actx.currentTime, elapsed = now - (tutorialLast.get(key) ?? -Infinity);
         const minimum = group === 'type' ? .035 : group === 'targets' || group === 'menu' ? .11 : .07;
@@ -1988,30 +2016,30 @@
         // later playMenuBgm() call just picks up the already-resolved buffer.
         const _menuTrack = BGM_LIST.find(t => t.menuOnly);
         if (_menuTrack) _decodeBuffer(_menuTrack.src);
-        _makePool('autoshot',     'assets/audio/sfx/autoshot.mp3',    4);
-        _makePool('enemy-hit',    'assets/audio/sfx/enemy-hit.wav',   6);
-        _makePool('enemy-death',  'assets/audio/sfx/enemy-death.mp3', 3);
-        _makePool('veilshroud-portal-collapse', 'assets/audio/sfx/enemy-death.mp3', 2);
-        _makePool('shield-hit',   'assets/audio/sfx/shield-hit.wav',  3);
-        _makePool('life-lost',    'assets/audio/sfx/life-lost.mp3',   2);
-        _makePool('click',        'assets/audio/sfx/click.mp3',       3);
-        _makePool('hover',        'assets/audio/sfx/hover.mp3',       4);
-        _makePool('overlay',      'assets/audio/sfx/overlay.wav',     2);
-        _makePool('skill-ready',    'assets/audio/sfx/skill-ready.mp3',    3);
-        _makePool('skill-unlocked', 'assets/audio/sfx/skill-unlocked.mp3', 2);
-        _makePool('sigil-open',       'assets/audio/sfx/sigil-open.mp3',       2);
-        _makePool('sigil-confirm',    'assets/audio/sfx/sigil-confirm.mp3',    2);
-        _makePool('sentinel-spawn',   'assets/audio/sfx/sentinel-spawn.mp3',   3);
-        _makePool('sentinel-explode', 'assets/audio/sfx/sentinel-explode.mp3', 3);
-        _makePool('shift-hold',       'assets/audio/sfx/shift-hold.mp3',       2, true);
-        _makePool('shift-teleport',   'assets/audio/sfx/shift-teleport.mp3',   2);
-        _makePool('coronation',       'assets/audio/sfx/coronation.mp3',       2);
-        _makePool('spirit-autofire',  'assets/audio/sfx/spirit-autofire.mp3',  5); // fires ~42ms cadence, needs deep pool
-        _makePool('tesla-coil-form',  'assets/audio/sfx/tesla-coil-form.mp3',  2);
+        _makePool('autoshot',     'assets/audio/sfx/player/autoshot.mp3',    4);
+        _makePool('enemy-hit',    'assets/audio/sfx/game/enemy-hit.wav',   6);
+        _makePool('enemy-death',  'assets/audio/sfx/game/enemy-death.mp3', 3);
+        _makePool('veilshroud-portal-collapse', 'assets/audio/sfx/game/enemy-death.mp3', 2);
+        _makePool('shield-hit',   'assets/audio/sfx/game/shield-hit.wav',  3);
+        _makePool('life-lost',    'assets/audio/sfx/game/life-lost.mp3',   2);
+        _makePool('click',        'assets/audio/sfx/ui/click.mp3',       3);
+        _makePool('hover',        'assets/audio/sfx/ui/hover.mp3',       4);
+        _makePool('overlay',      'assets/audio/sfx/ui/overlay.wav',     2);
+        _makePool('skill-ready',    'assets/audio/sfx/ui/skill-ready.mp3',    3);
+        _makePool('skill-unlocked', 'assets/audio/sfx/ui/skill-unlocked.mp3', 2);
+        _makePool('sigil-open',       'assets/audio/sfx/ui/sigil-open.mp3',       2);
+        _makePool('sigil-confirm',    'assets/audio/sfx/ui/sigil-confirm.mp3',    2);
+        _makePool('sentinel-spawn',   'assets/audio/sfx/game/sentinel-spawn.mp3',   3);
+        _makePool('sentinel-explode', 'assets/audio/sfx/game/sentinel-explode.mp3', 3);
+        _makePool('shift-hold',       'assets/audio/sfx/player/shift-hold.mp3',       2, true);
+        _makePool('shift-teleport',   'assets/audio/sfx/player/shift-teleport.mp3',   2);
+        _makePool('coronation',       'assets/audio/sfx/game/coronation.mp3',       2);
+        _makePool('spirit-autofire',  'assets/audio/sfx/skills/spirit-autofire.mp3',  5); // fires ~42ms cadence, needs deep pool
+        _makePool('tesla-coil-form',  'assets/audio/sfx/skills/tesla-coil-form.mp3',  2);
         // Deep pool: a single volley can fire 5 bolts ~0.1s apart.
-        _makePool('tesla-bolt-launch', 'assets/audio/sfx/tesla-bolt-launch.mp3', 5);
-        _makePool('skill-g-activate', 'assets/audio/sfx/skill-g-activate.mp3', 1);
-        _makePool('skill-a-activate', 'assets/audio/sfx/skill-a-activate.mp3', 2);
+        _makePool('tesla-bolt-launch', 'assets/audio/sfx/skills/tesla-bolt-launch.mp3', 5);
+        _makePool('skill-g-activate', 'assets/audio/sfx/skills/skill-g-activate.mp3', 1);
+        _makePool('skill-a-activate', 'assets/audio/sfx/skills/skill-a-activate.mp3', 2);
         _makeTyPool('ty-flame-full', 'skill-s-summon.mp3');
         _makeTyPool('ty-devour', 'dimension-break.mp3');
         _makeTyPool('ty-array-open', 'skill-s-summon.mp3');
@@ -2020,89 +2048,89 @@
         _makeTyPool('ty-serpents-rise', 'skill-s-summon.mp3');
         _makeTyPool('ty-bite', 'enemy-hit.wav');
         _makeTyPool('ty-scale-break', 'shield-hit.wav');
-        _makePool('ty-serpent-cry', 'assets/audio/sfx/ty-serpent-cry.mp3', 1, false, true);
-        _makePool('mui-warden-cry', 'assets/audio/sfx/mui-warden-cry.mp3', 1, false, true);
-        _makePool('mui-legion-call', 'assets/audio/sfx/mui-legion-call.mp3', 1, true, true);
-        _makePool('mui-legion-burst', 'assets/audio/sfx/mui-legion-burst.mp3', 1, false, true);
-        _makePool('mui-array-open', 'assets/audio/sfx/mui-array-open.mp3', 1, false, true);
-        _makePool('mui-blade-summon', 'assets/audio/sfx/mui-blade-summon.mp3', 4, false, true);
-        _makePool('mui-blade-launch', 'assets/audio/sfx/mui-blade-launch.mp3', 4, false, true);
-        _makePool('mui-iron-block', 'assets/audio/sfx/mui-iron-block.mp3', 3, false, true);
-        _makePool('mui-legion-end', 'assets/audio/sfx/mui-legion-end.mp3', 1, false, true);
-        _makePool('mui-qi-ready', 'assets/audio/sfx/mui-qi-ready.mp3', 1, false, true);
-        _makePool('mui-root-bind', 'assets/audio/sfx/mui-root-bind.mp3', 3, false, true);
-        _makePool('mui-blade-hit', 'assets/audio/sfx/mui-blade-hit.mp3', 4, false, true);
-        _makePool('mui-pool-echo', 'assets/audio/sfx/mui-pool-echo.mp3', 3, false, true);
-        _makePool('skill-s-summon', 'assets/audio/sfx/skill-s-summon.mp3', 2);
-        _makePool('skill-a-orb-hit',  'assets/audio/sfx/skill-a-orb-hit.mp3',  4);
-        _makePool('skill-a-orb-lock', 'assets/audio/sfx/skill-a-orb-lock.mp3', 4);
-        _makePool('photokrystos-dnt-laser',       'assets/audio/sfx/photokrystos-dnt-laser.mp3',       2);
-        _makePool('photokrystos-boomerang-throw', 'assets/audio/sfx/photokrystos-boomerang-throw.mp3', 3);
-        _makePool('photokrystos-boomerang-hit',   'assets/audio/sfx/photokrystos-boomerang-hit.mp3',   3);
-        _makePool('spinner-bounce', 'assets/audio/sfx/spinner-bounce.mp3', 3);
-        _makePool('spirit-finale-laser', 'assets/audio/sfx/spirit-finale-laser.mp3', 4);
-        _makePool('great-sage-hit', 'assets/audio/sfx/great-sage-hit.mp3', 4);
-        _makePool('spirit-arc-slash', 'assets/audio/sfx/spirit-arc-slash.mp3', 3);
-        _makePool('thaelis-wave-charge', 'assets/audio/sfx/thaelis-wave-charge.mp3', 3);
-        _makePool('thaelis-wave-sweep', 'assets/audio/sfx/thaelis-wave-sweep.mp3', 3);
-        _makePool('thaelis-ulysses-slash', 'assets/audio/sfx/thaelis-ulysses-slash.mp3', 3);
-        _makePool('thaelis-parry', 'assets/audio/sfx/thaelis-parry.mp3', 3);
-        _makePool('thaelis-wave-hit', 'assets/audio/sfx/thaelis-wave-hit.mp3', 4);
-        _makePool('thaelis-fall', 'assets/audio/sfx/thaelis-fall.mp3', 2);
-        _makePool('thaelis-slain', 'assets/audio/sfx/thaelis-slain.mp3', 2);
-        _makePool('thaelis-spawn', 'assets/audio/sfx/thaelis-spawn.mp3', 2);
-        _makePool('thaelis-wave-fly', 'assets/audio/sfx/thaelis-wave-fly.mp3', 3);
-        _makePool('thaelis-reborn', 'assets/audio/sfx/thaelis-reborn.mp3', 2);
-        _makePool('gameover',  'assets/audio/sfx/gameover.mp3',  1);
-        _makePool('new-wave',  'assets/audio/sfx/new-wave.mp3',  2);
-        _makePool('yog-parry', 'assets/audio/sfx/yog-parry.mp3', 2);
-        _makePool('charged-shot', 'assets/audio/sfx/charged-shot.mp3', 2);
+        _makePool('ty-serpent-cry', 'assets/audio/sfx/sigils/ty-serpent-cry.mp3', 1, false, true);
+        _makePool('mui-warden-cry', 'assets/audio/sfx/sigils/mui-warden-cry.mp3', 1, false, true);
+        _makePool('mui-legion-call', 'assets/audio/sfx/sigils/mui-legion-call.mp3', 1, true, true);
+        _makePool('mui-legion-burst', 'assets/audio/sfx/sigils/mui-legion-burst.mp3', 1, false, true);
+        _makePool('mui-array-open', 'assets/audio/sfx/sigils/mui-array-open.mp3', 1, false, true);
+        _makePool('mui-blade-summon', 'assets/audio/sfx/sigils/mui-blade-summon.mp3', 4, false, true);
+        _makePool('mui-blade-launch', 'assets/audio/sfx/sigils/mui-blade-launch.mp3', 4, false, true);
+        _makePool('mui-iron-block', 'assets/audio/sfx/sigils/mui-iron-block.mp3', 3, false, true);
+        _makePool('mui-legion-end', 'assets/audio/sfx/sigils/mui-legion-end.mp3', 1, false, true);
+        _makePool('mui-qi-ready', 'assets/audio/sfx/sigils/mui-qi-ready.mp3', 1, false, true);
+        _makePool('mui-root-bind', 'assets/audio/sfx/sigils/mui-root-bind.mp3', 3, false, true);
+        _makePool('mui-blade-hit', 'assets/audio/sfx/sigils/mui-blade-hit.mp3', 4, false, true);
+        _makePool('mui-pool-echo', 'assets/audio/sfx/sigils/mui-pool-echo.mp3', 3, false, true);
+        _makePool('skill-s-summon', 'assets/audio/sfx/skills/skill-s-summon.mp3', 2);
+        _makePool('skill-a-orb-hit',  'assets/audio/sfx/skills/skill-a-orb-hit.mp3',  4);
+        _makePool('skill-a-orb-lock', 'assets/audio/sfx/skills/skill-a-orb-lock.mp3', 4);
+        _makePool('photokrystos-dnt-laser',       'assets/audio/sfx/skills/photokrystos-dnt-laser.mp3',       2);
+        _makePool('photokrystos-boomerang-throw', 'assets/audio/sfx/skills/photokrystos-boomerang-throw.mp3', 3);
+        _makePool('photokrystos-boomerang-hit',   'assets/audio/sfx/skills/photokrystos-boomerang-hit.mp3',   3);
+        _makePool('spinner-bounce', 'assets/audio/sfx/skills/spinner-bounce.mp3', 3);
+        _makePool('spirit-finale-laser', 'assets/audio/sfx/skills/spirit-finale-laser.mp3', 4);
+        _makePool('great-sage-hit', 'assets/audio/sfx/sigils/great-sage-hit.mp3', 4);
+        _makePool('spirit-arc-slash', 'assets/audio/sfx/skills/spirit-arc-slash.mp3', 3);
+        _makePool('thaelis-wave-charge', 'assets/audio/sfx/enemies/thaelis/thaelis-wave-charge.mp3', 3);
+        _makePool('thaelis-wave-sweep', 'assets/audio/sfx/enemies/thaelis/thaelis-wave-sweep.mp3', 3);
+        _makePool('thaelis-ulysses-slash', 'assets/audio/sfx/enemies/thaelis/thaelis-ulysses-slash.mp3', 3);
+        _makePool('thaelis-parry', 'assets/audio/sfx/enemies/thaelis/thaelis-parry.mp3', 3);
+        _makePool('thaelis-wave-hit', 'assets/audio/sfx/enemies/thaelis/thaelis-wave-hit.mp3', 4);
+        _makePool('thaelis-fall', 'assets/audio/sfx/enemies/thaelis/thaelis-fall.mp3', 2);
+        _makePool('thaelis-slain', 'assets/audio/sfx/enemies/thaelis/thaelis-slain.mp3', 2);
+        _makePool('thaelis-spawn', 'assets/audio/sfx/enemies/thaelis/thaelis-spawn.mp3', 2);
+        _makePool('thaelis-wave-fly', 'assets/audio/sfx/enemies/thaelis/thaelis-wave-fly.mp3', 3);
+        _makePool('thaelis-reborn', 'assets/audio/sfx/enemies/thaelis/thaelis-reborn.mp3', 2);
+        _makePool('gameover',  'assets/audio/sfx/game/gameover.mp3',  1);
+        _makePool('new-wave',  'assets/audio/sfx/game/new-wave.mp3',  2);
+        _makePool('yog-parry', 'assets/audio/sfx/player/yog-parry.mp3', 2);
+        _makePool('charged-shot', 'assets/audio/sfx/player/charged-shot.mp3', 2);
         // Blood Arrow (Libra): launch fires once per volley, impact fires
         // once per landed arrow (up to 5 in quick succession), hence the
         // deeper pool on the impact side.
-        _makePool('blood-arrow-launch', 'assets/audio/sfx/blood-arrow-launch.mp3', 2);
-        _makePool('blood-arrow-impact', 'assets/audio/sfx/blood-arrow-impact.mp3', 5);
-        _makePool('wave-clear',   'assets/audio/sfx/wave-clear.mp3',   1);
-        _makePool('dimensional-rift', 'assets/audio/sfx/dimensional-rift.mp3', 2);
-        _makePool('dimension-break',  'assets/audio/sfx/dimension-break.mp3',  2);
-        _makePool('egregor-nullslash-slash', 'assets/audio/sfx/egregor-nullslash-slash.mp3', 2);
-        _makePool('egregor-nullslash-hit',   'assets/audio/sfx/egregor-nullslash-hit.mp3',   2);
-        _makePool('ammit-rift-crack', 'assets/audio/sfx/ammit-rift-crack.mp3', 2, true);
-        _makePool('ammit-rift-open', 'assets/audio/sfx/ammit-rift-open.mp3', 2, true);
-        _makePool('ammit-emerge', 'assets/audio/sfx/ammit-emerge.mp3', 2, true);
-        _makePool('ammit-rift-close', 'assets/audio/sfx/ammit-rift-close.mp3', 2);
-        _makePool('ammit-jaws-lock', 'assets/audio/sfx/ammit-jaws-lock.mp3', 2);
-        _makePool('ammit-jaws-close', 'assets/audio/sfx/ammit-jaws-close.mp3', 2);
-        _makePool('ammit-jaws-bite', 'assets/audio/sfx/ammit-jaws-bite.mp3', 2);
-        _makePool('ammit-scarab-hatch', 'assets/audio/sfx/ammit-scarab-hatch.mp3', 2);
-        _makePool('ammit-scarab-pop', 'assets/audio/sfx/ammit-scarab-pop.mp3', 2);
-        _makePool('ammit-sandpit', 'assets/audio/sfx/ammit-sandpit.mp3', 2);
-        _makePool('ammit-weigh-open', 'assets/audio/sfx/ammit-weigh-open.mp3', 2);
-        _makePool('ammit-weigh-tilt', 'assets/audio/sfx/ammit-weigh-tilt.mp3', 2);
-        _makePool('ammit-weigh-slam', 'assets/audio/sfx/ammit-weigh-slam.mp3', 2);
-        _makePool('ammit-weigh-balanced', 'assets/audio/sfx/ammit-weigh-balanced.mp3', 2);
-        _makePool('ammit-claw-wind', 'assets/audio/sfx/ammit-claw-wind.mp3', 2);
-        _makePool('ammit-claw-strike', 'assets/audio/sfx/ammit-claw-strike.mp3', 2);
-        _makePool('ammit-stomp-wind', 'assets/audio/sfx/ammit-stomp-wind.mp3', 2);
-        _makePool('ammit-stomp-slam', 'assets/audio/sfx/ammit-stomp-slam.mp3', 2);
-        _makePool('ammit-feather-fall', 'assets/audio/sfx/ammit-feather-fall.mp3', 2);
-        _makePool('ammit-feather-return', 'assets/audio/sfx/ammit-feather-return.mp3', 2);
-        _makePool('ammit-wrap-tear', 'assets/audio/sfx/ammit-wrap-tear.mp3', 2);
-        _makePool('march-enter', 'assets/audio/sfx/march-enter.mp3', 2);
-        _makePool('march-death', 'assets/audio/sfx/march-death.mp3', 2);
-        _makePool('march-assimilate', 'assets/audio/sfx/march-assimilate.mp3', 2);
-        _makePool('march-barrier-hit', 'assets/audio/sfx/march-barrier-hit.mp3', 4);
-        _makePool('march-barrier-break', 'assets/audio/sfx/march-barrier-break.mp3', 2);
-        _makePool('march-barrier-break-full', 'assets/audio/sfx/march-barrier-break-full.mp3', 2);
-        _makePool('march-sword-charge', 'assets/audio/sfx/march-sword-charge.mp3', 2);
-        _makePool('march-sword-launch', 'assets/audio/sfx/march-sword-launch.mp3', 3);
-        _makePool('march-sword-hit', 'assets/audio/sfx/march-sword-hit.mp3', 3);
-        _makePool('march-sword-cut', 'assets/audio/sfx/march-sword-cut.mp3', 4);
-        _makePool('march-zone-open', 'assets/audio/sfx/march-zone-open.mp3', 3);
-        _makePool('march-rain-strike', 'assets/audio/sfx/march-rain-strike.mp3', 4);
-        _makePool('ammit-heart-devour', 'assets/audio/sfx/ammit-heart-devour.mp3', 2);
-        _makePool('ammit-enrage', 'assets/audio/sfx/ammit-enrage.mp3', 2, true);
-        _makePool('ammit-death-roar', 'assets/audio/sfx/ammit-death-roar.mp3', 2, true);
+        _makePool('blood-arrow-launch', 'assets/audio/sfx/sigils/blood-arrow-launch.mp3', 2);
+        _makePool('blood-arrow-impact', 'assets/audio/sfx/sigils/blood-arrow-impact.mp3', 5);
+        _makePool('wave-clear',   'assets/audio/sfx/game/wave-clear.mp3',   1);
+        _makePool('dimensional-rift', 'assets/audio/sfx/skills/dimensional-rift.mp3', 2);
+        _makePool('dimension-break',  'assets/audio/sfx/enemies/egregor/dimension-break.mp3',  2);
+        _makePool('egregor-nullslash-slash', 'assets/audio/sfx/enemies/egregor/egregor-nullslash-slash.mp3', 2);
+        _makePool('egregor-nullslash-hit',   'assets/audio/sfx/enemies/egregor/egregor-nullslash-hit.mp3',   2);
+        _makePool('ammit-rift-crack', 'assets/audio/sfx/enemies/ammit/ammit-rift-crack.mp3', 2, true);
+        _makePool('ammit-rift-open', 'assets/audio/sfx/enemies/ammit/ammit-rift-open.mp3', 2, true);
+        _makePool('ammit-emerge', 'assets/audio/sfx/enemies/ammit/ammit-emerge.mp3', 2, true);
+        _makePool('ammit-rift-close', 'assets/audio/sfx/enemies/ammit/ammit-rift-close.mp3', 2);
+        _makePool('ammit-jaws-lock', 'assets/audio/sfx/enemies/ammit/ammit-jaws-lock.mp3', 2);
+        _makePool('ammit-jaws-close', 'assets/audio/sfx/enemies/ammit/ammit-jaws-close.mp3', 2);
+        _makePool('ammit-jaws-bite', 'assets/audio/sfx/enemies/ammit/ammit-jaws-bite.mp3', 2);
+        _makePool('ammit-scarab-hatch', 'assets/audio/sfx/enemies/ammit/ammit-scarab-hatch.mp3', 2);
+        _makePool('ammit-scarab-pop', 'assets/audio/sfx/enemies/ammit/ammit-scarab-pop.mp3', 2);
+        _makePool('ammit-sandpit', 'assets/audio/sfx/enemies/ammit/ammit-sandpit.mp3', 2);
+        _makePool('ammit-weigh-open', 'assets/audio/sfx/enemies/ammit/ammit-weigh-open.mp3', 2);
+        _makePool('ammit-weigh-tilt', 'assets/audio/sfx/enemies/ammit/ammit-weigh-tilt.mp3', 2);
+        _makePool('ammit-weigh-slam', 'assets/audio/sfx/enemies/ammit/ammit-weigh-slam.mp3', 2);
+        _makePool('ammit-weigh-balanced', 'assets/audio/sfx/enemies/ammit/ammit-weigh-balanced.mp3', 2);
+        _makePool('ammit-claw-wind', 'assets/audio/sfx/enemies/ammit/ammit-claw-wind.mp3', 2);
+        _makePool('ammit-claw-strike', 'assets/audio/sfx/enemies/ammit/ammit-claw-strike.mp3', 2);
+        _makePool('ammit-stomp-wind', 'assets/audio/sfx/enemies/ammit/ammit-stomp-wind.mp3', 2);
+        _makePool('ammit-stomp-slam', 'assets/audio/sfx/enemies/ammit/ammit-stomp-slam.mp3', 2);
+        _makePool('ammit-feather-fall', 'assets/audio/sfx/enemies/ammit/ammit-feather-fall.mp3', 2);
+        _makePool('ammit-feather-return', 'assets/audio/sfx/enemies/ammit/ammit-feather-return.mp3', 2);
+        _makePool('ammit-wrap-tear', 'assets/audio/sfx/enemies/ammit/ammit-wrap-tear.mp3', 2);
+        _makePool('march-enter', 'assets/audio/sfx/enemies/marchosias/march-enter.mp3', 2);
+        _makePool('march-death', 'assets/audio/sfx/enemies/marchosias/march-death.mp3', 2);
+        _makePool('march-assimilate', 'assets/audio/sfx/enemies/marchosias/march-assimilate.mp3', 2);
+        _makePool('march-barrier-hit', 'assets/audio/sfx/enemies/marchosias/march-barrier-hit.mp3', 4);
+        _makePool('march-barrier-break', 'assets/audio/sfx/enemies/marchosias/march-barrier-break.mp3', 2);
+        _makePool('march-barrier-break-full', 'assets/audio/sfx/enemies/marchosias/march-barrier-break-full.mp3', 2);
+        _makePool('march-sword-charge', 'assets/audio/sfx/enemies/marchosias/march-sword-charge.mp3', 2);
+        _makePool('march-sword-launch', 'assets/audio/sfx/enemies/marchosias/march-sword-launch.mp3', 3);
+        _makePool('march-sword-hit', 'assets/audio/sfx/enemies/marchosias/march-sword-hit.mp3', 3);
+        _makePool('march-sword-cut', 'assets/audio/sfx/enemies/marchosias/march-sword-cut.mp3', 4);
+        _makePool('march-zone-open', 'assets/audio/sfx/enemies/marchosias/march-zone-open.mp3', 3);
+        _makePool('march-rain-strike', 'assets/audio/sfx/enemies/marchosias/march-rain-strike.mp3', 4);
+        _makePool('ammit-heart-devour', 'assets/audio/sfx/enemies/ammit/ammit-heart-devour.mp3', 2);
+        _makePool('ammit-enrage', 'assets/audio/sfx/enemies/ammit/ammit-enrage.mp3', 2, true);
+        _makePool('ammit-death-roar', 'assets/audio/sfx/enemies/ammit/ammit-death-roar.mp3', 2, true);
         _makePool('vo-setclear', 'assets/audio/voice/ship/vo-setclear.mp3', 1, true);
         _makePool('vo-phase2', 'assets/audio/voice/ship/vo-phase2.mp3', 1, true);
         _makePool('vo-phase3', 'assets/audio/voice/ship/vo-phase3.mp3', 1, true);
@@ -2111,11 +2139,11 @@
         _makePool('vo-lowhp3', 'assets/audio/voice/ship/vo-lowhp3.mp3', 1, true);
         _makePool('vo-failed', 'assets/audio/voice/ship/vo-failed.mp3', 1, true);
         _makePool('vo-victory', 'assets/audio/voice/ship/vo-victory.mp3', 1, true);
-        for (const key of ['duel-victory-bloom', 'duel-victory-seal', 'duel-victory-fanfare', 'duel-victory-afterglow']) _makePool(key, 'assets/audio/sfx/' + key + '.mp3', 1, true);
+        for (const key of ['duel-victory-bloom', 'duel-victory-seal', 'duel-victory-fanfare', 'duel-victory-afterglow']) _makePool(key, sfxSrc(key + '.mp3'), 1, true);
         for (const sound of DUEL_SOUNDS) {
             const key = sound.key;
             SFX_BASE[key] = sound.group === 'ambience' ? .28 : sound.group === 'large' ? .82 : key.startsWith('boss-bullet') ? .28 : key.startsWith('graze') ? .12 : key.startsWith('boss-hit') ? .46 : sound.group === 'ui' ? .65 : .62;
-            _makePool(key, 'assets/audio/sfx/' + key + '.mp3', 2, sound.group === 'large');
+            _makePool(key, sfxSrc(key + '.mp3'), 2, sound.group === 'large');
         }
         // Phase 1 idle set, set against the fight mix with the battle theme playing: the bed and murmur are the quiet
         // files, so they get the most lift; the breath and one-shots peak close to full scale, so only a little (the master
@@ -2125,106 +2153,106 @@
         // phases 2 and 3 were levelled to the phase 1 files, so they take the same gains; the second form's short click needs a little more
         for (const p of [2, 3]) for (const k of Object.keys(SFX_BASE).filter(k => k.startsWith('egregor-idle-p1-'))) SFX_BASE[k.replace('-p1-', '-p' + p + '-')] = SFX_BASE[k];
         SFX_BASE['egregor-idle-p2-coo-b'] = 1.7;
-        _makePool('egregor-death-roar',      'assets/audio/sfx/egregor-death-roar.mp3',      1, true); // bypass duck so it stays clear
-        _makePool('egregor-tempest-strike',  'assets/audio/sfx/egregor-tempest-strike.mp3',  2);
+        _makePool('egregor-death-roar',      'assets/audio/sfx/enemies/egregor/egregor-death-roar.mp3',      1, true); // bypass duck so it stays clear
+        _makePool('egregor-tempest-strike',  'assets/audio/sfx/enemies/egregor/egregor-tempest-strike.mp3',  2);
         // Tempest cues. The -b and -c keys play the same file so three portals firing in one frame are not dropped by the per-key repeat guard.
         const _tempestGain = { plant: 1.0, veins: 0.9, portal: 1.0, warn: 1.0, burst: 1.2, slam: 0.9, retreat: 0.9, blocked: 1.0 };
         for (const cue of Object.keys(_tempestGain)) {
             const file = cue === 'blocked' ? 'egregor-nullslash-hit' : 'egregor-tempest-' + cue;
             for (const suffix of ['', '-b', '-c']) {
                 SFX_BASE['egregor-tempest-' + cue + suffix] = _tempestGain[cue];
-                _makePool('egregor-tempest-' + cue + suffix, 'assets/audio/sfx/' + file + '.mp3', 2);
+                _makePool('egregor-tempest-' + cue + suffix, sfxSrc(file + '.mp3'), 2);
             }
         }
-        _makePool('chain-lightning',         'assets/audio/sfx/chain-lightning.mp3',         4);
-        _makePool('photokrystos-summon-converge', 'assets/audio/sfx/photokrystos-summon-converge.mp3', 1);
-        _makePool('photokrystos-summon-flash',    'assets/audio/sfx/photokrystos-summon-flash.mp3',    1);
-        _makePool('photokrystos-summon-holy',     'assets/audio/sfx/photokrystos-summon-holy.mp3',     1);
-        _makePool('photokrystos-btm-firing',      'assets/audio/sfx/photokrystos-btm-firing.mp3',      1);
-        _makePool('photokrystos-btm-shockwave',   'assets/audio/sfx/photokrystos-btm-shockwave.mp3',   1);
-        _makePool('photokrystos-btm-kill',        'assets/audio/sfx/photokrystos-btm-kill.mp3',        6);
-        _makePool('photokrystos-btm-warming',     'assets/audio/sfx/photokrystos-btm-warming.mp3',     1);
-        _makePool('photokrystos-vine-bind',       'assets/audio/sfx/photokrystos-vine-bind.mp3',       3);
-        _makePool('laser-fire',             'assets/audio/sfx/laser-fire.mp3',             3);
-        _makePool('goliath-verdict-launch', 'assets/audio/sfx/goliath-verdict-launch.mp3', 1);
-        _makePool('dargruel-chain-launch',  'assets/audio/sfx/dargruel-chain-launch.mp3',  2);
-        _makePool('dargruel-chain-root',    'assets/audio/sfx/dargruel-chain-root.mp3',    2);
-        _makePool('metal-hit',              'assets/audio/sfx/metal-hit.mp3',              6);
-        _makePool('phantom-strike',         'assets/audio/sfx/phantom-strike.mp3',         2);
+        _makePool('chain-lightning',         'assets/audio/sfx/skills/chain-lightning.mp3',         4);
+        _makePool('photokrystos-summon-converge', 'assets/audio/sfx/skills/photokrystos-summon-converge.mp3', 1);
+        _makePool('photokrystos-summon-flash',    'assets/audio/sfx/skills/photokrystos-summon-flash.mp3',    1);
+        _makePool('photokrystos-summon-holy',     'assets/audio/sfx/skills/photokrystos-summon-holy.mp3',     1);
+        _makePool('photokrystos-btm-firing',      'assets/audio/sfx/skills/photokrystos-btm-firing.mp3',      1);
+        _makePool('photokrystos-btm-shockwave',   'assets/audio/sfx/skills/photokrystos-btm-shockwave.mp3',   1);
+        _makePool('photokrystos-btm-kill',        'assets/audio/sfx/skills/photokrystos-btm-kill.mp3',        6);
+        _makePool('photokrystos-btm-warming',     'assets/audio/sfx/skills/photokrystos-btm-warming.mp3',     1);
+        _makePool('photokrystos-vine-bind',       'assets/audio/sfx/skills/photokrystos-vine-bind.mp3',       3);
+        _makePool('laser-fire',             'assets/audio/sfx/player/laser-fire.mp3',             3);
+        _makePool('goliath-verdict-launch', 'assets/audio/sfx/enemies/goliath/goliath-verdict-launch.mp3', 1);
+        _makePool('dargruel-chain-launch',  'assets/audio/sfx/enemies/dargruel/dargruel-chain-launch.mp3',  2);
+        _makePool('dargruel-chain-root',    'assets/audio/sfx/enemies/dargruel/dargruel-chain-root.mp3',    2);
+        _makePool('metal-hit',              'assets/audio/sfx/game/metal-hit.mp3',              6);
+        _makePool('phantom-strike',         'assets/audio/sfx/enemies/veilshroud/phantom-strike.mp3',         2);
         // The -b keys play the same files so two Phantoms changing state in one frame are not dropped by the per-key repeat guard.
         for (const cue of ['enter', 'hold', 'deflect', 'exit', 'lock', 'charge']) {
-            for (const suffix of ['', '-b']) _makePool('phantom-' + cue + suffix, 'assets/audio/sfx/phantom-' + cue + '.mp3', 2);
+            for (const suffix of ['', '-b']) _makePool('phantom-' + cue + suffix, sfxSrc('phantom-' + cue + '.mp3'), 2);
         }
-        _makePool('goliath-transform',      'assets/audio/sfx/goliath-transform.mp3',      1, true); // bypass duck so it stays clear
-        _makePool('goliath-fracture-step',  'assets/audio/sfx/goliath-fracture-step.mp3',  2);
-        _makePool('goliath-verdict-impact', 'assets/audio/sfx/goliath-verdict-impact.mp3', 2);
-        _makePool('leviathan-perseverance', 'assets/audio/sfx/leviathan-perseverance.mp3', 2);
-        _makePool('goliath-death',          'assets/audio/sfx/goliath-death.mp3',          1, true); // bypass duck so it stays clear
-        _makePool('goliath-kill-stamp',     'assets/audio/sfx/goliath-kill-stamp.mp3',     4);
-        _makePool('goliath-kill-ambience',  'assets/audio/sfx/goliath-kill-ambience.mp3',  1, true); // bypass duck so it stays clear
-        _makePool('goliath-spawn',          'assets/audio/sfx/goliath-spawn.mp3',          1, true); // bypass duck so it stays clear, matches goliath-transform
-        _makePool('goliath-corrupted-meteor', 'assets/audio/sfx/goliath-corrupted-meteor.mp3', 2);
-        _makePool('goliath-death-roar',      'assets/audio/sfx/goliath-death-roar.mp3',      1, true); // bypass duck so it stays clear
-        _makePool('leviathan-death-roar',    'assets/audio/sfx/leviathan-death-roar.mp3',    1, true); // bypass duck so it stays clear
-        _makePool('uriel-sword-launch',     'assets/audio/sfx/uriel-sword-launch.mp3',     2);
-        _makePool('uriel-sword-launch-burst', 'assets/audio/sfx/uriel-sword-launch-burst.mp3', 2);
-        _makePool('uriel-sword-windup',     'assets/audio/sfx/uriel-sword-windup.mp3',     2);
-        _makePool('uriel-sword-impact',     'assets/audio/sfx/uriel-sword-impact.mp3',     2);
-        _makePool('uriel-camo-vanish',      'assets/audio/sfx/uriel-camo-vanish.mp3',      1);
-        _makePool('uriel-camo-reappear',    'assets/audio/sfx/uriel-camo-reappear.mp3',    1);
-        _makePool('uriel-barrier-spawn',    'assets/audio/sfx/uriel-barrier-spawn.mp3',    1);
-        _makePool('uriel-death-roar',       'assets/audio/sfx/uriel-death-roar.mp3',       1, true); // bypass duck so it stays clear
-        _makePool('raphael-wisdom-charge',  'assets/audio/sfx/raphael-wisdom-charge.mp3',  2);
-        _makePool('raphael-wisdom-launch',  'assets/audio/sfx/raphael-wisdom-launch.mp3',  2);
-        _makePool('raphael-wisdom-impact',  'assets/audio/sfx/raphael-wisdom-impact.mp3',  3);
-        _makePool('goliath-unbroken-wave',  'assets/audio/sfx/goliath-unbroken-wave.mp3',  1);
-        _makePool('gate-of-babylon',        'assets/audio/sfx/gate-of-babylon.mp3',        2);
-        _makePool('enuma-elish-charge',     'assets/audio/sfx/enuma-elish-charge.mp3',     1);
-        _makePool('enuma-elish-release',    'assets/audio/sfx/enuma-elish-release.mp3',    1);
+        _makePool('goliath-transform',      'assets/audio/sfx/enemies/goliath/goliath-transform.mp3',      1, true); // bypass duck so it stays clear
+        _makePool('goliath-fracture-step',  'assets/audio/sfx/enemies/goliath/goliath-fracture-step.mp3',  2);
+        _makePool('goliath-verdict-impact', 'assets/audio/sfx/enemies/goliath/goliath-verdict-impact.mp3', 2);
+        _makePool('leviathan-perseverance', 'assets/audio/sfx/enemies/leviathan/leviathan-perseverance.mp3', 2);
+        _makePool('goliath-death',          'assets/audio/sfx/enemies/goliath/goliath-death.mp3',          1, true); // bypass duck so it stays clear
+        _makePool('goliath-kill-stamp',     'assets/audio/sfx/enemies/goliath/goliath-kill-stamp.mp3',     4);
+        _makePool('goliath-kill-ambience',  'assets/audio/sfx/enemies/goliath/goliath-kill-ambience.mp3',  1, true); // bypass duck so it stays clear
+        _makePool('goliath-spawn',          'assets/audio/sfx/enemies/goliath/goliath-spawn.mp3',          1, true); // bypass duck so it stays clear, matches goliath-transform
+        _makePool('goliath-corrupted-meteor', 'assets/audio/sfx/enemies/goliath/goliath-corrupted-meteor.mp3', 2);
+        _makePool('goliath-death-roar',      'assets/audio/sfx/enemies/goliath/goliath-death-roar.mp3',      1, true); // bypass duck so it stays clear
+        _makePool('leviathan-death-roar',    'assets/audio/sfx/enemies/leviathan/leviathan-death-roar.mp3',    1, true); // bypass duck so it stays clear
+        _makePool('uriel-sword-launch',     'assets/audio/sfx/enemies/uriel/uriel-sword-launch.mp3',     2);
+        _makePool('uriel-sword-launch-burst', 'assets/audio/sfx/enemies/uriel/uriel-sword-launch-burst.mp3', 2);
+        _makePool('uriel-sword-windup',     'assets/audio/sfx/enemies/uriel/uriel-sword-windup.mp3',     2);
+        _makePool('uriel-sword-impact',     'assets/audio/sfx/enemies/uriel/uriel-sword-impact.mp3',     2);
+        _makePool('uriel-camo-vanish',      'assets/audio/sfx/enemies/uriel/uriel-camo-vanish.mp3',      1);
+        _makePool('uriel-camo-reappear',    'assets/audio/sfx/enemies/uriel/uriel-camo-reappear.mp3',    1);
+        _makePool('uriel-barrier-spawn',    'assets/audio/sfx/enemies/uriel/uriel-barrier-spawn.mp3',    1);
+        _makePool('uriel-death-roar',       'assets/audio/sfx/enemies/uriel/uriel-death-roar.mp3',       1, true); // bypass duck so it stays clear
+        _makePool('raphael-wisdom-charge',  'assets/audio/sfx/enemies/raphael/raphael-wisdom-charge.mp3',  2);
+        _makePool('raphael-wisdom-launch',  'assets/audio/sfx/enemies/raphael/raphael-wisdom-launch.mp3',  2);
+        _makePool('raphael-wisdom-impact',  'assets/audio/sfx/enemies/raphael/raphael-wisdom-impact.mp3',  3);
+        _makePool('goliath-unbroken-wave',  'assets/audio/sfx/enemies/goliath/goliath-unbroken-wave.mp3',  1);
+        _makePool('gate-of-babylon',        'assets/audio/sfx/sigils/gate-of-babylon.mp3',        2);
+        _makePool('enuma-elish-charge',     'assets/audio/sfx/sigils/enuma-elish-charge.mp3',     1);
+        _makePool('enuma-elish-release',    'assets/audio/sfx/sigils/enuma-elish-release.mp3',    1);
         // Kanade's cutscene. All bypass-routed past the duck/filter chain: the
         // sequence stops the rest of the mix outright, so there is nothing to
         // duck against and the clips should read exactly as authored.
-        _makePool('kanade-time-freeze',   'assets/audio/sfx/kanade-time-freeze.mp3',   1, true);
-        _makePool('tut-type-a', 'assets/audio/sfx/tut-type-a.mp3', 3, true);
-        _makePool('tut-type-b', 'assets/audio/sfx/tut-type-b.mp3', 3, true);
-        _makePool('tut-type-c', 'assets/audio/sfx/tut-type-c.mp3', 3, true);
-        _makePool('tut-line', 'assets/audio/sfx/tut-line.mp3', 3, true);
-        _makePool('tut-speech-open', 'assets/audio/sfx/tut-speech-open.mp3', 3, true);
-        _makePool('tut-reveal', 'assets/audio/sfx/tut-reveal.mp3', 3, true);
-        _makePool('tut-toast', 'assets/audio/sfx/tut-toast.mp3', 3, true);
-        _makePool('tut-circle-charge', 'assets/audio/sfx/tut-circle-charge.mp3', 3, true);
-        _makePool('tut-warn', 'assets/audio/sfx/tut-warn.mp3', 3, true);
-        _makePool('tut-bullet-volley', 'assets/audio/sfx/tut-bullet-volley.mp3', 3, true);
-        _makePool('tut-beam', 'assets/audio/sfx/tut-beam.mp3', 3, true);
-        _makePool('tut-burst', 'assets/audio/sfx/tut-burst.mp3', 3, true);
-        _makePool('tut-sweep', 'assets/audio/sfx/tut-sweep.mp3', 3, true);
-        _makePool('tut-domain-charge', 'assets/audio/sfx/tut-domain-charge.mp3', 3, true);
-        _makePool('tut-domain-blast', 'assets/audio/sfx/tut-domain-blast.mp3', 3, true);
-        _makePool('tut-pass', 'assets/audio/sfx/tut-pass.mp3', 3, true);
-        _makePool('tut-fail', 'assets/audio/sfx/tut-fail.mp3', 3, true);
-        _makePool('tut-complete', 'assets/audio/sfx/tut-complete.mp3', 3, true);
-        _makePool('tut-license-open', 'assets/audio/sfx/tut-license-open.mp3', 3, true);
-        _makePool('tut-license-print', 'assets/audio/sfx/tut-license-print.mp3', 3, true);
-        _makePool('tut-stamp', 'assets/audio/sfx/tut-stamp.mp3', 3, true);
-        _makePool('tut-seal', 'assets/audio/sfx/tut-seal.mp3', 3, true);
-        _makePool('kanade-gate-open',     'assets/audio/sfx/kanade-gate-open.mp3',     1, true);
-        _makePool('kanade-emerge',        'assets/audio/sfx/kanade-emerge.mp3',        1, true);
-        _makePool('kanade-think',         'assets/audio/sfx/kanade-think.mp3',         1, true);
-        _makePool('kanade-summon',        'assets/audio/sfx/kanade-summon.mp3',        1, true);
-        _makePool('goliath-descend',      'assets/audio/sfx/goliath-descend.mp3',      1, true);
-        _makePool('stack-overflow-cast',  'assets/audio/sfx/stack-overflow-cast.mp3',  1, true);
-        _makePool('timeline-distortion-banner', 'assets/audio/sfx/timeline-distortion-banner.mp3', 1, true);
-        _makePool('kanade-depart',        'assets/audio/sfx/kanade-depart.mp3',        1, true);
-        _makePool('kanade-time-resume',   'assets/audio/sfx/kanade-time-resume.mp3',   1, true);
+        _makePool('kanade-time-freeze',   'assets/audio/sfx/cutscene/kanade-time-freeze.mp3',   1, true);
+        _makePool('tut-type-a', 'assets/audio/sfx/tutorial/tut-type-a.mp3', 3, true);
+        _makePool('tut-type-b', 'assets/audio/sfx/tutorial/tut-type-b.mp3', 3, true);
+        _makePool('tut-type-c', 'assets/audio/sfx/tutorial/tut-type-c.mp3', 3, true);
+        _makePool('tut-line', 'assets/audio/sfx/tutorial/tut-line.mp3', 3, true);
+        _makePool('tut-speech-open', 'assets/audio/sfx/tutorial/tut-speech-open.mp3', 3, true);
+        _makePool('tut-reveal', 'assets/audio/sfx/tutorial/tut-reveal.mp3', 3, true);
+        _makePool('tut-toast', 'assets/audio/sfx/tutorial/tut-toast.mp3', 3, true);
+        _makePool('tut-circle-charge', 'assets/audio/sfx/tutorial/tut-circle-charge.mp3', 3, true);
+        _makePool('tut-warn', 'assets/audio/sfx/tutorial/tut-warn.mp3', 3, true);
+        _makePool('tut-bullet-volley', 'assets/audio/sfx/tutorial/tut-bullet-volley.mp3', 3, true);
+        _makePool('tut-beam', 'assets/audio/sfx/tutorial/tut-beam.mp3', 3, true);
+        _makePool('tut-burst', 'assets/audio/sfx/tutorial/tut-burst.mp3', 3, true);
+        _makePool('tut-sweep', 'assets/audio/sfx/tutorial/tut-sweep.mp3', 3, true);
+        _makePool('tut-domain-charge', 'assets/audio/sfx/tutorial/tut-domain-charge.mp3', 3, true);
+        _makePool('tut-domain-blast', 'assets/audio/sfx/tutorial/tut-domain-blast.mp3', 3, true);
+        _makePool('tut-pass', 'assets/audio/sfx/tutorial/tut-pass.mp3', 3, true);
+        _makePool('tut-fail', 'assets/audio/sfx/tutorial/tut-fail.mp3', 3, true);
+        _makePool('tut-complete', 'assets/audio/sfx/tutorial/tut-complete.mp3', 3, true);
+        _makePool('tut-license-open', 'assets/audio/sfx/tutorial/tut-license-open.mp3', 3, true);
+        _makePool('tut-license-print', 'assets/audio/sfx/tutorial/tut-license-print.mp3', 3, true);
+        _makePool('tut-stamp', 'assets/audio/sfx/tutorial/tut-stamp.mp3', 3, true);
+        _makePool('tut-seal', 'assets/audio/sfx/tutorial/tut-seal.mp3', 3, true);
+        _makePool('kanade-gate-open',     'assets/audio/sfx/cutscene/kanade-gate-open.mp3',     1, true);
+        _makePool('kanade-emerge',        'assets/audio/sfx/cutscene/kanade-emerge.mp3',        1, true);
+        _makePool('kanade-think',         'assets/audio/sfx/cutscene/kanade-think.mp3',         1, true);
+        _makePool('kanade-summon',        'assets/audio/sfx/cutscene/kanade-summon.mp3',        1, true);
+        _makePool('goliath-descend',      'assets/audio/sfx/enemies/goliath/goliath-descend.mp3',      1, true);
+        _makePool('stack-overflow-cast',  'assets/audio/sfx/cutscene/stack-overflow-cast.mp3',  1, true);
+        _makePool('timeline-distortion-banner', 'assets/audio/sfx/cutscene/timeline-distortion-banner.mp3', 1, true);
+        _makePool('kanade-depart',        'assets/audio/sfx/cutscene/kanade-depart.mp3',        1, true);
+        _makePool('kanade-time-resume',   'assets/audio/sfx/cutscene/kanade-time-resume.mp3',   1, true);
 
-        _makePool('cancer-whale-splash', 'assets/audio/sfx/cancer-whale-splash.mp3', 3);
-        _makePool('cancer-whale-bite',   'assets/audio/sfx/cancer-whale-bite.mp3',   4);
-        _makePool('dau-crow',        'assets/audio/sfx/dau-crow.mp3',        1);
-        _makePool('dau-wave',        'assets/audio/sfx/dau-wave.mp3',        1);
-        _makePool('dau-charge',      'assets/audio/sfx/dau-charge.mp3',      1);
-        _makePool('dau-needle-hit',  'assets/audio/sfx/dau-needle-hit.mp3',  6);
-        _makePool('dau-star-strike', 'assets/audio/sfx/dau-star-strike.mp3', 4);
-        _makePool('dau-reflect',     'assets/audio/sfx/dau-reflect.mp3',     3);
+        _makePool('cancer-whale-splash', 'assets/audio/sfx/sigils/cancer-whale-splash.mp3', 3);
+        _makePool('cancer-whale-bite',   'assets/audio/sfx/sigils/cancer-whale-bite.mp3',   4);
+        _makePool('dau-crow',        'assets/audio/sfx/sigils/dau-crow.mp3',        1);
+        _makePool('dau-wave',        'assets/audio/sfx/sigils/dau-wave.mp3',        1);
+        _makePool('dau-charge',      'assets/audio/sfx/sigils/dau-charge.mp3',      1);
+        _makePool('dau-needle-hit',  'assets/audio/sfx/sigils/dau-needle-hit.mp3',  6);
+        _makePool('dau-star-strike', 'assets/audio/sfx/sigils/dau-star-strike.mp3', 4);
+        _makePool('dau-reflect',     'assets/audio/sfx/sigils/dau-reflect.mp3',     3);
 
         state.ambientEl = _makeAmbientStream();
         // Bypass-routed, same as the ten one-shots above it. On the duck chain
@@ -2240,53 +2268,53 @@
         state.kanadeMusicEl.setSrc(KANADE_MUSIC_SRC, false);
         state.menuSpaceEl = _makeBufferLoop();
         state.engineEl   = _makeBufferLoop();
-        state.engineEl.setSrc('assets/audio/sfx/engine.mp3');
+        state.engineEl.setSrc('assets/audio/sfx/player/engine.mp3');
         state.laserEl    = _makeBufferLoop();
-        state.laserEl.setSrc('assets/audio/sfx/laser.mp3');
+        state.laserEl.setSrc('assets/audio/sfx/player/laser.mp3');
         state.chargingEl = _makeBufferLoop();
-        state.chargingEl.setSrc('assets/audio/sfx/charging.mp3');
+        state.chargingEl.setSrc('assets/audio/sfx/player/charging.mp3');
         state.skillGLoopEl = _makeBufferLoop();
-        state.skillGLoopEl.setSrc('assets/audio/sfx/skill-g-loop.mp3');
+        state.skillGLoopEl.setSrc('assets/audio/sfx/skills/skill-g-loop.mp3');
         state.skillDChargeEl = _makeBufferLoop();
-        state.skillDChargeEl.setSrc('assets/audio/sfx/skill-d-charge.mp3');
+        state.skillDChargeEl.setSrc('assets/audio/sfx/skills/skill-d-charge.mp3');
         state.lowHpEl = _makeBufferLoop(); // heartbeat, loops while lives < 5
-        state.lowHpEl.setSrc('assets/audio/sfx/low-hp.mp3');
+        state.lowHpEl.setSrc('assets/audio/sfx/game/low-hp.mp3');
         state.photokrystosIdleEl = _makeBufferLoop();
-        state.photokrystosIdleEl.setSrc('assets/audio/sfx/photokrystos-idle.mp3');
+        state.photokrystosIdleEl.setSrc('assets/audio/sfx/skills/photokrystos-idle.mp3');
         state.crawlEl = _makeBufferLoop();
-        state.crawlEl.setSrc('assets/audio/sfx/egregor-crawl.mp3');
+        state.crawlEl.setSrc('assets/audio/sfx/enemies/egregor/egregor-crawl.mp3');
         state.goliathIdleEl = _makeBufferLoop();
-        state.goliathIdleEl.setSrc('assets/audio/sfx/goliath-idle.mp3');
+        state.goliathIdleEl.setSrc('assets/audio/sfx/enemies/goliath/goliath-idle.mp3');
         state.cancerWhirlpoolEl = _makeBufferLoop(); // ambient bed shared across every whirlpool active at once, not per-instance
-        state.cancerWhirlpoolEl.setSrc('assets/audio/sfx/cancer-whirlpool-spin.mp3');
+        state.cancerWhirlpoolEl.setSrc('assets/audio/sfx/sigils/cancer-whirlpool-spin.mp3');
         state.leviathanIdleEl = _makeBufferLoop();
-        state.leviathanIdleEl.setSrc('assets/audio/sfx/leviathan-idle.mp3');
+        state.leviathanIdleEl.setSrc('assets/audio/sfx/enemies/leviathan/leviathan-idle.mp3');
         state.ammitIdleEl = _makeBufferLoop();
-        state.ammitIdleEl.setSrc('assets/audio/sfx/ammit-idle.mp3');
+        state.ammitIdleEl.setSrc('assets/audio/sfx/enemies/ammit/ammit-idle.mp3');
         state.marchIdleEl = _makeBufferLoop();
-        state.marchIdleEl.setSrc('assets/audio/sfx/march-idle.mp3');
+        state.marchIdleEl.setSrc('assets/audio/sfx/enemies/marchosias/march-idle.mp3');
         state.thaelisIdleEl = _makeBufferLoop();
-        state.thaelisIdleEl.setSrc('assets/audio/sfx/thaelis-idle.mp3');
+        state.thaelisIdleEl.setSrc('assets/audio/sfx/enemies/thaelis/thaelis-idle.mp3');
         state.thaelisGearEl = _makeBufferLoop();
-        state.thaelisGearEl.setSrc('assets/audio/sfx/thaelis-idle-gear.mp3');
+        state.thaelisGearEl.setSrc('assets/audio/sfx/enemies/thaelis/thaelis-idle-gear.mp3');
         state.thaelisWeaponEl = _makeBufferLoop();
-        state.thaelisWeaponEl.setSrc('assets/audio/sfx/thaelis-idle-weapon.mp3');
+        state.thaelisWeaponEl.setSrc('assets/audio/sfx/enemies/thaelis/thaelis-idle-weapon.mp3');
         state.urielIdleEl = _makeBufferLoop();
-        state.urielIdleEl.setSrc('assets/audio/sfx/uriel-idle.mp3');
+        state.urielIdleEl.setSrc('assets/audio/sfx/enemies/uriel/uriel-idle.mp3');
         state.urielSwordHoverEl = _makeBufferLoop();
-        state.urielSwordHoverEl.setSrc('assets/audio/sfx/uriel-sword-hover.mp3');
+        state.urielSwordHoverEl.setSrc('assets/audio/sfx/enemies/uriel/uriel-sword-hover.mp3');
         state.raphaelIdleEl = _makeBufferLoop();
-        state.raphaelIdleEl.setSrc('assets/audio/sfx/raphael-idle.wav');
+        state.raphaelIdleEl.setSrc('assets/audio/sfx/enemies/raphael/raphael-idle.wav');
         // Not looped: play once at natural pace, cut short by stopLoop() when
         // the game event they track (charge window / on-screen lifetime /
         // sweep animation) ends rather than being pre-trimmed/time-stretched
         // to a fixed duration.
         state.skillFChargeEl = _makeBufferLoop();
-        state.skillFChargeEl.setSrc('assets/audio/sfx/skill-f-charge.mp3', false);
+        state.skillFChargeEl.setSrc('assets/audio/sfx/skills/skill-f-charge.mp3', false);
         state.skillFFireEl = _makeBufferLoop();
-        state.skillFFireEl.setSrc('assets/audio/sfx/skill-f-fire.mp3', false);
+        state.skillFFireEl.setSrc('assets/audio/sfx/skills/skill-f-fire.mp3', false);
         state.blackholeEl = _makeBufferLoop();
-        state.blackholeEl.setSrc('assets/audio/sfx/blackhole.mp3', false);
+        state.blackholeEl.setSrc('assets/audio/sfx/game/blackhole.mp3', false);
         // Looped (unlike its charge/fire neighbors above): the clip is a
         // fixed 3.5s, but the real shockwave's expansion time scales with
         // screen diagonal (radius/12 frames) plus a 500ms linger - on any
@@ -2295,11 +2323,11 @@
         // actually fired, well before the visual effect (and the shake/
         // bullet-clear it drives) was done.
         state.maouHakiEl = _makeBufferLoop();
-        state.maouHakiEl.setSrc('assets/audio/sfx/maou-haki.mp3');
+        state.maouHakiEl.setSrc('assets/audio/sfx/player/maou-haki.mp3');
         state.nullSlashWindupEl = _makeBufferLoop();
-        state.nullSlashWindupEl.setSrc('assets/audio/sfx/egregor-nullslash-windup.mp3', false);
+        state.nullSlashWindupEl.setSrc('assets/audio/sfx/enemies/egregor/egregor-nullslash-windup.mp3', false);
         state.goliathVerdictChargeEl = _makeBufferLoop();
-        state.goliathVerdictChargeEl.setSrc('assets/audio/sfx/goliath-verdict-charge.mp3', false);
+        state.goliathVerdictChargeEl.setSrc('assets/audio/sfx/enemies/goliath/goliath-verdict-charge.mp3', false);
     }
 
     _boot();

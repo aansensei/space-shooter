@@ -115,7 +115,7 @@ function _loadAmmitSprites(art) {
             const canvas = parent[index];
             if (!(canvas instanceof HTMLCanvasElement)) continue;
             const image = new Image(); image.decoding = 'async';
-            image.src = 'assets/images/game/enemies/ammit-sprites/' + art.quality + '-' + key + (parent === art ? '' : '-' + index) + '.png';
+            image.src = 'assets/images/game/enemies/ammit/sprites/' + art.quality + '-' + key + (parent === art ? '' : '-' + index) + '.png';
             art._pngCount++;
             jobs.push(image.decode().then(() => { parent[index] = image; art._pngLoaded++; }, () => {}));
         }

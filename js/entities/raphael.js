@@ -5,7 +5,7 @@
 // js/render/enemy-raphael.js (_drawRaphaelWisdomOrbs/_drawRaphaelWisdomZones).
 
 const _raphaelWisdomOrbImg = new Image();
-_raphaelWisdomOrbImg.src = 'assets/images/game/enemies/raphael-wisdom-orb.png';
+_raphaelWisdomOrbImg.src = 'assets/images/game/enemies/raphael/raphael-wisdom-orb.png';
 
 // Called from dealDamage (entities/core.js) on every hit that lands while
 // Custos is up, DoT ticks included - this tally is deliberately separate

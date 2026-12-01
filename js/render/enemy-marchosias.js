@@ -2,7 +2,7 @@
 // render/enemy-marchosias.js: Marchosias, minion, barrier, sword, rain, and world VFX.
 
 const _marchoHexArmorImg = new Image();
-_marchoHexArmorImg.src = 'assets/images/game/enemies/marchosias-hexagon-armor.png';
+_marchoHexArmorImg.src = 'assets/images/game/enemies/marchosias/marchosias-hexagon-armor.png';
 _marchoHexArmorImg.decode().catch(() => {});
 
 const _MARCH_PANEL_OFFSETS = [[-0.55, 0], [0.55, 0], [0, -0.55], [0, 0.55]];

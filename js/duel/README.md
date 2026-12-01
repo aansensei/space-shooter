@@ -52,7 +52,7 @@ node js/duel/duel-bench.cjs
 * Audio goes through three buses in `js/audio.js` (`_duelSfxBus`, `_duelCueBus`, `_duelMusicBus`). Ship voice lines bypass
   the low HP muffle on purpose. The opening cue and the battle theme `egregor-theme.mp3` run on the music bus, and the
   battle theme is flagged `duelOnly` so it never enters the Voyage music rotation.
-* Optional sound effects (`optional: true` in `DUEL_SOUNDS`) may be missing from `assets/audio/sfx/`. The game stays silent
+* Optional sound effects (`optional: true` in `DUEL_SOUNDS`) may be missing from their folder under `assets/audio/sfx/` (`sfxSrc()` in `js/audio.js` names it). The game stays silent
   for them instead of failing.
 * New assets must be listed in `sw.js` and `js/offline.js`, and `CACHE_VERSION` in `sw.js` bumped.
 * Files use CRLF line endings. Edit them with an editor or a script, not with `sed -i`.
