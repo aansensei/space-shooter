@@ -235,6 +235,8 @@ const maxMultiplier = 10;
 const overloadChargeTime = 3000;
 
 // Tia laze
+const LASER_ATK_RATIO = 0.5434;
+const LASER_MAXHP_RATIO = 0.0008;
 let laserActive = false, laserStartTime = 0, lastLaserTick = 0;
 const laserDuration = 12000;
 const laserCooldownDuration = 9000;
@@ -267,6 +269,7 @@ const SIGIL_ATK_BONUS = {
     aries: 0.08, taurus: 0.05, gemini: 0.09, cancer: 0.04, leo: 0.06,
     virgo: 0.06, libra: 0.10, scorpio: 0.06, sagittarius: 0.10,
     capricorn: 0.05, aquarius: 0.09, pisces: 0.20, than: 0.08, dau: 0.05,
+    mui: 0.12,
 };
 function _sigilAtkMult() {
     const sigils = (typeof window !== 'undefined' && window._playerSigils) || [];

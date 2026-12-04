@@ -212,7 +212,8 @@ function _drawMuiScreenUnder() {
     const tier = _muiScreenTier();
     const reduced = _muiScreenReduced();
     const glow = window._fxOpts?.glow !== false;
-    const motionFade = phase === 2 ? 1 - _muiSmooth((age - (MUI_LEGION_MS - 600)) / 1100) : 1;
+    const totalMs = window._muiLegionTotalMs || (typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000);
+    const motionFade = phase === 2 ? 1 - _muiSmooth((age - (totalMs - 600)) / 1100) : 1;
     const breath = tier < 2 && !reduced ? 0.19 + 0.03 * Math.sin(age * MUI_TAU / 2400) : 0.19;
     const cache = _muiScreenAtmosphere(w, h);
 

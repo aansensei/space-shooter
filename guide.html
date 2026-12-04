@@ -882,7 +882,7 @@
 <div class="ab" style="height:230px"><canvas id="cvLaser" style="width:100%;height:100%"></canvas><button class="play-btn" id="btnPlayLaser" onclick="playWidget('laser', this)"><i class="ico ico-play"></i>Play</button></div>
 <ul><li><b>Charged Shot:</b> hold up to 1s → release. Damage scales up to <span class="dmg">80% ATK + 6% Max HP</span> at max charge (10x).</li>
 <li><b>Overload Laser:</b> hold 3s without releasing → continuous beam for <span class="hi">12 seconds</span>.</li>
-<li>Laser deals <span class="dmg">40.25% ATK</span> per tick every 155ms (Mirror Laser sigil: +20%). Pulls nearby enemies toward beam.</li>
+<li>Laser deals <span class="dmg">54.34% ATK + 0.08% Max HP</span> per tick every 155ms (Mirror Laser sigil: +20%). Pulls nearby enemies toward beam.</li>
 <li>While active, <span class="hi">4 clone afterimages</span> appear (2 each side, 5 ships total) firing parallel beams.</li></ul></div>
 
 <div class="card"><h2 style="color:var(--gold)"><span class="key">Shift</span> YOG-SOTHOTH DOMAIN</h2><div class="sub">SPACE-TIME MANIPULATION <span class="cd">CD 1.1s–9s</span> <span class="cd">MAX 8s</span></div>
@@ -1147,10 +1147,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#3DDBB0;--scl:rgba(61,219,176,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">WRAITH WARDEN</div><div class="sfc-el">Necromancy</div><div class="sfc-atk"><span>SPEED <b>+6%</b></span></div><div class="sfc-theme">THE GUARDIAN LEGION</div>
+<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">WRAITH WARDEN</div><div class="sfc-el">Necromancy</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">THE GUARDIAN LEGION</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Legion of Souls</b> <span class="sbd">Kills and time charge Soul Qi up to 100. When full, press Space for a 0.5s windup where energy sweeps across the screen, then the Legion arrives for 5s: +40% move speed, 5 Iron Body layers (each blocks one hit), immunity to all CC, and eight small Spirit Array pools open at random spots above and away from the ship. Enemies inside a pool are held for 1.5s (Dominant, through CC immunity), then slowed 45%, take 12% ATK true damage every 0.4s and take double sigil damage. CC immune enemies are only slowed 25%. Passive: always +6% move speed.</span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Soul Blade Rain</b> <span class="sbd">While the Legion is out, 79 waves of spectral blades rise from the 180 degrees behind the ship and fly in straight lines at the enemies ahead, piercing everything on the way and wiping every enemy bullet they cut through. Enemies standing in a Spirit Array pool have a 40% chance, on each blade hit, to take 25% of that hit again as true damage. Each wave has 2 blades. Each blade hits each enemy once for 14% ATK + 0.06% Max HP true damage, and deals 10% more to units below Elite tier. Each blade hit deals 25% more to an enemy with more than 50% of its Max HP.</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Legion of Souls</b> <span class="sbd">Kills and time charge Soul Qi up to 100 (passive rate x3 while a Digiform lives). When full, press Space for a 0.5s windup where energy sweeps across the screen, then the Legion arrives for 5s: +40% move speed, 5 Iron Body layers (each blocks one hit), immunity to all CC, and eight small Spirit Array pools open at random spots above and away from the ship. Enemies inside a pool are held for 1.5s (Dominant, through CC immunity), then slowed 45%, take 12% ATK true damage every 0.4s and take double sigil damage. CC immune enemies are only slowed 25%. Wraith Warden hits have a 1.5% chance to inflict Soul Sunder for 750ms, removing all DR, stunning through CC immunity, and cancelling charging casts. Kills by Wraith Warden during the Legion add +1 blade and +100ms (up to 60). Passive: +12% ATK.</span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Soul Blade Rain</b> <span class="sbd">While the Legion is out, 79 waves of spectral blades rise from the 180 degrees behind the ship and fly in straight lines at the enemies ahead, piercing everything on the way and wiping every enemy bullet they cut through. Enemies standing in a Spirit Array pool have a 40% chance, on each blade hit, to take 25% of that hit again as true damage. Each wave has 2 blades. Each blade hits each enemy once for 14% ATK + 0.06% Max HP true damage, and deals 10% more to units below Elite tier. Each blade hit deals 25% more to an enemy with more than 50% of its Max HP. Wraith Warden hits can trigger Soul Sunder (1.5%, 750ms) and kills during the Legion add +1 blade and +100ms (up to 60).</span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Beneath the cold stars of the Ghost Mansion, the Wraith Warden stands before a gate no one else dares to hold. When he lifts his hand the dead remember that they were soldiers: blades rise behind him, a bronze drum answers eight times, and an entire army marches to keep one living commander safe.</div>
@@ -1383,8 +1383,11 @@
 <p class="det-short ul-summary">Marchosias fights with a forged wolf sword, a death zone and its own sounds. The Spirit's self destruction and Back to Motherland now take over the screen with an ornate astral frame, Thunder Orbs and both Spirits are redrawn, the Legion of Souls paints the battlefield, Ammit is easier to bring down and the title card shows what it is loading.</p>
 <ul class="det-full">
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Marchosias Sword:</b> direct Sentinel damage is about 8% higher (1.75 / 1.49 / 1.36 ATK); rain stays at 0.25 ATK per beat. The windup is 750ms, with 5 paid casts per barrier cycle and a gold I to V counter. In flight, Swords cut ordinary player and Sentinel auto shots, and leave a 120px Scorched Ground circle on first impact: 2s duration, 0.6s warning, four rain beats, 25% slow for 0.75s, at most one player hit attempt per zone and one Sentinel rain hit per 350ms across overlapping zones.</li>
+<li><span class="ul-tag tag-buff">BUFF</span> <b>Wraith Warden upgrades:</b> Soul Qi charges 3x faster while a Digiform lives on the field; Wraith Warden hits have a 1.5% chance to inflict Soul Sunder for 750ms (stripping all percentage and flat DR, applying a Dominant stun, and cancelling casts being charged or telegraphed); and kills landed by Wraith Warden during the Legion add 1 bonus blade and 100ms to the Legion (up to 60 bonus blades).</li>
+<li><span class="ul-tag tag-buff">BUFF</span> <b>Overload Laser:</b> beam tick damage increases by 35% to 54.34% ATK and gains 0.08% target Max HP per tick (Mirror Laser beams inherit 60% of both).</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Ammit heavy hide:</b> base DR falls from 52% to 46% and flat DR from 340 to 280, so the most it can reach from its own kit drops from 80% to 74%. Exposed and staggered defenses and wrap capacity are unchanged.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Ammit burst limits:</b> a single hit can now take up to 22% of its Max HP (was 18%), and it can lose up to 28% of its Max HP at once and regains room for another 28% every 2.5s (was 22%).</li>
+<li><span class="ul-tag tag-balance">BALANCE</span> <b>Wraith Warden passive:</b> passive +6% move speed is replaced by +12% flat ATK.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Marchosias Sword and Shield effects:</b> cached jade and flame fang blades, wing-like barrier plates, local impact ripples, Last Ward, distinct full-cycle breaks, recovery, minion wards and scorched sword rain. Danger lanes match the full 88px blade radius; essential warnings remain on every graphics tier. Goliath's Joker copy keeps its original kit and art.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Legion battlefield effect:</b> when the 0.5s windup ends and the Legion begins, a jade flash and three bronze drum rings sweep the whole screen. For the 5s that follow, breathing jade mist hugs the edges and a faint rotating sigil spreads behind the battlefield, and when the time runs out a bronze ring closes back onto the ship. It is drawn beneath enemies, bullets and red danger warnings, and it scales down on lower graphics levels and in reduced motion.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Wraith Warden call:</b> the Legion now bursts with its own sound, a layered blend of a deep gong, a jade bell, a war drum, a surge of power and a noble call that blooms near the end.</li>
@@ -1405,6 +1408,7 @@
 <li><span class="ul-tag tag-fix">FIX</span> <b>Marchosias chain lightning:</b> hitting its own bullets no longer chains lightning back into their owner, with or without Arc Barrier. Glory for Justice, Dimensional Rift and Tesla share the same owner filter; other enemies, including another Marchosias, remain valid targets.</li>
 <li><span class="ul-tag tag-fix">FIX</span> <b>Start screen sound:</b> on a first visit the page no longer reloads itself once the offline package finishes installing. That reload used to drop the player back on the start screen and cut the menu music until the next click.</li>
 <li><span class="ul-tag tag-fix">FIX</span> <b>Pause freezes the whole battle:</b> cooldowns, buffs, charges and attack timers on both sides now stand still while the game is paused, the tab is hidden, a sigil is being chosen or Kanade's cutscene plays, Back to Motherland included. Before, only a few of them waited and the rest kept running.</li>
+<li><span class="ul-tag tag-fix">FIX</span> <b>Guide sigil icons:</b> sigil cards on the Guide's Sigils tab now redraw as each zodiac icon finishes loading instead of keeping the fallback dot on a first visit.</li>
 </ul></div>
 
 <div class="ul-entry" style="--ul-accent:#3DDBB0">
@@ -2629,7 +2633,7 @@
 <div class="ab" style="height:230px"><canvas id="cvLaser" style="width:100%;height:100%"></canvas><button class="play-btn" id="btnPlayLaser" onclick="playWidget('laser', this)"><i class="ico ico-play"></i>Play</button></div>
 <ul><li><b>Bắn Sạc:</b> giữ tối đa 1s → thả ra. Sát thương tăng dần tới <span class="dmg">80% ATK + 6% Max HP</span> khi sạc đầy (10 lần).</li>
 <li><b>Laser Quá Tải:</b> giữ 3s không thả → chùm tia liên tục trong <span class="hi">12 giây</span>.</li>
-<li>Laser gây <span class="dmg">40.25% ATK</span> mỗi tick, mỗi 155ms (sigil Song Lưỡi: +20%). Hút kẻ địch gần đó về phía chùm tia.</li>
+<li>Laser gây <span class="dmg">54.34% ATK + 0.08% Max HP</span> mỗi tick, mỗi 155ms (sigil Song Lưỡi: +20%). Hút kẻ địch gần đó về phía chùm tia.</li>
 <li>Khi kích hoạt, <span class="hi">4 ảnh phân thân</span> xuất hiện (2 mỗi bên, tổng 5 tàu) bắn các chùm tia song song.</li></ul></div>
 
 <div class="card"><h2 style="color:var(--gold)"><span class="key">Shift</span> LÃNH ĐỊA YOG-SOTHOTH</h2><div class="sub">THAO TÚNG KHÔNG-THỜI GIAN <span class="cd">HỒI CHIÊU 1.1s–9s</span> <span class="cd">TỐI ĐA 8s</span></div>
@@ -2939,10 +2943,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#3DDBB0;--scl:rgba(61,219,176,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">QUỶ KIM TINH QUAN</div><div class="sfc-el">Âm Binh Thuật</div><div class="sfc-atk"><span>TỐC ĐỘ <b>+6%</b></span></div><div class="sfc-theme">BINH ĐOÀN HỘ VỆ</div>
+<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">QUỶ KIM TINH QUAN</div><div class="sfc-el">Âm Binh Thuật</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">BINH ĐOÀN HỘ VỆ</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Binh Đoàn Linh Hồn</b> <span class="sbd">Hạ gục kẻ địch và thời gian chiến đấu nạp Hồn Khí (tối đa 100). Khi đầy, nhấn Space khởi động 0.5 giây với năng lượng tỏa khắp màn hình, rồi Binh Đoàn xuất hiện trong 5 giây: tốc độ chạy +40%, có 5 lớp Iron Body (mỗi lớp chặn 1 lần trúng đòn), miễn nhiễm mọi CC, và mở 8 vòng Ma Trận nhỏ ở các chỗ ngẫu nhiên phía trên và cách xa tàu. Kẻ địch trong vòng Ma Trận bị giữ chân 1.5 giây (Áp Chế, xuyên qua miễn nhiễm CC) rồi bị làm chậm 45%, chịu 12% ATK sát thương chuẩn mỗi 0.4 giây, và chịu gấp đôi sát thương sigil. Kẻ địch miễn CC chỉ bị làm chậm 25%. Nội tại: luôn được +6% tốc độ chạy.</span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Kiếm Quy Hồn</b> <span class="sbd">Trong lúc Binh Đoàn xuất hiện, 79 đợt hồn kiếm liên tục trồi lên từ vùng 180 độ phía sau tàu rồi phóng thẳng về phía kẻ địch ở phía trước, xuyên qua mọi thứ trên đường bay và xóa mọi đạn của kẻ địch mà chúng cắt qua. Kẻ địch đứng trong vòng Ma Trận có 40% xác suất, mỗi lần bị kiếm trúng, chịu thêm 25% sát thương của nhát đó dưới dạng sát thương chuẩn. Mỗi đợt có 2 thanh kiếm. Mỗi kiếm gây cho mỗi kẻ địch một lần 14% ATK + 0.06% Max HP sát thương chuẩn, và thêm 10% sát thương lên đơn vị không phải Elite trở lên. Mỗi nhát kiếm gây thêm 25% sát thương lên kẻ địch còn trên 50% Max HP.</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Binh Đoàn Linh Hồn</b> <span class="sbd">Hạ gục kẻ địch và thời gian chiến đấu nạp Hồn Khí tới 100 (tốc độ tự hồi x3 khi có Digiform còn sống). Khi đầy, nhấn Space khởi động 0.5 giây với năng lượng tỏa khắp màn hình, rồi Binh Đoàn xuất hiện trong 5 giây: tốc độ chạy +40%, có 5 lớp Iron Body (mỗi lớp chặn 1 lần trúng đòn), miễn nhiễm mọi CC, và mở 8 vòng Ma Trận nhỏ ở các chỗ ngẫu nhiên phía trên và cách xa tàu. Kẻ địch trong vòng Ma Trận bị giữ chân 1.5 giây (Áp Chế, xuyên qua miễn nhiễm CC) rồi bị làm chậm 45%, chịu 12% ATK sát thương chuẩn mỗi 0.4 giây, và chịu gấp đôi sát thương sigil. Kẻ địch miễn CC chỉ bị làm chậm 25%. Đòn của Quỷ Kim Tinh Quan có 1.5% gây Phá Hồn trong 750ms: xóa sạch DR, choáng xuyên miễn nhiễm CC và ngắt chiêu đang vận. Hạ gục bằng đòn Mùi khi Binh Đoàn xuất hiện thêm 1 hồn kiếm và kéo dài 100ms (tối đa 60). Nội tại: +12% ATK.</span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Kiếm Quy Hồn</b> <span class="sbd">Trong lúc Binh Đoàn xuất hiện, 79 đợt hồn kiếm liên tục trồi lên từ vùng 180 độ phía sau tàu rồi phóng thẳng về phía kẻ địch ở phía trước, xuyên qua mọi thứ trên đường bay và xóa mọi đạn của kẻ địch mà chúng cắt qua. Kẻ địch đứng trong vòng Ma Trận có 40% xác suất, mỗi lần bị kiếm trúng, chịu thêm 25% sát thương của nhát đó dưới dạng sát thương chuẩn. Mỗi đợt có 2 thanh kiếm. Mỗi kiếm gây cho mỗi kẻ địch một lần 14% ATK + 0.06% Max HP sát thương chuẩn, và thêm 10% sát thương lên đơn vị không phải Elite trở lên. Mỗi nhát kiếm gây thêm 25% sát thương lên kẻ địch còn trên 50% Max HP. Đòn của Quỷ Kim Tinh Quan có thể kích hoạt Phá Hồn (1.5%, 750ms) và hạ gục trong lúc Binh Đoàn xuất hiện thêm 1 kiếm cùng 100ms (tối đa 60).</span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Dưới những vì sao lạnh của Quỷ Tú, Quỷ Kim Tinh Quan đứng trước cánh cổng không ai dám giữ. Khi người giơ tay, những kẻ đã khuất nhớ ra mình từng là chiến sĩ: gươm trỗi dậy sau lưng, trống đồng vang tám lần, và cả một đạo quân tiến lên che chở cho một người còn sống.</div>
@@ -6503,21 +6507,18 @@ c.textAlign = 'left';
 
       // SIGIL TAB GLYPHS
       if (tab === 'sigils') {
-        // Same white line-art sprites + source-atop tint the real game uses
-        // (js/sigils/core.js's _drawZodiacGlyph) - mirrored here since guide.html
-        // doesn't load that file. Cached on window so re-rendering this tab
-        // (language switch, etc.) doesn't re-create/re-decode the Images.
-        if (!window._guideZodiacImgs) {
-          window._guideZodiacImgs = {};
-          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(zid => {
-            const img = new Image();
-            img.src = 'assets/images/game/zodiac/zodiac_' + zid + '.png';
-            img.decode().catch(() => {});
-            window._guideZodiacImgs[zid] = img;
-          });
-        }
-        const _guideGlyph = function(c, cx, cy, r, id, color) {
-          const img = window._guideZodiacImgs[id];
+        const _drawGuideSigilCv = function(cv) {
+          const isSmall = cv.classList.contains('sfc-glyph-sm-cv');
+          const sz = isSmall ? 48 : 78;
+          cv.width = Math.round(sz * dpr); cv.height = Math.round(sz * dpr);
+          const c = cv.getContext('2d');
+          c.setTransform(dpr, 0, 0, dpr, 0, 0);
+          c.clearRect(0, 0, sz, sz);
+          const id = cv.dataset.sigil;
+          const sfcEl = cv.closest('.sfc');
+          const color = sfcEl ? getComputedStyle(sfcEl).getPropertyValue('--sc').trim() : '#00e5ff';
+          const img = window._guideZodiacImgs && window._guideZodiacImgs[id];
+          const cx = sz / 2, cy = sz / 2, r = sz * 0.40;
           if (img && img.complete && img.naturalWidth) {
             const size = r * 2.1, x = cx - size / 2, y = cy - size / 2;
             c.shadowColor = color; c.shadowBlur = 7;
@@ -6533,17 +6534,25 @@ c.textAlign = 'left';
             c.beginPath(); c.arc(cx, cy, r * 0.3, 0, Math.PI * 2); c.fill();
           }
         };
-        document.querySelectorAll('.sfc-glyph-cv, .sfc-glyph-sm-cv').forEach(cv => {
-          const isSmall = cv.classList.contains('sfc-glyph-sm-cv');
-          const sz = isSmall ? 48 : 78;
-          cv.width = Math.round(sz * dpr); cv.height = Math.round(sz * dpr);
-          const c = cv.getContext('2d');
-          c.scale(dpr, dpr);
-          const id = cv.dataset.sigil;
-          const sfcEl = cv.closest('.sfc');
-          const color = sfcEl ? getComputedStyle(sfcEl).getPropertyValue('--sc').trim() : '#00e5ff';
-          _guideGlyph(c, sz / 2, sz / 2, sz * 0.40, id, color);
-        });
+        // Same white line-art sprites + source-atop tint the real game uses
+        // (js/sigils/core.js's _drawZodiacGlyph) - mirrored here since guide.html
+        // doesn't load that file. Cached on window so re-rendering this tab
+        // (language switch, etc.) doesn't re-create/re-decode the Images.
+        if (!window._guideZodiacImgs) {
+          window._guideZodiacImgs = {};
+          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(zid => {
+            const img = new Image();
+            img.addEventListener('load', () => {
+              document.querySelectorAll('.sfc-glyph-cv[data-sigil="' + zid + '"], .sfc-glyph-sm-cv[data-sigil="' + zid + '"]').forEach(cv => {
+                if (cv.isConnected) _drawGuideSigilCv(cv);
+              });
+            });
+            img.src = 'assets/images/game/zodiac/zodiac_' + zid + '.png';
+            img.decode().catch(() => {});
+            window._guideZodiacImgs[zid] = img;
+          });
+        }
+        document.querySelectorAll('.sfc-glyph-cv, .sfc-glyph-sm-cv').forEach(_drawGuideSigilCv);
       }
     }
   </script>

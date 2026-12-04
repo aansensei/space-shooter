@@ -3,6 +3,133 @@
 
 var _muiLastStatusFxFrame = -1;
 var _muiTalismanCache = null;
+var _muiSunderPlateCache = null;
+var _muiSunderStarCache = null;
+const _muiStatusDashEmpty = [];
+const _muiStatusDashLock = [7, 4];
+const _muiStatusDashWrap = [6, 3];
+const _muiStatusDashTether = [3, 2];
+
+function _muiGetSunderPlateSurface() {
+    if (_muiSunderPlateCache) return _muiSunderPlateCache;
+    const c = _muiSurface(64, 72);
+    const g = c.getContext('2d');
+    g.translate(32, 32);
+    const metal = g.createLinearGradient(-22, -24, 22, 26);
+    metal.addColorStop(0, '#8eaa93'); metal.addColorStop(0.25, '#294b46');
+    metal.addColorStop(0.55, '#15332f'); metal.addColorStop(1, '#9a7940');
+    g.fillStyle = metal; g.strokeStyle = '#c6a15b'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(0, -26); g.lineTo(22, -17); g.lineTo(19, 13);
+    g.lineTo(0, 31); g.lineTo(-19, 13); g.lineTo(-22, -17); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#698569'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, -21); g.lineTo(17, -14); g.lineTo(14, 10);
+    g.lineTo(0, 24); g.lineTo(-14, 10); g.lineTo(-17, -14); g.closePath(); g.stroke();
+    g.strokeStyle = '#072321'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(-7, -24); g.lineTo(-2, -9); g.lineTo(6, -3);
+    g.lineTo(-3, 7); g.lineTo(2, 27); g.moveTo(6, -3); g.lineTo(21, -11);
+    g.moveTo(-3, 7); g.lineTo(-18, 13); g.stroke();
+    g.strokeStyle = '#9effda'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#d2ba76';
+    for (let i = -1; i <= 1; i += 2) {
+        g.beginPath(); g.arc(i * 16, -13, 1.7, 0, MUI_TAU); g.fill();
+    }
+    _muiSunderPlateCache = c;
+    return c;
+}
+
+function _muiGetSunderStarSurface() {
+    if (_muiSunderStarCache) return _muiSunderStarCache;
+    const c = _muiSurface(32, 32);
+    const g = c.getContext('2d'); g.translate(16, 16);
+    g.strokeStyle = '#C9A24A'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, 0, 10, 0, MUI_TAU); g.stroke();
+    g.fillStyle = '#163f36'; g.strokeStyle = '#a2efd0';
+    g.beginPath(); g.moveTo(0, -14); g.lineTo(6, 0); g.lineTo(0, 14);
+    g.lineTo(-6, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#f0d897';
+    g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0);
+    g.moveTo(0, -7); g.lineTo(0, 7); g.stroke();
+    _muiSunderStarCache = c;
+    return c;
+}
+
+function _drawMuiSunderChains(x, y, r, fade, elapsed, gfx, reduced) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.globalAlpha = fade * 0.9;
+    const tighten = reduced ? 1 : _muiEaseOutQuad(_muiClamp(elapsed / 120, 0, 1));
+    const rx = r * (1.32 - 0.25 * tighten);
+    const ry = Math.max(7, r * 0.31);
+    const links = gfx >= 2 || reduced ? 10 : 18;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < links; i++) {
+        const a = i * MUI_TAU / links;
+        ctx.save(); ctx.translate(Math.cos(a) * rx, Math.sin(a) * ry);
+        ctx.rotate(Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx));
+        ctx.strokeStyle = i % 2 ? '#93e9cc' : '#b49553';
+        ctx.beginPath(); ctx.ellipse(0, 0, _muiClamp(r * 0.11, 3, 6), 2, i % 2 ? 0.45 : -0.45, 0, MUI_TAU); ctx.stroke();
+        ctx.restore();
+    }
+    // Two taut tethers connect the ankle lock to the broken armor.
+    ctx.strokeStyle = '#3DDBB0'; ctx.lineWidth = 1.2;
+    for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath(); ctx.moveTo(side * rx, 0);
+        ctx.quadraticCurveTo(side * r * 0.76, -r * 0.55, side * r * 0.30, -r * 0.7);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function _drawMuiSunderArmor(enemy, r, elapsed, fade, gfx, reduced) {
+    const plate = _muiGetSunderPlateSurface();
+    const size = _muiClamp(r * 0.75, 24, 56);
+    const burst = reduced ? 0.65 : _muiEaseOutCubic(_muiClamp((elapsed - 65) / 260, 0, 1));
+    const alpha = fade * (1 - burst * 0.78);
+    ctx.save(); ctx.globalAlpha = alpha;
+    // Split one cracked shield into four separately recoiling pieces.
+    for (let i = 0; i < (gfx >= 2 ? 2 : 4); i++) {
+        const col = i % 2, row = i >> 1;
+        const side = col ? 1 : -1;
+        ctx.save();
+        ctx.translate(enemy.x + side * burst * r * 0.78,
+            enemy.y + (row ? 1 : -1) * burst * r * 0.62 + burst * burst * r * 0.35);
+        ctx.rotate(reduced ? 0 : side * burst * (0.5 + row * 0.3));
+        if (gfx >= 2) {
+            ctx.drawImage(plate, col * 32, 0, 32, 72, (col - 1) * size * 0.5, -size * 0.5, size * 0.5, size * 1.125);
+        } else {
+            ctx.drawImage(plate, col * 32, row * 36, 32, 36,
+                (col - 1) * size * 0.5, (row - 1) * size * 0.56, size * 0.5, size * 0.56);
+        }
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+function _drawMuiSunderClock(enemy, r, fraction, fade, gfx) {
+    const radius = r + 8;
+    const end = -Math.PI / 2 + fraction * MUI_TAU;
+    ctx.save(); ctx.translate(enemy.x, enemy.y);
+    ctx.globalAlpha = fade * 0.72;
+    ctx.strokeStyle = '#836e41'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(0, 0, radius + 3, 0, MUI_TAU); ctx.stroke();
+    const ticks = gfx >= 2 ? 8 : 12;
+    for (let i = 0; i < ticks; i++) {
+        const a = -Math.PI / 2 + i * MUI_TAU / ticks;
+        ctx.save(); ctx.rotate(a);
+        ctx.strokeStyle = i / ticks < fraction ? '#b7e9c7' : '#3f5145';
+        ctx.beginPath(); ctx.moveTo(radius + 1, 0); ctx.lineTo(radius + (i % 3 ? 4 : 6), 0); ctx.stroke();
+        ctx.restore();
+    }
+    ctx.globalAlpha = fade * 0.94;
+    ctx.strokeStyle = '#0e3f38'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, radius, -Math.PI / 2, end); ctx.stroke();
+    ctx.strokeStyle = '#3DDBB0'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#d7ffe3'; ctx.lineWidth = 0.65; ctx.stroke();
+    ctx.translate(Math.cos(end) * radius, Math.sin(end) * radius); ctx.rotate(end);
+    ctx.fillStyle = '#edcc7f'; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(0, -4);
+    ctx.lineTo(3, 0); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+}
+
 
 function _muiGetTalismanSurface() {
     if (_muiTalismanCache) return _muiTalismanCache;
@@ -129,6 +256,27 @@ function _drawMuiStatusFx() {
                 ctx.stroke();
             }
             ctx.restore();
+        } else if (k === 36) {
+            // Kind 36: Soul Sunder shattered armor fragments
+            ctx.save();
+            ctx.translate(fx.x, fx.y);
+            ctx.rotate((fx.angle || 0) + fx.age * 0.016);
+            ctx.globalAlpha = (1 - p) * 0.95;
+            var sw36 = 8.5 * (1 - p * 0.35);
+            var sh36 = 5.0 * (1 - p * 0.3);
+            ctx.fillStyle = (fx.seed > 0.5) ? '#a68a50' : '#24574e';
+            ctx.beginPath();
+            ctx.moveTo(-sw36 * 0.5, -sh36 * 0.4);
+            ctx.lineTo(sw36 * 0.4, -sh36 * 0.5);
+            ctx.lineTo(sw36 * 0.2, sh36 * 0.15);
+            ctx.lineTo(0, sh36 * 0.85);
+            ctx.lineTo(-sw36 * 0.3, sh36 * 0.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#9df4cc';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            ctx.restore();
         } else if (k === 37) {
             // Kind 37: Dominant hold chain shattering shards
             ctx.save();
@@ -187,7 +335,8 @@ function _drawMuiEnemyStatus(enemy) {
     if (!enemy || enemy.hp <= 0) return;
     var now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     var rooted = enemy._muiHoldMs > 0;
-    var slowed = !rooted && enemy._muiSlowEnd > now;
+    var sundered = enemy._muiSunderMs > 0;
+    var slowed = !rooted && !sundered && enemy._muiSlowEnd > now;
     var flashed = enemy._muiHitFlashMs > 0;
 
     // Detect zone entry for greeting water ripple (kind 35)
@@ -225,7 +374,7 @@ function _drawMuiEnemyStatus(enemy) {
     // Render active status FX particles once per frame
     _drawMuiStatusFx();
 
-    if (!rooted && !slowed && !flashed) return;
+    if (!rooted && !slowed && !flashed && !sundered) return;
 
     var S = _muiSprites();
     var gfx = _muiGfxTier();
@@ -341,14 +490,14 @@ function _drawMuiEnemyStatus(enemy) {
         // Outer jade locking chain ellipse
         ctx.strokeStyle = fracturing && Math.sin(t * 0.08) > 0.2 ? '#EAF7F2' : '#3DDBB0';
         ctx.lineWidth = 2.2;
-        ctx.setLineDash([7, 4]);
+        ctx.setLineDash(_muiStatusDashLock);
         ctx.lineDashOffset = -t * 0.04;
         ctx.beginPath();
         ctx.ellipse(0, 0, rx, ry, 0, 0, MUI_TAU);
         ctx.stroke();
 
         // Inner bone white vortex arc
-        ctx.setLineDash([]);
+        ctx.setLineDash(_muiStatusDashEmpty);
         ctx.strokeStyle = '#EAF7F2';
         ctx.lineWidth = 1.4;
         var arcRot = rot * 1.2;
@@ -372,14 +521,14 @@ function _drawMuiEnemyStatus(enemy) {
         if (gfx === 0 && !reduced && tightenFrac >= 0.8) {
             ctx.strokeStyle = 'rgba(61, 219, 176, 0.75)';
             ctx.lineWidth = 1.6;
-            ctx.setLineDash([6, 3]);
+            ctx.setLineDash(_muiStatusDashWrap);
             ctx.lineDashOffset = t * 0.03;
             ctx.beginPath();
             ctx.moveTo(-rx * 0.7, 0);
             ctx.quadraticCurveTo(-rx * 0.4, -r * 0.8, 0, -r * 0.6);
             ctx.quadraticCurveTo(rx * 0.4, -r * 0.4, rx * 0.7, 0);
             ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.setLineDash(_muiStatusDashEmpty);
         }
 
         // Stress fracture crack lines during final 300ms
@@ -421,17 +570,81 @@ function _drawMuiEnemyStatus(enemy) {
         if (gfx < 2) {
             ctx.strokeStyle = 'rgba(61, 219, 176, 0.42)';
             ctx.lineWidth = 1.0;
-            ctx.setLineDash([3, 2]);
+            ctx.setLineDash(_muiStatusDashTether);
             ctx.beginPath();
             ctx.moveTo(enemy.x, talY + talH * 0.5);
             ctx.lineTo(enemy.x, enemy.y - r * 0.4);
             ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.setLineDash(_muiStatusDashEmpty);
         }
         ctx.restore();
     }
 
-    // 4. Short jade flash from soul blade hit or windup wave
+    // 4. Soul Sunder: trigger flash, shattered armor plates, stun stars, soul chains, and 0.75s countdown ring
+    if (sundered) {
+        var sunderMax = typeof MUI_SUNDER_MS !== 'undefined' ? MUI_SUNDER_MS : 750;
+        var sunderMs = enemy._muiSunderMs;
+        var sunderElapsed = Math.max(0, sunderMax - sunderMs);
+        var sunderFrac = _muiClamp(sunderMs / sunderMax, 0, 1);
+        var sunderFade = _muiClamp(sunderMs / 140, 0, 1);
+        var st = t + sunderElapsed;
+
+        // Initial activation flash in the first 220ms
+        if (sunderElapsed < 220) {
+            var fpS = sunderElapsed / 220;
+            ctx.save();
+            if (gfx < 2) ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = (1 - fpS) * 0.88;
+            ctx.strokeStyle = '#89efce';
+            ctx.lineWidth = 2.4 * (1 - fpS * 0.5);
+            ctx.beginPath();
+            ctx.arc(enemy.x, enemy.y, r * (0.85 + fpS * 1.1), 0, MUI_TAU);
+            ctx.stroke();
+            if (gfx < 2 && S && S.jadeGlow) {
+                ctx.globalAlpha = (1 - fpS) * 0.32;
+                ctx.drawImage(S.jadeGlow, enemy.x - r * 1.25, enemy.y - r * 1.25, r * 2.5, r * 2.5);
+            }
+            ctx.translate(enemy.x, enemy.y);
+            ctx.globalAlpha = (1 - fpS) * 0.9;
+            ctx.strokeStyle = '#d3f9d7'; ctx.lineWidth = 1.2;
+            const rayCount = gfx >= 2 || reduced ? 4 : 8;
+            for (let ri = 0; ri < rayCount; ri++) {
+                ctx.save(); ctx.rotate(ri * MUI_TAU / rayCount + 0.3);
+                const rr = r * (0.65 + fpS * 0.9);
+                ctx.beginPath(); ctx.moveTo(rr, 0); ctx.lineTo(rr + 6 * (1 - fpS), 0); ctx.stroke();
+                ctx.restore();
+            }
+            if (sunderElapsed < 95) {
+                const eyeW = _muiClamp(r * 0.6, 12, 32);
+                ctx.strokeStyle = '#aaffdc'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.moveTo(-eyeW, -3); ctx.lineTo(-eyeW * 0.3, 1);
+                ctx.moveTo(eyeW, -3); ctx.lineTo(eyeW * 0.3, 1); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        _drawMuiSunderChains(enemy.x, footY, r, sunderFade, sunderElapsed, gfx, reduced);
+        _drawMuiSunderArmor(enemy, r, sunderElapsed, sunderFade, gfx, reduced);
+        _drawMuiSunderClock(enemy, r, sunderFrac, sunderFade, gfx);
+
+        // Orbiting stun stars above the head
+        var starSurf = _muiGetSunderStarSurface();
+        var stunY = enemy.y - r * 1.18;
+        var stunRx = Math.max(12, r * 0.50);
+        var stunRy = Math.max(4, r * 0.16);
+        var starSize = _muiClamp(r * 0.36, 11, 18);
+        ctx.save();
+        ctx.globalAlpha = 0.95 * sunderFade;
+        for (var si = 0; si < 3; si++) {
+            var sa = (reduced ? 0 : st * 0.008) + si * (MUI_TAU / 3);
+            var sxp = enemy.x + Math.cos(sa) * stunRx;
+            var syp = stunY + Math.sin(sa) * stunRy;
+            ctx.drawImage(starSurf, sxp - starSize * 0.5, syp - starSize * 0.5, starSize, starSize);
+        }
+        ctx.restore();
+    }
+
+    // 5. Short jade flash from soul blade hit or windup wave
     if (flashed) {
         var fp = _muiClamp(enemy._muiHitFlashMs / 150, 0, 1);
         ctx.save();
