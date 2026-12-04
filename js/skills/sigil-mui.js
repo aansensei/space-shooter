@@ -22,7 +22,13 @@ const MUI_SLOW_LINGER_MS = 1500;
 const MUI_SLOW_FACTOR = 0.55;
 const MUI_CC_IMMUNE_SLOW_FACTOR = 0.75;
 const MUI_IRON_MAX = 5;
-const MUI_PASSIVE_SPEED = 1.06;
+const MUI_QI_DIGIFORM_MULT = 3;
+const MUI_SUNDER_CHANCE = 0.015;
+const MUI_SUNDER_MS = 750;
+const MUI_BONUS_BLADE_MS = 100;
+const MUI_BONUS_BLADE_MAX = 60;
+const MUI_WISP_LIFE_MS = 450;
+const MUI_WISP_POOL_MAX = 18;
 const MUI_ACTIVE_SPEED = 1.40;
 const MUI_WAVES_TOTAL = 79;
 const MUI_BLADES_PER_WAVE = 2;
@@ -177,7 +183,261 @@ function _muiWindupRadius(maxR, elapsed) {
 
 function _muiMoveSpeedMult() {
     if (!_muiHasSpec()) return 1;
-    return _muiIsActive() ? (MUI_PASSIVE_SPEED * MUI_ACTIVE_SPEED) : MUI_PASSIVE_SPEED;
+    return _muiIsActive() ? MUI_ACTIVE_SPEED : 1;
+}
+
+function _muiHasLivingDigiform() {
+    if (typeof enemies === 'undefined') return false;
+    for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (e && e.type === 'goliath' && e.hp > 0 && !e._markedForDeath && !e._deathPhase) return true;
+    }
+    return false;
+}
+
+function _muiQiRateMult() {
+    return _muiHasLivingDigiform() ? MUI_QI_DIGIFORM_MULT : 1;
+}
+
+function _muiIsWraithWardenSource(source) {
+    return !!(source && typeof source._statSrc === 'string' && source._statSrc.startsWith('Wraith Warden:'));
+}
+
+function _muiCanSunderTarget(enemy) {
+    if (!enemy) return false;
+    if (typeof _leoCanPetrify === 'function') return _leoCanPetrify(enemy);
+    return enemy.hp > 0 && !enemy._deathPhase && !enemy._markedForDeath && !enemy.dyingLaserPhase
+        && (!enemy.type || (!enemy.type.startsWith('enemy_bullet') && enemy.type !== 'abyssal_chain' && enemy.type !== 'veilshroud_echo'))
+        && !(enemy.type === 'goliath' && enemy.phase !== 'true_form');
+}
+
+// Cancel any windup or telegraphed cast in progress and restart its cooldown.
+function _muiInterruptCasts(enemy, now) {
+    const t = typeof now === 'number' ? now : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const type = enemy.type;
+
+    if (type === 'goliath' && enemy.phase === 'true_form') {
+        if (enemy._verdictPhase === 'channeling') {
+            enemy._verdictPhase = 'ready';
+            enemy._verdictChannelTimer = 0;
+            enemy._verdictLocked = false;
+            enemy._verdictCooldownEnd = t + 8000;
+            if (typeof window !== 'undefined' && window.AudioMgr && typeof window.AudioMgr.stopGoliathVerdictCharge === 'function') {
+                window.AudioMgr.stopGoliathVerdictCharge();
+            }
+        }
+        if (enemy._meteorPhase === 'charging') {
+            enemy._meteorPhase = 'ready';
+            enemy._meteorChargeTimer = 0;
+            enemy._meteorTargets = [];
+            enemy._meteorCooldownEnd = t + 4000;
+        }
+        if (enemy._fractureTeleportPhase === 'closing') {
+            enemy._fractureTeleportPhase = 'idle';
+            enemy._lastFractureAt = t;
+            enemy._fractureStepCooldownEnd = t + 2000;
+        }
+        return;
+    }
+
+    if (type === 'egregor') {
+        if (enemy._nullSlashPhase === 'charging') {
+            enemy._nullSlashPhase = 'ready';
+            enemy._nullSlashWindupTimer = 0;
+            enemy._nullSlashTentPts = null;
+            enemy._boonBaneVessel = 0;
+            enemy._boonBaneVesselTotal = 0;
+            enemy._nullSlashCooldownEnd = t + 3500;
+            if (typeof window !== 'undefined' && window.AudioMgr && typeof window.AudioMgr.stopNullSlashWindup === 'function') {
+                let otherCharging = false;
+                if (typeof enemies !== 'undefined') {
+                    for (let i = 0; i < enemies.length; i++) {
+                        const o = enemies[i];
+                        if (!o || o === enemy || o.hp <= 0) continue;
+                        if (o.type === 'egregor' && o._nullSlashPhase === 'charging' && !o._thanMenhFrozen) { otherCharging = true; break; }
+                        if (o.type === 'goliath' && o.phase === 'true_form' && o._jokerState && o._jokerState['Egregor'] && o._jokerState['Egregor'].phase === 'charging') { otherCharging = true; break; }
+                    }
+                }
+                if (!otherCharging) window.AudioMgr.stopNullSlashWindup();
+            }
+        }
+        if (enemy._tempestPhase === 'telegraphing') {
+            enemy._tempestPhase = 'ready';
+            enemy._tempestTargets = [];
+            enemy._tempestPlantPulse = false;
+            enemy._tempestVeinsCue = false;
+            const rageOn = (enemy._rageStacks || 0) > 0;
+            enemy._tempestCooldownEnd = t + 4000 * (rageOn ? 0.85 : 1.0);
+        }
+        return;
+    }
+
+    if (type === 'marchosias') {
+        if (enemy.marchosiasWindups && enemy.marchosiasWindups.length > 0) {
+            enemy.marchosiasWindups.length = 0;
+            enemy.lastSwordTriggerTime = t;
+        }
+        if (enemy._ghostWindups && enemy._ghostWindups.length > 0) {
+            enemy._ghostWindups.length = 0;
+        }
+        return;
+    }
+
+    if (type === 'leviathan') {
+        if (enemy.perseveranceCharging) {
+            enemy.perseveranceCharging = false;
+            enemy.perseveranceChargeStart = 0;
+            enemy.afoAnnouncePending = false;
+            enemy.perseveranceCooldown = t + 2000;
+        }
+        return;
+    }
+
+    if (type === 'uriel') {
+        if (enemy._swordCharging) {
+            enemy._swordCharging = false;
+            enemy._swordChargeStart = 0;
+            if (enemy._fxChargeMotes) enemy._fxChargeMotes.length = 0;
+            enemy._judgmentCooldownEnd = t + 800;
+            enemy._urielSoloJudgmentTimer = 0;
+        }
+        if (enemy._camoPhase === 'stealthing') {
+            enemy._camoPhase = 'idle';
+            enemy._camoTimer = 0;
+            enemy.ironBodyHits = 0;
+            enemy._camoCDReadyAt = t + 3000;
+        }
+        return;
+    }
+
+    if (type === 'raphael') {
+        if (typeof raphaelLasers !== 'undefined' && Array.isArray(raphaelLasers)) {
+            for (let i = raphaelLasers.length - 1; i >= 0; i--) {
+                const l = raphaelLasers[i];
+                if (l && !l.fired && l.owner === enemy) raphaelLasers.splice(i, 1);
+            }
+        }
+        if (typeof raphaelWisdomOrbs !== 'undefined' && Array.isArray(raphaelWisdomOrbs)) {
+            for (let i = raphaelWisdomOrbs.length - 1; i >= 0; i--) {
+                const o = raphaelWisdomOrbs[i];
+                if (o && o.phase === 'gather' && o.enemy === enemy) {
+                    raphaelWisdomOrbs.splice(i, 1);
+                    enemy._wisdomOrbLastLaunchAt = t;
+                }
+            }
+        }
+        return;
+    }
+
+    if (type === 'thaelis') {
+        if (typeof _thaelisWaves !== 'undefined' && Array.isArray(_thaelisWaves)) {
+            for (let i = _thaelisWaves.length - 1; i >= 0; i--) {
+                const w = _thaelisWaves[i];
+                if (w && w.owner === enemy && w.phase === 'gate') _thaelisWaves.splice(i, 1);
+            }
+        }
+        if (typeof _thaelisSlashes !== 'undefined' && Array.isArray(_thaelisSlashes)) {
+            for (let i = _thaelisSlashes.length - 1; i >= 0; i--) {
+                const s = _thaelisSlashes[i];
+                if (s && s.owner === enemy && s.phase === 'gate') _thaelisSlashes.splice(i, 1);
+            }
+        }
+        if (enemy._ordealClose) enemy._ordealClose = false;
+        enemy._ordealCastAt = -1e9;
+        if (typeof THAELIS_ORDEAL_CD === 'number') {
+            enemy._ordealCd = Math.max(enemy._ordealCd || 0, THAELIS_ORDEAL_CD);
+        }
+        return;
+    }
+
+    if (type === 'dargruel') {
+        if (enemy._chainWindupActive) {
+            enemy._chainWindupActive = false;
+            enemy.chainTimer = 2100;
+        }
+        return;
+    }
+
+    if (type === 'veilshroud') {
+        if (enemy.lightningPending) {
+            enemy.lightningPending = false;
+            enemy.lightningCountdown = 0;
+            enemy.lightningTargetRef = null;
+            if (enemy._phChargeVoice) {
+                enemy._phChargeVoice.cancel(0.08);
+                enemy._phChargeVoice = null;
+            }
+        }
+        if (enemy._voidBurstTimer > 0) enemy._voidBurstTimer = 0;
+        return;
+    }
+
+    if (type === 'ammit' && enemy._amSkill && enemy._amSkill !== 'none' && !enemy._amSkillDone) {
+        const amNow = typeof _ammitNow === 'function' ? _ammitNow(enemy) : t;
+        const enraged = enemy.hp < enemy.maxHp * (typeof AMMIT_ENRAGE_FRAC === 'number' ? AMMIT_ENRAGE_FRAC : 0.30);
+        const cdRate = (1 + (typeof AMMIT_TUNE_HEART_COOLDOWN === 'number' ? AMMIT_TUNE_HEART_COOLDOWN : 0.05) * (enemy._amHearts || 0))
+            * (enraged ? (typeof AMMIT_TUNE_ENRAGE_COOLDOWN === 'number' ? AMMIT_TUNE_ENRAGE_COOLDOWN : 1.35) : 1);
+        const skill = enemy._amSkill;
+        let cancelled = false;
+        if (skill === 'jaws' && enemy._amJaws && (enemy._amJaws.phase === 'lock' || enemy._amJaws.phase === 'close')) {
+            enemy._amJaws.phase = 'idle'; enemy._amJaws.t = 0; enemy._amJawsChained = false;
+            enemy._amJawsCdEnd = amNow + (typeof AMMIT_JAWS_CD === 'number' ? AMMIT_JAWS_CD : 5000) / cdRate;
+            cancelled = true;
+        } else if (skill === 'stomp' && enemy._amStomp && enemy._amStomp.phase === 'wind') {
+            enemy._amStomp.phase = 'idle'; enemy._amStomp.t = 0; enemy._amStomp.hits.length = 0;
+            enemy._amStompCdEnd = amNow + (typeof AMMIT_STOMP_CD === 'number' ? AMMIT_STOMP_CD : 9000) / cdRate;
+            cancelled = true;
+        } else if (skill === 'claw' && enemy._amClaw && enemy._amClaw.phase === 'wind') {
+            enemy._amClaw.phase = 'idle'; enemy._amClaw.t = 0;
+            enemy._amClawCdEnd = amNow + (typeof AMMIT_CLAW_CD === 'number' ? AMMIT_CLAW_CD : 5000) / cdRate;
+            cancelled = true;
+        } else if (skill === 'weigh' && enemy._amWeigh && (enemy._amWeigh.phase === 'summon' || enemy._amWeigh.phase === 'weigh')) {
+            enemy._amWeigh.phase = 'idle'; enemy._amWeigh.t = 0;
+            enemy._amWeighCdEnd = amNow + (typeof AMMIT_WEIGH_CD === 'number' ? AMMIT_WEIGH_CD : 12000) / cdRate;
+            cancelled = true;
+        }
+        if (cancelled) {
+            enemy._amSkill = 'none';
+            enemy._amSkillT = 0;
+            if (typeof window !== 'undefined' && window.AudioMgr && typeof window.AudioMgr.stopAmmitCues === 'function') {
+                let otherSkill = false;
+                if (typeof enemies !== 'undefined') {
+                    for (let i = 0; i < enemies.length; i++) {
+                        const o = enemies[i];
+                        if (o && o !== enemy && o.type === 'ammit' && o.hp > 0 && o._amSkill && o._amSkill !== 'none') { otherSkill = true; break; }
+                    }
+                }
+                if (!otherSkill) window.AudioMgr.stopAmmitCues();
+            }
+        }
+    }
+}
+
+function _muiApplySunder(enemy) {
+    if (!_muiCanSunderTarget(enemy)) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    enemy._muiSunderMs = MUI_SUNDER_MS;
+    _muiInterruptCasts(enemy, now);
+    if (typeof window !== 'undefined' && window._muiFx) {
+        const r = Math.max(14, (enemy.size || 40) * 0.5);
+        const shards = (typeof _mobPerf !== 'undefined' && _mobPerf) ? 4 : 8;
+        for (let i = 0; i < shards; i++) {
+            const a = (i / shards) * Math.PI * 2 + 0.25;
+            const sp = 0.14 + (i % 3) * 0.06;
+            _muiEmitFx(36, enemy.x + Math.cos(a) * r * 0.45, enemy.y + Math.sin(a) * r * 0.45, 340, 1.0, a, Math.cos(a) * sp, Math.sin(a) * sp);
+        }
+    }
+    _muiPlaySfx('mui-iron-block', enemy.x, enemy.y, 90, 'sunder');
+    return true;
+}
+
+function _muiTryRollSunder(enemy, source) {
+    if (!_muiIsWraithWardenSource(source)) return false;
+    if (!enemy || enemy._muiSunderMs > 0) return false;
+    if (!((source.damage > 0) || ((source.percentDamage || 0) > 0))) return false;
+    if (!_muiCanSunderTarget(enemy)) return false;
+    if (Math.random() >= MUI_SUNDER_CHANCE) return false;
+    return _muiApplySunder(enemy);
 }
 
 function _muiPlaySfx(key, x, y, minIntervalMs, throttleField) {
@@ -263,8 +523,61 @@ function _muiAddQi(amount) {
     }
 }
 
+function _muiEmitWisp(x, y) {
+    if (typeof window === 'undefined' || !window._muiWisps) return;
+    const pool = window._muiWisps;
+    let slot = null;
+    let oldest = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+        if (!pool[i].active) { slot = pool[i]; break; }
+        if (pool[i].age > oldest.age) oldest = pool[i];
+    }
+    if (!slot) slot = oldest;
+    const px = typeof player !== 'undefined' && player ? player.x : 400;
+    const py = typeof player !== 'undefined' && player ? player.y : 500;
+    const sx = Number.isFinite(x) ? x : px;
+    const sy = Number.isFinite(y) ? y : py;
+    const dx = px - sx;
+    const dy = py - sy;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const seq = window._muiWispSeq = (window._muiWispSeq || 0) + 1;
+    const side = (seq & 1) ? 1 : -1;
+    const arc = 48 + (seq % 3) * 18;
+    slot.active = true;
+    slot.sx = sx;
+    slot.sy = sy;
+    slot.cx = (sx + px) * 0.5 + nx * arc * side;
+    slot.cy = (sy + py) * 0.5 + ny * arc * side;
+    slot.age = 0;
+    slot.life = MUI_WISP_LIFE_MS;
+}
+
 function _muiOnEnemyKill(enemy) {
-    if (!enemy || enemy._noKillReward || !_muiHasSpec() || _muiIsCalling()) return;
+    if (!enemy || enemy._noKillReward || enemy.hatched || enemy._cocoonHatched
+        || enemy._coronationConsumed || enemy._fellIntoCocoon) return;
+    if (!enemy.type || typeof enemy.type !== 'string') return;
+    if (enemy.type.startsWith('enemy_bullet') || enemy.type === 'abyssal_chain'
+        || enemy.type === 'veilshroud_echo' || enemy.type === 'embryo') return;
+    if (enemy.type === 'goliath' && enemy.phase !== 'true_form') return;
+
+    if (_muiIsActive()) {
+        if ((window._muiBonusBlades || 0) >= MUI_BONUS_BLADE_MAX) return;
+        if (typeof enemy._lastDamageSrc !== 'string' || !enemy._lastDamageSrc.startsWith('Wraith Warden:')) return;
+        window._muiBonusBlades = (window._muiBonusBlades || 0) + 1;
+        window._muiRemainMs = (window._muiRemainMs || 0) + MUI_BONUS_BLADE_MS;
+        window._muiLegionTotalMs = (window._muiLegionTotalMs || MUI_LEGION_MS) + MUI_BONUS_BLADE_MS;
+        if (window._muiActiveUntil > 0) window._muiActiveUntil += MUI_BONUS_BLADE_MS;
+        if (window._muiArray && window._muiArray.active) {
+            window._muiArray.duration = window._muiLegionTotalMs;
+        }
+        window._muiHudBonusFlashMs = 280;
+        _muiEmitWisp(enemy.x, enemy.y);
+        return;
+    }
+
+    if (!_muiHasSpec() || _muiIsCalling()) return;
     const gain = _muiChargeFor(enemy.type);
     if (gain > 0) _muiAddQi(gain);
 }
@@ -308,6 +621,12 @@ function _muiRelease() {
 }
 
 function _muiStartLegion(now) {
+    window._muiBonusBlades = 0;
+    window._muiBonusBladesSpawned = 0;
+    window._muiBonusAccum = MUI_BONUS_BLADE_MS;
+    window._muiLegionTotalMs = MUI_LEGION_MS;
+    window._muiHudBonusFlashMs = 0;
+    window._muiWispArriveFlashMs = 0;
     window._muiRemainMs = MUI_LEGION_MS;
     window._muiActiveUntil = now + MUI_LEGION_MS;
     window._muiLegionJustStarted = true;
@@ -507,7 +826,7 @@ function _muiCountActiveBlades() {
     return count;
 }
 
-function _muiSpawnBladeWave() {
+function _muiSpawnBlades(count) {
     const pool = window._muiBlades;
     const px = typeof player !== 'undefined' && player ? player.x : 400;
     const py = typeof player !== 'undefined' && player ? player.y : 500;
@@ -517,13 +836,13 @@ function _muiSpawnBladeWave() {
     for (let i = 0; i < MUI_BLADE_POOL_MAX; i++) {
         if (!pool[i].active) {
             freeCount++;
-            if (freeCount >= MUI_BLADES_PER_WAVE) break;
+            if (freeCount >= count) break;
         }
     }
-    if (freeCount < MUI_BLADES_PER_WAVE) return false;
+    if (freeCount < count) return false;
 
     let spawned = 0;
-    for (let i = 0; i < MUI_BLADE_POOL_MAX && spawned < MUI_BLADES_PER_WAVE; i++) {
+    for (let i = 0; i < MUI_BLADE_POOL_MAX && spawned < count; i++) {
         const b = pool[i];
         if (b.active) continue;
         _muiBladeSpawnPoint(px, py, ch, Math.random, _muiSpawnScratch);
@@ -553,6 +872,10 @@ function _muiSpawnBladeWave() {
     return true;
 }
 
+function _muiSpawnBladeWave() {
+    return _muiSpawnBlades(MUI_BLADES_PER_WAVE);
+}
+
 function _muiStepWaveClock(state, deltaTime, activeCount, spawnFn) {
     if (state.wavesSpawned >= MUI_WAVES_TOTAL) return;
     state.waveAccum += deltaTime;
@@ -580,6 +903,26 @@ function _muiBeginFrame(deltaTime, now) {
     if (window._muiCallMs < 2000) window._muiCallMs += deltaTime;
     if (window._muiShipFlashMs > 0) window._muiShipFlashMs = Math.max(0, window._muiShipFlashMs - deltaTime);
     if (window._muiIronBreakMs > 0) window._muiIronBreakMs = Math.max(0, window._muiIronBreakMs - deltaTime);
+    if (window._muiHudBonusFlashMs > 0) window._muiHudBonusFlashMs = Math.max(0, window._muiHudBonusFlashMs - deltaTime);
+    if (window._muiWispArriveFlashMs > 0) window._muiWispArriveFlashMs = Math.max(0, window._muiWispArriveFlashMs - deltaTime);
+
+    const wisps = window._muiWisps;
+    if (wisps) {
+        for (let i = 0; i < wisps.length; i++) {
+            const w = wisps[i];
+            if (!w.active) continue;
+            w.age += deltaTime;
+            if (w.age >= w.life) {
+                w.active = false;
+                window._muiWispArriveFlashMs = 220;
+                if (!(window._fxOpts && window._fxOpts.reducedMotion)) {
+                    const px = typeof player !== 'undefined' && player ? player.x : 400;
+                    const py = typeof player !== 'undefined' && player ? player.y - 36 : 464;
+                    _muiEmitFx(50, px, py, 240, 1.1, 0, 0, -0.04);
+                }
+            }
+        }
+    }
 
     const fxPool = window._muiFx;
     for (let i = 0; i < MUI_FX_POOL_MAX; i++) {
@@ -618,15 +961,16 @@ function _muiBeginFrame(deltaTime, now) {
             _muiPlaySfx('mui-legion-end', px, py, 0, null);
         }
     } else {
-        _muiAddQi(deltaTime / 1000);
+        _muiAddQi((deltaTime / 1000) * _muiQiRateMult());
     }
 
+    const totalMs = window._muiLegionTotalMs || MUI_LEGION_MS;
     const screenFx = window._muiScreenFx;
     if (screenFx) {
         screenFx.age = window._muiClock - screenFx.start;
         screenFx.phase = window._muiRemainMs <= 600 ? 2 : screenFx.age < 700 ? 0 : 1;
         if (window._muiRemainMs === 0) {
-            screenFx.endAge = Math.max(0, screenFx.age - MUI_LEGION_MS);
+            screenFx.endAge = Math.max(0, screenFx.age - totalMs);
             if (screenFx.endAge >= 500) window._muiScreenFx = null;
         }
     }
@@ -675,6 +1019,18 @@ function updateSoulBlades(deltaTime) {
             if (!_muiSpawnBladeWave()) break;
             window._muiWavesSpawned++;
             window._muiWaveAccum -= MUI_WAVE_INTERVAL_MS;
+        }
+    }
+    const canBonus = !window._muiWindupMs && _muiHasAtk()
+        && window._muiWavesSpawned >= MUI_WAVES_TOTAL
+        && (window._muiBonusBladesSpawned || 0) < (window._muiBonusBlades || 0);
+    if (canBonus) {
+        window._muiBonusAccum += deltaTime;
+        while ((window._muiBonusBladesSpawned || 0) < (window._muiBonusBlades || 0)
+            && window._muiBonusAccum >= MUI_BONUS_BLADE_MS) {
+            if (!_muiSpawnBlades(1)) break;
+            window._muiBonusBladesSpawned = (window._muiBonusBladesSpawned || 0) + 1;
+            window._muiBonusAccum -= MUI_BONUS_BLADE_MS;
         }
     }
 
@@ -814,6 +1170,13 @@ function _muiReset() {
     window._muiLastBrokenSlot = -1;
     window._muiWavesSpawned = 0;
     window._muiWaveAccum = 0;
+    window._muiBonusBlades = 0;
+    window._muiBonusBladesSpawned = 0;
+    window._muiBonusAccum = 0;
+    window._muiLegionTotalMs = MUI_LEGION_MS;
+    window._muiHudBonusFlashMs = 0;
+    window._muiWispArriveFlashMs = 0;
+    window._muiWispSeq = 0;
     window._muiArrayCounter = 0;
     window._muiFxCursor = 0;
     window._muiFxSeq = 0;
@@ -861,6 +1224,17 @@ function _muiReset() {
         }
     }
 
+    if (!window._muiWisps) {
+        window._muiWisps = [];
+        for (let i = 0; i < MUI_WISP_POOL_MAX; i++) {
+            window._muiWisps.push({ active: false, sx: 0, sy: 0, cx: 0, cy: 0, age: 0, life: MUI_WISP_LIFE_MS });
+        }
+    } else {
+        for (let i = 0; i < MUI_WISP_POOL_MAX; i++) {
+            window._muiWisps[i].active = false;
+        }
+    }
+
     if (typeof enemies !== 'undefined') {
         for (let i = 0; i < enemies.length; i++) {
             const e = enemies[i];
@@ -868,6 +1242,8 @@ function _muiReset() {
             e._muiArrayUntil = 0;
             e._muiRootedBy = 0;
             e._muiHoldMs = 0;
+            e._muiSunderMs = 0;
+            e._lastDamageSrc = '';
             e._muiSlowEnd = 0;
             e._muiSlowFactor = 1;
             e._muiHitFlashMs = 0;
@@ -897,6 +1273,11 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         MUI_QI_MAX,
+        MUI_QI_DIGIFORM_MULT,
+        MUI_SUNDER_CHANCE,
+        MUI_SUNDER_MS,
+        MUI_BONUS_BLADE_MS,
+        MUI_BONUS_BLADE_MAX,
         MUI_WINDUP_MS,
         MUI_LEGION_MS,
         MUI_WAVES_TOTAL,
@@ -936,5 +1317,9 @@ if (typeof module !== 'undefined' && module.exports) {
         _muiPlaySfx,
         _muiUpdateArray,
         _muiStartLegion,
+        _muiApplySunder,
+        _muiTryRollSunder,
+        _muiInterruptCasts,
+        _muiQiRateMult,
     };
 }

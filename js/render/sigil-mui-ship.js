@@ -176,7 +176,7 @@ function _drawMuiShipStatus() {
     // 2. While Legion runs: rotating talisman ritual circle under ship
     const remainMs = window._muiRemainMs || 0;
     if (remainMs > 0) {
-        const legionMs = typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000;
+        const legionMs = window._muiLegionTotalMs || (typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000);
         const frac = _muiClamp(remainMs / legionMs, 0, 1);
         const groundImg = _muiFxImg('call-sigil');
         ctx.save();

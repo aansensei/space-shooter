@@ -1968,9 +1968,11 @@ window.debugSetYuukiBonus = function () {
         const muiState = document.getElementById('dbgMuiState');
         if (muiState && typeof _hasSigil === 'function' && _hasSigil('mui')) {
             let blades = 0; for (const b of (window._muiBlades || [])) if (b.active) blades++;
+            const bonus = window._muiBonusBlades || 0;
+            const totalS = ((window._muiLegionTotalMs || (typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000)) / 1000).toFixed(1);
             muiState.textContent = `Soul Qi: ${Math.round(window._muiQi || 0)}/100 ${window._muiReady ? '(READY)' : ''}`
-                + ` · Windup: ${((window._muiWindupMs || 0) / 1000).toFixed(1)}s · Legion: ${((window._muiRemainMs || 0) / 1000).toFixed(1)}s · Iron Body: ${window._muiIronLayers || 0}`
-                + ` · Blades: ${blades} · Waves: ${window._muiWavesSpawned || 0}/${typeof MUI_WAVES_TOTAL !== 'undefined' ? MUI_WAVES_TOTAL : 79}`;
+                + ` · Windup: ${((window._muiWindupMs || 0) / 1000).toFixed(1)}s · Legion: ${((window._muiRemainMs || 0) / 1000).toFixed(1)}s/${totalS}s · Iron Body: ${window._muiIronLayers || 0}`
+                + ` · Blades: ${blades} · Waves: ${window._muiWavesSpawned || 0}/${typeof MUI_WAVES_TOTAL !== 'undefined' ? MUI_WAVES_TOTAL : 79}${bonus > 0 ? ` · Bonus: +${bonus}` : ''}`;
         }
         const state = document.getElementById('dbgTyState');
         if (state && _hasSigil('ty')) {

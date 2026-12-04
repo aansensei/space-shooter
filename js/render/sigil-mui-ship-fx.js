@@ -101,7 +101,7 @@ function _drawMuiShipFx() {
     var t = window._muiClock || 0;
     var remainMs = window._muiRemainMs || 0;
     var legionActive = remainMs > 0;
-    var legionTotalMs = typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000;
+    var legionTotalMs = window._muiLegionTotalMs || (typeof MUI_LEGION_MS !== 'undefined' ? MUI_LEGION_MS : 5000);
 
     if (!_muiShipFxState.initialized) {
         _muiShipFxState.lastX = player.x;
@@ -274,8 +274,8 @@ function _drawMuiShipFx() {
             var beadAng = START_ANG + beadFrac * SPAN;
             var bx = player.x + Math.cos(beadAng) * arcR;
             var by = player.y + Math.sin(beadAng) * arcR;
-            var beadThreshold = (b + 1) * 1000;
-            var isLit = remainMs >= beadThreshold - 950;
+            var beadThreshold = ((b + 1) * legionTotalMs) / 5;
+            var isLit = remainMs >= beadThreshold - (legionTotalMs / 5) * 0.95;
             var isCurrent = isLit && remainMs < beadThreshold + 50;
 
             if (isLit) {

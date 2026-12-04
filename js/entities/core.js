@@ -638,7 +638,10 @@ function dealDamage(enemy, source) {
     if (enemy.type === 'ammit' && _ammitAbsorbHit(enemy)) return;
 
     // Marchosias, Last Ward: below 30% HP with the barrier up, the barrier soaks every hit meant for the body, true damage and damage over time included
-    if (enemy.type === 'marchosias' && enemy.hp < enemy.maxHp * 0.30 && (source.damage > 0 || source.percentDamage > 0) && _soakIntoArcBarrier(enemy, source)) return;
+    if (enemy.type === 'marchosias' && enemy.hp < enemy.maxHp * 0.30 && (source.damage > 0 || source.percentDamage > 0) && _soakIntoArcBarrier(enemy, source)) {
+        if (typeof _muiTryRollSunder === 'function') _muiTryRollSunder(enemy, source);
+        return;
+    }
 
     // GOLIATH Alpha/Transforming: bất khả xâm phạm tuyệt đối (Iron Body vĩnh
     // viễn) — không có ngoại lệ nào được xuyên thủng trong pha này.
@@ -699,7 +702,11 @@ function dealDamage(enemy, source) {
         // 30% ngay trong hàm, tiếp tục chảy xuống pipeline chung bên dưới.
         if (enemy._jokerState['Marchosias']) {
             const _barrierResult = _goliathMarchosiasBarrier(enemy, source);
-            if (_barrierResult === 'evaded' || _barrierResult === 'absorbed') return;
+            if (_barrierResult === 'evaded') return;
+            if (_barrierResult === 'absorbed') {
+                if (typeof _muiTryRollSunder === 'function') _muiTryRollSunder(enemy, source);
+                return;
+            }
         }
     }
 
@@ -973,6 +980,7 @@ function dealDamage(enemy, source) {
     }
 
     const oldHP = enemy.hp;
+    const _wasAliveBeforeHit = oldHP > 0 && !enemy._markedForDeath;
     enemy.shield = enemy.shield || 0;
     const isSentinel = enemy.hasOwnProperty('shotsFiredSinceSpecial');
     const isSpaceship = window.skillDSpaceships.includes(enemy);
@@ -992,7 +1000,7 @@ function dealDamage(enemy, source) {
     // bypass, để đè lên cả 2 loại sát thương thường lẫn true damage (boomerang).
     // Back to Motherland (đại kỹ của Remembrance Spirit) mượn cờ isPhoto cho
     // mục đích khác, không phải đòn Photokrystos thật, nên loại trừ riêng.
-    if (enemy.type === 'goliath' && enemy.phase === 'true_form' && (source.isPhoto || source._isPhotoSourced)
+    if (enemy.type === 'goliath' && enemy.phase === 'true_form' && !(enemy._muiSunderMs > 0) && (source.isPhoto || source._isPhotoSourced)
         && source._statSrc !== 'Skill S: Back to Motherland') {
         // docs/combat-scaling-rebalance.md Part 3: partly offsets removing
         // the double Glory application while keeping boss resistance.
@@ -1136,11 +1144,15 @@ function dealDamage(enemy, source) {
 
     // Egregor, Collective Mind
     if (enemy.type === 'egregor' && !source.isTrueDamage) {
+        if (!isSentinel && !isSpaceship && !(enemy.ironBodyHits > 0 && !source._bypassIronBody) && !(enemy._urielIB && !source._bypassIronBody) && typeof _muiTryRollSunder === 'function') {
+            _muiTryRollSunder(enemy, source);
+        }
+        const _egSundered = enemy._muiSunderMs > 0;
         const _allTentDead = !enemy._tentacleHps || enemy._tentacleHps.every(hp => hp <= 0);
         if (!_allTentDead) {
             const _applyTentacleDmg = () => {
                 // Mind Link rage: +5% tentacle DR per stack, max +25%
-                const _rageTentDR = Math.min(_stackCap('egregorRageDR'), (enemy._rageStacks || 0) * 0.05);
+                const _rageTentDR = _egSundered ? 0 : Math.min(_stackCap('egregorRageDR'), (enemy._rageStacks || 0) * 0.05);
                 const _tenDmg = Math.ceil(totalDamage * 0.35 * 0.75 * (1 - _rageTentDR));
                 if (!enemy._tentacleHps) return;
                 const _ti = enemy._tentacleHps.findIndex(hp => hp > 0);
@@ -1177,8 +1189,9 @@ function dealDamage(enemy, source) {
                 _applyTentacleDmg();
                 // ≥4 tentacles lost: normal hits bleed through — 88% DR, hard cap 12% MaxHP
                 if ((enemy._tentaclesLost || 0) >= 4) {
-                    const _bleedDmg = Math.ceil(Math.min(totalDamage * 0.12, enemy.maxHp * 0.12));
+                    const _bleedDmg = Math.ceil(Math.min(_egSundered ? totalDamage : totalDamage * 0.12, enemy.maxHp * 0.12));
                     enemy.hp = Math.max(0, enemy.hp - _bleedDmg);
+                    if (_wasAliveBeforeHit && _bleedDmg > 0) enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
                     enemy._egBodyHitAt = performance.now();
                 }
                 return;
@@ -1189,19 +1202,21 @@ function dealDamage(enemy, source) {
             if (enemy.hp <= 0) return;
             if (Math.random() < 0.05) return;
             let _pierceDmg = Math.min(
-                Math.ceil(totalDamage * 0.30),
+                _egSundered ? Math.ceil(totalDamage) : Math.ceil(totalDamage * 0.30),
                 Math.ceil(enemy.maxHp * 0.20)
             );
-            if (enemy._nullSlashPhase === 'charging') _pierceDmg = Math.ceil(_pierceDmg * 0.70);
+            if (!_egSundered && enemy._nullSlashPhase === 'charging') _pierceDmg = Math.ceil(_pierceDmg * 0.70);
             _pierceDmg = _capPierceBurstDamage(enemy, _pierceDmg);
             enemy.hp = Math.max(0, enemy.hp - _pierceDmg);
+            if (_wasAliveBeforeHit && _pierceDmg > 0) enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
             enemy._egBodyHitAt = performance.now();
             return;
         }
         // All tentacles dead: normal attacks — 50% DR, hard cap 20% MaxHP, applied directly
         if (!source.isPiercing) {
-            const _bodyDmg = Math.min(Math.ceil(totalDamage * 0.50), Math.ceil(enemy.maxHp * 0.20));
+            const _bodyDmg = Math.min(_egSundered ? Math.ceil(totalDamage) : Math.ceil(totalDamage * 0.50), Math.ceil(enemy.maxHp * 0.20));
             enemy.hp = Math.max(0, enemy.hp - _bodyDmg);
+            if (_wasAliveBeforeHit && _bodyDmg > 0) enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
             enemy._egBodyHitAt = performance.now();
             return;
         }
@@ -1438,6 +1453,11 @@ function dealDamage(enemy, source) {
         return;
     }
 
+    // Wraith Warden Soul Sunder rolls after evade and Iron Body checks, before DR is applied.
+    if (!isSentinel && !isSpaceship && typeof _muiTryRollSunder === 'function') {
+        _muiTryRollSunder(enemy, source);
+    }
+
     // Sentinel Parry (khi Glory for Justice active)
     if (isSentinel && gloryForJusticeActive && (source.damage > 0 || source.percentDamage > 0)
         && !source.isTeslaDot && !source.isChainLightning && !source._isWisdomZoneDot) {
@@ -1505,6 +1525,7 @@ function dealDamage(enemy, source) {
         || (enemy.type === 'leviathan' && enemy._afoBreakGraceEnd && currentTime < enemy._afoBreakGraceEnd);
     const _drCap = _drTimedException ? 0.99 : (isSentinel ? 0.65 : 0.85);
     combinedDR = Math.min(_drCap, combinedDR);
+    if (!isSentinel && enemy._muiSunderMs > 0) combinedDR = 0;
     const _veilPreDr = (enemy.type === 'veilshroud' && enemy.inPhantom) ? totalDamage : 0;
     // True damage skips DR; Lion's Roar Burn uses 50% of DR; normal damage uses full DR
     if (!source.isTrueDamage) {
@@ -1515,6 +1536,7 @@ function dealDamage(enemy, source) {
         const _teslaShred = !isSentinel && enemy._teslaAuraUntil && currentTime < enemy._teslaAuraUntil;
         let _teslaDmgMult = 1;
         let _teslaFlatBonus = 0;
+
         if (_teslaShred) {
             const _drCut = Math.min(TESLA_AURA_DR_SHRED, combinedDR);
             combinedDR -= _drCut;
@@ -1571,6 +1593,8 @@ function dealDamage(enemy, source) {
         if (enemy.type === 'goliath' && enemy.phase === 'true_form' && enemy._unbrokenWillUsed) {
             _flatArmor += 550;
         }
+
+        if (!isSentinel && enemy._muiSunderMs > 0) _flatArmor = 0;
 
         if (_teslaShred) {
             const _flatCut = Math.min(TESLA_AURA_FLAT_DR_SHRED, _flatArmor);
@@ -1930,6 +1954,10 @@ function dealDamage(enemy, source) {
         }
     }
 
+    if (_wasAliveBeforeHit && _hpDamageDealt > 0) {
+        enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
+    }
+
     if (enemy.type === 'ammit' && _hpDamageDealt > 0) _ammitRecordLoss(enemy, _hpDamageDealt);
 
     if (enemy.type === 'egregor' && _hpDamageDealt > 0) enemy._egBodyHitAt = performance.now();
@@ -2064,7 +2092,9 @@ function dealDamage(enemy, source) {
         const _laiKepNow = performance.now();
         if (!enemy._laiKepLastAt || _laiKepNow - enemy._laiKepLastAt >= 250) {
             enemy._laiKepLastAt = _laiKepNow;
+            const _lkBefore = enemy.hp;
             enemy.hp = Math.max(0, enemy.hp - 0.225 * player.atk);
+            if (_lkBefore > 0 && enemy.hp <= 0) enemy._lastDamageSrc = 'Capricorn: Compound Interest';
             if (enemy.hp <= 0) enemy._markedForDeath = true;
         }
     }
@@ -2076,6 +2106,7 @@ function dealDamage(enemy, source) {
     if (_hasBuff('tu_huyet') && !isSentinel && enemy.type !== 'goliath' && enemy.hp > 0
         && enemy.hp / (enemy.maxHp || enemy.hp) <= 0.05
         && !enemy.inCoronation && enemy.type !== 'veilshroud_echo') {
+        enemy._lastDamageSrc = 'Scorpio: Death Mark';
         enemy.hp = 0;
         enemy._markedForDeath = true;
         _spawnBloodFlower(enemy.x, enemy.y, enemy.size);
@@ -2091,7 +2122,11 @@ function dealDamage(enemy, source) {
 
     // Sigil: Ocean Hunter (Cancer) — same shape as Death Mark above, own
     // threshold. Sentinels never get finished off by their own sigil.
-    if (!isSentinel) _tryOceanHunterExecute(enemy);
+    if (!isSentinel) {
+        const _ohBefore = enemy.hp;
+        _tryOceanHunterExecute(enemy);
+        if (_ohBefore > 0 && enemy.hp <= 0) enemy._lastDamageSrc = 'Cancer: Ocean Hunter';
+    }
 
     // Leviathan: khi HP về 0 (hoặc đã ≤ 1), spawn death lasers ngay nếu chưa spawn
     if (enemy.type === 'leviathan' && enemy.hp <= 1 && !enemy._deathLaserSpawned) {

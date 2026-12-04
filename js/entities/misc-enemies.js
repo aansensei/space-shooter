@@ -174,6 +174,7 @@ function _thaelisOnDeath(enemy) {
     enemy._deathHandled = true;
     if (enemy.type === 'thaelis') {
         if (!enemy._cocoonCooldownUntil || performance.now() >= enemy._cocoonCooldownUntil) {
+            enemy._fellIntoCocoon = true;
             _spawnThaelisCocoon(enemy);
             _thaelisDeathFxAdd(enemy.x, enemy.y, enemy.size / 2, 'fall');
         } else _thaelisDeathFxAdd(enemy.x, enemy.y, enemy.size / 2, 'slain');

@@ -393,7 +393,7 @@ function _endRun(quit) {
     _ammitReset();
     _resetMarchosiasEffects();
     if (typeof _runFxPoolResets === 'function') _runFxPoolResets();
-    if (typeof _muiReset === 'function' && _muiHasSpec()) _muiReset();
+    if (typeof _muiReset === 'function') _muiReset();
     gameState = "gameover";
     if (window._timelineDistortion && window._timelineDistortion.id !== 'stack_overflow') _clearTimelineDistortion();
     _gameOverPlayTime = performance.now() - gameStartTime;
@@ -997,7 +997,8 @@ function update(rawDeltaTime) {
                 // Mirror Laser: original beam +20% dmg; mirror entity beams
                 // inherit 60% of that (docs/combat-scaling-rebalance.md Part 5)
                 const _mlBuffed = _hasBuff('guong_laze');
-                const _laserDmg = 0.4025 * player.atk * (_mlBuffed ? 1.20 : 1);
+                const _laserDmg = LASER_ATK_RATIO * player.atk * (_mlBuffed ? 1.20 : 1);
+                const _laserPct = LASER_MAXHP_RATIO * (_mlBuffed ? 1.20 : 1);
                 enemies.forEach(enemy => {
                     if (enemy.type === 'abyssal_chain') return;
                     if (enemy.type === 'veilshroud_echo') return;
@@ -1010,7 +1011,7 @@ function update(rawDeltaTime) {
                             if (typeof _urielBarrierBlocksSegment === 'function' && _urielBarrierBlocksSegment(laserX, player.y, enemy.x, enemy.y)) continue;
                             // Laser vs Mar arc barrier: piercing — 30% body DR, barrier takes +15%, sword 25%
                             if (enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0) {
-                                const _lSrc = { damage: _laserDmg, isPiercing: true, _barrierPiercing: true, _statSrc: 'Overload Laser' };
+                                const _lSrc = { damage: _laserDmg, percentDamage: _laserPct, isPiercing: true, _barrierPiercing: true, _statSrc: 'Overload Laser' };
                                 // return true means the barrier's own 15% evade proc fired
                                 // (a full miss) - dealDamage must not run in that case, or the
                                 // laser deals full unreduced body damage right through what's
@@ -1020,7 +1021,7 @@ function update(rawDeltaTime) {
                             } else if (enemy.type === 'leviathan' && enemy.afoShieldActive) {
                                 enemy.afoHitCount = (enemy.afoHitCount || 0) + 1;
                             } else {
-                                dealDamage(enemy, { damage: _laserDmg, isPiercing: true, _statSrc: 'Overload Laser' });
+                                dealDamage(enemy, { damage: _laserDmg, percentDamage: _laserPct, isPiercing: true, _statSrc: 'Overload Laser' });
                             }
                             break;
                         }
@@ -1029,6 +1030,7 @@ function update(rawDeltaTime) {
 
                 if (_mlBuffed && window._mirrorLaserEntities) {
                     const _mlMirrorDmg = _laserDmg * 0.60; // docs/combat-scaling-rebalance.md Part 5
+                    const _mlMirrorPct = _laserPct * 0.60;
                     for (const ent of window._mirrorLaserEntities) {
                         enemies.forEach(enemy => {
                             if (enemy.type === 'abyssal_chain') return;
@@ -1036,12 +1038,12 @@ function update(rawDeltaTime) {
                             if (enemy.inCoronation) return;
                             if (Math.abs(enemy.y - ent.y) < 50) {
                                 if (enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0) {
-                                    const _mlSrc = { damage: _mlMirrorDmg, isPiercing: true, _barrierPiercing: true, _statSrc: 'Overload Laser: Mirror' };
+                                    const _mlSrc = { damage: _mlMirrorDmg, percentDamage: _mlMirrorPct, isPiercing: true, _barrierPiercing: true, _statSrc: 'Overload Laser: Mirror' };
                                     if (!checkMarchosiasArcBarrier(enemy, _mlSrc, enemy.x, enemy.y)) dealDamage(enemy, _mlSrc);
                                 } else if (enemy.type === 'leviathan' && enemy.afoShieldActive) {
                                     enemy.afoHitCount = (enemy.afoHitCount || 0) + 1;
                                 } else {
-                                    dealDamage(enemy, { damage: _mlMirrorDmg, isPiercing: true, _statSrc: 'Overload Laser: Mirror' });
+                                    dealDamage(enemy, { damage: _mlMirrorDmg, percentDamage: _mlMirrorPct, isPiercing: true, _statSrc: 'Overload Laser: Mirror' });
                                 }
                             }
                         });
