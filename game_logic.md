@@ -419,11 +419,11 @@ Element: **Air**, with **+9% ATK**.
 
 **Celestial Libation (ATK):** a **100** point meter fills from kills (+1), overkill on the killing hit (up to +1, overkill divided by Max HP) and Polarity Breaks (+1). Allies never count, and it does not fill while an amphora exists. When full, the **Astral Amphora** forms for 0.8s and rises from just above the ship toward 12% of the screen height over **8s**; a Uriel barrier stops its climb.
 
-* **Zone:** radius **240px** (**+25%** while Skill G is active, capped on phones). Enemies inside move **35%** slower. CC immune enemies ignore the slow but take **15%** more damage from every amphora attack.
+* **Zone:** radius **320px** (**+25%** while Skill G is active, capped on phones). Enemies inside move **35%** slower. CC immune enemies ignore the slow but take **15%** more damage from every amphora attack.
 * **Drinking:** enemy bullets inside the zone are swallowed (Goliath's shots pass through). Every **12** bullets buy one extra pour, with up to **2** waiting.
-* **Lash:** every 400ms, up to **6** of the nearest enemies anywhere on screen take **0.60x ATK + 0.25% Max HP**.
+* **Lash:** every 400ms, up to **6** of the nearest enemies inside the zone take **0.60x ATK + 0.25% Max HP**.
 * **Pour:** every 2s it picks the enemy on screen with the most HP, tilts toward it for 350ms, then pours a stream of lightning that arches over and falls onto its head: everything within **120px** of it takes **3.00x ATK + 2% Max HP** and gets the amphora's pole mark. Enemies behind a Uriel barrier are never picked, and with nothing to pour on, the full vessel waits.
-* **Pole Pulse:** the amphora follows the ship's pole, and a switch bursts across the whole screen for **1.50x ATK** and marks everything hit (1.2s cooldown).
+* **Pole Pulse:** the amphora follows the ship's pole, and a switch bursts across the zone for **1.50x ATK** and marks everything hit (1.2s cooldown).
 * **Skill G resonance:** a Tesla Coil entering the zone gets full stacks once per amphora, and the line from the amphora to each coil in the zone deals **0.50x ATK** every 300ms. Unpaired Energy Orbs in the zone are absorbed for **+0.5s** each, up to **+4s**.
 * **Finale:** it cracks for 600ms, shows the Aquarius constellation for 700ms, then calls up to **10** strikes, 60ms apart, for **4.00x ATK + 3% Max HP** each on the highest HP enemies. With fewer enemies they take turns, up to **3** strikes each.
 

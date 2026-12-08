@@ -650,6 +650,9 @@
         'march-zone-open': 1.36,
         'march-rain-strike': 1.04,
         'march-idle': 0.88,
+        'aquarius-summon': 1.0, 'aquarius-idle': 0.8, 'aquarius-lash': 0.6, 'aquarius-pour-tilt': 0.8,
+        'aquarius-pour': 1.1, 'aquarius-pole-pulse': 0.9, 'aquarius-polarity-break': 0.7,
+        'aquarius-shatter': 1.2, 'aquarius-strike': 0.9,
 
         autoshot: 1.0, charging: 1.0, 'skill-d-charge': 1.0, laser: 1.0,
         'enemy-hit': 0.25, 'enemy-death': 1.0, 'shield-hit': 1.0, 'life-lost': 1.0,
@@ -827,6 +830,7 @@
         leviathanIdleEl: null, // Leviathan flight ambience (wingbeat whoosh + scrap rattle), same native gapless loop
         ammitIdleEl: null,
         marchIdleEl: null, // Marchosias breathing loop, one copy however many are on screen
+        aquariusIdleEl: null, // hum of the Astral Amphora while it is up
         thaelisIdleEl: null,   // thaelis idle bed = 3 gapless loops layered (ambience, armour + breath, axe rattle)
         thaelisGearEl: null,
         thaelisWeaponEl: null,
@@ -886,7 +890,7 @@
         ['ambience', /^(menu-space|ingame)/],
         ['player', /^(autoshot|engine|charg|laser|shift-|yog-|maou-haki)/],
         ['skills', /^(skill-|spirit-|spinner-|photokrystos-|tesla-|chain-lightning|dimensional-rift)/],
-        ['sigils', /^(blood-arrow-|cancer-|dau-|mui-|ty-|enuma-elish-|gate-of-babylon|great-sage-)/],
+        ['sigils', /^(aquarius-|blood-arrow-|cancer-|dau-|mui-|ty-|enuma-elish-|gate-of-babylon|great-sage-)/],
         ['enemies/ammit', /^ammit-/],
         ['enemies/dargruel', /^dargruel-/],
         ['enemies/egregor', /^(egregor-|dimension-break)/],
@@ -937,7 +941,7 @@
         for (const ref of refs[type] || []) if (state[ref]) state[ref].prepare();
     }
     function prepareGameplay() {
-        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-)/;
+        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-|aquarius-)/;
         for (const key of Object.keys(state.pool)) if (!enemy.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src);
     }
     // Decodes everything the title screen needs for its first seconds: the menu theme, the space bed that will play under it
@@ -955,7 +959,8 @@
         return Promise.all(jobs.map(job => job.then(() => { if (onProgress) onProgress(++done, total); })));
     }
     function prepareSigil(id) {
-        if (id === 'dau' || id === 'ty' || id === 'mui') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
+        if (id === 'aquarius' && state.aquariusIdleEl) state.aquariusIdleEl.prepare();
+        if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
     }
 
     // Kanade's boss-wave cutscene stops time, and nothing is allowed to make a
@@ -1412,7 +1417,7 @@
     }
     // Read-only view of which sustained loops are running right now and at what gain, for audits and tests.
     function debugLoops() {
-        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl', 'marchIdleEl'];
+        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl', 'marchIdleEl', 'aquariusIdleEl'];
         const out = {};
         for (const n of names) out[n.replace(/El$/, '')] = !!(state[n] && !state[n].paused);
         out.duelLoops = Array.from(_duelLoops.keys());
@@ -1711,6 +1716,7 @@
             leviathanIdle: !!(state.leviathanIdleEl && !state.leviathanIdleEl.paused),
             ammitIdle: !!(state.ammitIdleEl && !state.ammitIdleEl.paused),
             marchIdle: !!(state.marchIdleEl && !state.marchIdleEl.paused),
+            aquariusIdle: !!(state.aquariusIdleEl && !state.aquariusIdleEl.paused),
             thaelisIdle: !!(state.thaelisIdleEl && !state.thaelisIdleEl.paused),
             thaelisGear: !!(state.thaelisGearEl && !state.thaelisGearEl.paused),
             thaelisWeapon: !!(state.thaelisWeaponEl && !state.thaelisWeaponEl.paused),
@@ -1720,7 +1726,7 @@
         };
         // a second pause while already paused sees every loop stopped, so it keeps what the first one saw
         if (_earlier) for (const k of Object.keys(_pauseSnapshot)) if (_earlier[k]) _pauseSnapshot[k] = true;
-        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.marchIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
+        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.marchIdleEl, state.aquariusIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
             .forEach(el => { if (el) { try { el.pause(); } catch (_) {} } });
     }
     function resumeAll() {
@@ -1753,6 +1759,7 @@
         if (s.leviathanIdle && state.leviathanIdleEl) try { state.leviathanIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.ammitIdle && state.ammitIdleEl) try { state.ammitIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.marchIdle && state.marchIdleEl) try { state.marchIdleEl.play().catch(() => {}); } catch (_) {}
+        if (s.aquariusIdle && state.aquariusIdleEl) try { state.aquariusIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisIdle && state.thaelisIdleEl) try { state.thaelisIdleEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisGear && state.thaelisGearEl) try { state.thaelisGearEl.play().catch(() => {}); } catch (_) {}
         if (s.thaelisWeapon && state.thaelisWeaponEl) try { state.thaelisWeaponEl.play().catch(() => {}); } catch (_) {}
@@ -1983,6 +1990,8 @@
     function stopAmmitIdle() { stopLoop('ammitIdleEl'); }
     function startMarchIdle() { startLoop('marchIdleEl', 'march-idle'); }
     function stopMarchIdle() { stopLoop('marchIdleEl'); }
+    function startAquariusIdle() { startLoop('aquariusIdleEl', 'aquarius-idle'); }
+    function stopAquariusIdle() { stopLoop('aquariusIdleEl'); }
     // 3 quiet loops of different lengths so they drift apart and the bed never repeats as one
     function startThaelisIdle() { startLoop('thaelisIdleEl', 'thaelis-idle'); startLoop('thaelisGearEl', 'thaelis-idle-gear'); startLoop('thaelisWeaponEl', 'thaelis-idle-weapon'); }
     function stopThaelisIdle() { stopLoop('thaelisIdleEl'); stopLoop('thaelisGearEl'); stopLoop('thaelisWeaponEl'); }
@@ -2040,6 +2049,14 @@
         _makePool('tesla-bolt-launch', 'assets/audio/sfx/skills/tesla-bolt-launch.mp3', 5);
         _makePool('skill-g-activate', 'assets/audio/sfx/skills/skill-g-activate.mp3', 1);
         _makePool('skill-a-activate', 'assets/audio/sfx/skills/skill-a-activate.mp3', 2);
+        _makePool('aquarius-summon', 'assets/audio/sfx/sigils/aquarius-summon.mp3', 1, false, true);
+        _makePool('aquarius-lash', 'assets/audio/sfx/sigils/aquarius-lash.mp3', 3, false, true);
+        _makePool('aquarius-pour-tilt', 'assets/audio/sfx/sigils/aquarius-pour-tilt.mp3', 2, false, true);
+        _makePool('aquarius-pour', 'assets/audio/sfx/sigils/aquarius-pour.mp3', 2, false, true);
+        _makePool('aquarius-pole-pulse', 'assets/audio/sfx/sigils/aquarius-pole-pulse.mp3', 2, false, true);
+        _makePool('aquarius-polarity-break', 'assets/audio/sfx/sigils/aquarius-polarity-break.mp3', 3, false, true);
+        _makePool('aquarius-shatter', 'assets/audio/sfx/sigils/aquarius-shatter.mp3', 1, false, true);
+        _makePool('aquarius-strike', 'assets/audio/sfx/sigils/aquarius-strike.mp3', 4, false, true);
         _makeTyPool('ty-flame-full', 'skill-s-summon.mp3');
         _makeTyPool('ty-devour', 'dimension-break.mp3');
         _makeTyPool('ty-array-open', 'skill-s-summon.mp3');
@@ -2293,6 +2310,8 @@
         state.ammitIdleEl.setSrc('assets/audio/sfx/enemies/ammit/ammit-idle.mp3');
         state.marchIdleEl = _makeBufferLoop();
         state.marchIdleEl.setSrc('assets/audio/sfx/enemies/marchosias/march-idle.mp3');
+        state.aquariusIdleEl = _makeBufferLoop();
+        state.aquariusIdleEl.setSrc('assets/audio/sfx/sigils/aquarius-idle.mp3');
         state.thaelisIdleEl = _makeBufferLoop();
         state.thaelisIdleEl.setSrc('assets/audio/sfx/enemies/thaelis/thaelis-idle.mp3');
         state.thaelisGearEl = _makeBufferLoop();
@@ -2375,6 +2394,7 @@
         startLeviathanIdle, stopLeviathanIdle,
         startAmmitIdle, stopAmmitIdle, stopAmmitCues,
         startMarchIdle, stopMarchIdle,
+        startAquariusIdle, stopAquariusIdle,
         startThaelisIdle, stopThaelisIdle,
         startUrielIdle, stopUrielIdle,
         startUrielSwordHover, stopUrielSwordHover,
