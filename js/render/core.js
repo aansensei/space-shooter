@@ -2569,7 +2569,7 @@ function draw(deltaTime) {
         drawShadowOrbs();
         drawGateOfBabylon();
         drawEnumaElish();
-        drawMirrorLaserColumns();
+        _urielDrawCut(drawMirrorLaserColumns);
         drawGoldenArrowSweep();
         bladeArcProjectiles.forEach(drawBladeArcProjectile);
         if (typeof _drawGreatSageEffects === 'function') _drawGreatSageEffects();
@@ -2641,17 +2641,17 @@ function draw(deltaTime) {
         spirits.forEach(drawSpirit);
         photoBrangs.forEach(drawPhotoBrang);
         if (primevalSummonEffect) drawPrimevalSummonEffect(primevalSummonEffect);
-        if (typeof _drawSkillSVfx === 'function') _drawSkillSVfx();
+        if (typeof _drawSkillSVfx === 'function') _urielDrawCut(_drawSkillSVfx);
         if (deathStar) { drawDeathStar(); drawSkillDMarks(); }
-        drawSkillDLasers();
-        drawSkillDBolts();
+        _urielDrawCut(drawSkillDLasers);
+        _urielDrawCut(drawSkillDBolts);
 
         _drawCapricornMountain();
 
         if (laserActive) {
             playerClones.forEach(clone => drawPlayer(0.45, clone.xOffset));
             drawLaser();
-            if (window._mirrorLaserEntities) drawMirrorLaserEntities();
+            if (window._mirrorLaserEntities) _urielDrawCut(drawMirrorLaserEntities);
         }
         _drawPiscesCurrent();
         _drawPiscesAura();
@@ -2748,7 +2748,7 @@ function draw(deltaTime) {
         _drawRaphaelWisdomZones();
         if (skillFState !== 'ready') {
             const _fT0 = performance.now();
-            drawSkillF();
+            _urielDrawCut(drawSkillF);
             window._lastFDrawMs = performance.now() - _fT0;
         }
         if (skillDCharging) drawSkillDCharging();

@@ -872,3 +872,38 @@ function _drawUrielSwordTelegraphs() {
         _drawLaunchTelegraph(e.x, e.y, _urielSwordAimAngle(e), (now - e._swordChargeStart) / 500, 46);
     }
 }
+
+// Draws a player attack with everything inside or behind a Uriel barrier (seen from the ship) cut away, the same
+// area the barrier protects from damage.
+function _urielDrawCut(draw) {
+    const barriers = window._urielBarriers;
+    if (!barriers || !barriers.length) { draw(); return; }
+    ctx.save();
+    for (const b of barriers) {
+        // The shadow is the hull of the four corners and the same corners pushed far away from the ship.
+        const points = [];
+        for (const [x, y] of [[-b.w / 2, -b.h / 2], [b.w / 2, -b.h / 2], [b.w / 2, b.h / 2], [-b.w / 2, b.h / 2]]) {
+            const cx = b.x + x, cy = b.y + y;
+            points.push([cx, cy], [player.x + (cx - player.x) * 40, player.y + (cy - player.y) * 40]);
+        }
+        points.sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+        const turn = (o, a, c) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+        const half = list => {
+            const out = [];
+            for (const p of list) {
+                while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+                out.push(p);
+            }
+            out.pop();
+            return out;
+        };
+        const hull = half(points).concat(half(points.slice().reverse()));
+        ctx.beginPath();
+        ctx.rect(-4000, -4000, canvas.width + 8000, canvas.height + 8000);
+        hull.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.closePath();
+        ctx.clip('evenodd');
+    }
+    draw();
+    ctx.restore();
+}

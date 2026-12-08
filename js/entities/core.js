@@ -635,8 +635,9 @@ function dealDamage(enemy, source) {
     if (window._capMountain && (enemy.hasOwnProperty('shotsFiredSinceSpecial') || enemy.role || window.skillDSpaceships.includes(enemy))
         && _capBlocksSource(source, enemy)) return;
     if (enemy.type === 'abyssal_chain') return;
-    // Nothing from the player's side gets past a Uriel barrier. Damage over time already on a target keeps ticking.
-    if (window._urielBarriers?.length && !source._isSthDot && !source._isTyVenomDot
+    // Nothing from the player's side gets past a Uriel barrier. Damage over time already on a target keeps ticking, and the
+    // Overload Laser checks each beam against the barrier itself, since every clone fires from its own spot.
+    if (window._urielBarriers?.length && !source._isSthDot && !source._isTyVenomDot && source._statSrc !== 'Overload Laser'
         && !(enemy.hasOwnProperty('shotsFiredSinceSpecial') || enemy.role || window.skillDSpaceships?.includes(enemy))
         && _urielBarrierShields(enemy)) return;
     if (enemy.type === 'ammit' && _ammitAbsorbHit(enemy)) return;
