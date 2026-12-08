@@ -170,7 +170,8 @@ function _aqResetState(state) {
 function _aqIsValidTarget(e, targetableFn) {
     if (!e || e.hp <= 0 || e._markedForDeath || e._stealthed || e.inCoronation) return false;
     if (e._deathPhase || e.dyingLaserPhase) return false;
-    if (e.type === 'thaelis_guard' || e.type === 'thaelis_cocoon' || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo') return false;
+    // Cocoon Guards are fair game: they only shrug off damage over time, and every hit here is direct
+    if (e.type === 'thaelis_cocoon' || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo') return false;
     if (e.type && e.type.startsWith('enemy_bullet')) return false;
     if (typeof targetableFn === 'function' && !targetableFn(e)) return false;
     return true;
