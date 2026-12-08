@@ -45,6 +45,10 @@ When **Glory for Justice** is active, all friendly damage is multiplied by **1.5
 
 ---
 
+**Erasing ally fire:** an enemy attack that wipes shots removes only the ordinary auto shots of the ship and the Sentinels. Charged shots, spears, skill and sigil projectiles pass through. The one exception is **Uriel's barrier**, which stops everything from the player's side: projectiles that fly into it vanish, and an enemy behind it (seen from the ship) takes no damage from lasers, sweeps, skills or sigils. Damage over time already on a target keeps ticking.
+
+---
+
 ## Player Stats & Attacks
 
 Every friendly damage number below (and every Sigil/Sentinel number elsewhere in this doc) is expressed as a percentage of the player's own **ATK** stat, which stays constant across rebalances. ATK starts at a base value and grows two ways: **+3%/wave up to Wave 18** (plateaus at +50%), and a flat bonus per equipped Sigil (each of the 15 grants a different amount, from 4% to 20%: less for a kit that already multiplies damage or defends well, more for one that needs raw ATK, and the most for Pisces, which has no attack of its own).
@@ -477,7 +481,7 @@ A shifting entity that phases in and out of reality to avoid damage and punish c
 **Passive — Void Echo (Phantom Portal)** — On death, leaves an **untargetable, immortal Phantom Portal** at the death position. When Veilshroud enters this form, the wave system counts it as dead, so the wave can progress without waiting for the portal to collapse.
 
 - **Seconds 0–3:** the portal births **real Apostles**, 2 every **600ms** (~10 total). Each is telegraphed by a dark patch at its spawn spot for 450ms before it forms. Apostle HP = `max(60, ceil(0.30 × total damage this Veilshroud took while in Phantom over its lifetime))`. Portal Apostles move **10% slower** than a normal wave Apostle.
-- **Second 5:** the portal **collapses**. White core flash, screen shake, and every ally-side projectile (bullets and Arc Blades) within **345px** is erased. A Player inside 345px at the instant of collapse loses **1 life** (the normal save stack still applies: Dream Realm, Great Sage, Yog-Sothoth, Skill A's orb, Final Defense).
+- **Second 5:** the portal **collapses**. White core flash, screen shake, and every ordinary ally shot within **345px** is erased. A Player inside 345px at the instant of collapse loses **1 life** (the normal save stack still applies: Dream Realm, Great Sage, Yog-Sothoth, Skill A's orb, Final Defense).
 - The collapse leaves a **2-second** damage zone (345px, ticks every 500ms, 4 ticks): **Sentinels take 1.5% of the dead Veilshroud's scaled HP per tick** (about 6% of a Sentinel's Max HP early in a run); the Player takes no life loss from the zone, only from the collapse itself.
 - The portal is fully immune to all damage and CC for its whole lifetime. It is drawn beneath every bullet, ship and enemy, and shows no HP number. When Veilshroud dies its body folds into its core over about half a second as the portal opens out of the same spot. During the last 2 seconds the vortex is drawn in toward its core and the core turns white-hot, and the collapse is a flash with rays thrown outward before the zone settles.
 - **Echo Mantle:** every enemy standing inside the portal's **345 px** radius while it lives, and inside the damage zone for the **2 seconds** after the collapse, takes **10% less damage**, added to its other DR and subject to the usual cap. Bullets, Sentinels and the portal itself are not covered. A dashed violet ring marks each enemy it covers.
@@ -756,7 +760,7 @@ Leviathan's only active attack. It fires automatically after the **All for One**
 
 1. A full red warning ring appears around Leviathan for **1 second**.
 2. A **360° laser** sweeps the entire screen, starting from a fixed angle and completing a full rotation. The sweep lasts approximately **1.5 seconds**.
-3. The laser deals true damage to everything it crosses: hitting the player costs **1 life** (subject to normal protection layers); hitting a Sentinel deals **5% of that Sentinel's Max HP × AFO shield hits per tick**, capped at **50% of Max HP** (the cap is reached at 10 shield hits). It also erases ally bullets in its path, while Skill A orbs, Sol Arrows and Shadow Twin orbs pass through it.
+3. The laser deals true damage to everything it crosses: hitting the player costs **1 life** (subject to normal protection layers); hitting a Sentinel deals **5% of that Sentinel's Max HP × AFO shield hits per tick**, capped at **50% of Max HP** (the cap is reached at 10 shield hits). It also burns the ordinary shots in its path.
 4. The sweep cannot be blocked, deflected, or avoided by Yog-Sothoth Domain.
 
 ---

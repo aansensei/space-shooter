@@ -58,6 +58,12 @@ function _marchSweepHit(ax, ay, bx, by, radius) {
     return x * x + y * y <= radius * radius;
 }
 
+// An enemy attack can only erase the ship's and the Sentinels' ordinary shots. Skill and sigil projectiles pass
+// through it; Uriel's barrier is the one thing that stops them (js/entities/uriel.js).
+function _isOrdinaryShot(p) {
+    return !!p && (p.type === 'player_auto' || p.type === 'sentinel_auto');
+}
+
 function _marchCutsShot(p, ax, ay, radius = 4) {
     if (!p || (p.type !== 'player_auto' && p.type !== 'sentinel_auto')) return false;
     return _marchCutsPath(ax, ay, p.x, p.y, radius, true);

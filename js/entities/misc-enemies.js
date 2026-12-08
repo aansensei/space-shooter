@@ -535,7 +535,7 @@ function _castThaelisWave(enemy, forceClose = false) {
     if (window.AudioMgr) window.AudioMgr.playSfxAt('thaelis-wave-charge', enemy.x, enemy.y);
 }
 
-// The wave cuts every ally shot (the ship's bullets, Sentinel spears, spirit bullets) that crosses its front or its trail.
+// The wave cuts the ordinary shots that cross its front or its trail.
 function _thaelisWaveCutShots(w) {
     const lists = [bullets, spiritBullets];
     const ca = Math.cos(w.angle), sa = Math.sin(w.angle);
@@ -543,7 +543,7 @@ function _thaelisWaveCutShots(w) {
         const list = lists[li];
         for (let j = list.length - 1; j >= 0; j--) {
             const b = list[j];
-            if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+            if (!_isOrdinaryShot(b) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
             const dx = b.x - w.ox, dy = b.y - w.oy, rad = (b.size || 6) * 0.5;
             const t = dx * ca + dy * sa, d = Math.abs(-dx * sa + dy * ca);
             if (d >= w.halfWidth + rad || t < w.s - THAELIS_WAVE_BODY || t > w.s + rad) continue;
@@ -625,7 +625,7 @@ function _thaelisStrikeSlash(s) {
         const list = li === 0 ? bullets : spiritBullets;
         for (let j = list.length - 1; j >= 0; j--) {
             const b = list[j];
-            if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !_thaelisSlashHits(s, b.x, b.y, (b.size || 6) * 0.5)) continue;
+            if (!_isOrdinaryShot(b) || !Number.isFinite(b.x) || !Number.isFinite(b.y) || !_thaelisSlashHits(s, b.x, b.y, (b.size || 6) * 0.5)) continue;
             if (_thaelisCutFx.length < 24) _thaelisCutFx.push({ x: b.x, y: b.y, angle: s.angle, age: 0 });
             list.splice(j, 1);
         }
