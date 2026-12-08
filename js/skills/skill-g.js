@@ -26,7 +26,9 @@ function activateSkillG() {
 function endSkillG() {
     skillGActive = false;
     if (window.AudioMgr) window.AudioMgr.stopSkillGLoop();
-    const explosionProps = { damage: 0.023 * player.atk, _statSrc: 'Skill G: Tesla Coil' };
+    const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+    const _coilDmgMult = _hasBuff('ky_su_dien') ? 1.30 : 1;
+    const explosionProps = { damage: 0.023 * player.atk * _coilDmgMult * _aqGMult, _statSrc: 'Skill G: Tesla Coil' };
     const explosionRadius = ENERGY_ORB_SIZE * 5;
 
     energyOrbs.forEach(orb => {
@@ -43,6 +45,7 @@ function endSkillG() {
 
     teslaCoils.forEach(coil => {
         addExplosion(coil.x, coil.y, explosionRadius, 'cyan');
+        if (_hasBuff('luong_nghi_loi_an') && typeof _aqEmitMatrixCoilStarBloom === 'function') _aqEmitMatrixCoilStarBloom(coil.x, coil.y);
         enemies.forEach(enemy => {
             if (enemy._stealthed) return; // Uriel mid-Camouflage: fully invisible and untargetable
             let enemyRadius = enemy.type.startsWith('enemy_bullet') ? enemy.size : enemy.size / 2;
@@ -160,7 +163,8 @@ function updateEnergyOrbs(deltaTime, currentTime) {
 
                         linksProcessed.add(orb.linkedTo.id);
                     } else if (!energyOrbs.includes(orb2)) {
-                        const explosionProps = { damage: 0.0115 * player.atk, _statSrc: 'Skill G: Tesla Coil' };
+                        const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+                        const explosionProps = { damage: 0.0115 * player.atk * _aqGMult, _statSrc: 'Skill G: Tesla Coil' };
                         const explosionRadius = orb.size * 5;
                         addExplosion(orb.x, orb.y, explosionRadius, 'cyan');
                         enemies.forEach(enemy => {
@@ -174,32 +178,18 @@ function updateEnergyOrbs(deltaTime, currentTime) {
                     }
                 }
             } else {
-                // Sigil: Chain Lightning — an energy orb that never paired into a
-                // Tesla coil grants a stacking dmg buff, and (if Skill A has room)
-                // gets siphoned into an extra Skill A orb instead of exploding.
-                if (_hasBuff('set_day_chuyen') && skillGActive) {
-                    if (!window._sdcDmgStacks) window._sdcDmgStacks = [];
-                    window._sdcDmgStacks = window._sdcDmgStacks.filter(t => t > currentTime);
-                    if (window._sdcDmgStacks.length < _stackCap('chainLightning')) window._sdcDmgStacks.push(currentTime + 5000);
-                }
-                if (_hasBuff('set_day_chuyen') && skillAOrbs.length < maxSkillAOrbs) {
-                    const _orbSize = _hasBuff('xuyen_pha') ? 8 * 1.30 : 8;
-                    skillAOrbs.push({ angle: 0, radius: 0, target: null, x: orb.x, y: orb.y, speed: 0, size: _orbSize, isDefensive: false });
-                    createParticles(orb.x, orb.y, 10, '#00e5ff', 2, 5);
-                    orbsToDestroy.add(orb);
-                } else {
-                    const explosionProps = { damage: 0.0115 * player.atk, _statSrc: 'Skill G: Tesla Coil' };
-                    const explosionRadius = orb.size * 5;
-                    addExplosion(orb.x, orb.y, explosionRadius, 'cyan');
-                    enemies.forEach(enemy => {
-                        if (enemy._stealthed) return; // Uriel mid-Camouflage: fully invisible and untargetable
-                        let enemyRadius = enemy.type.startsWith('enemy_bullet') ? enemy.size : enemy.size / 2;
-                        if (Math.hypot(enemy.x - orb.x, enemy.y - orb.y) < explosionRadius + enemyRadius) {
-                            dealDamage(enemy, explosionProps);
-                        }
-                    });
-                    orbsToDestroy.add(orb);
-                }
+                const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+                const explosionProps = { damage: 0.0115 * player.atk * _aqGMult, _statSrc: 'Skill G: Tesla Coil' };
+                const explosionRadius = orb.size * 5;
+                addExplosion(orb.x, orb.y, explosionRadius, 'cyan');
+                enemies.forEach(enemy => {
+                    if (enemy._stealthed) return; // Uriel mid-Camouflage: fully invisible and untargetable
+                    let enemyRadius = enemy.type.startsWith('enemy_bullet') ? enemy.size : enemy.size / 2;
+                    if (Math.hypot(enemy.x - orb.x, enemy.y - orb.y) < explosionRadius + enemyRadius) {
+                        dealDamage(enemy, explosionProps);
+                    }
+                });
+                orbsToDestroy.add(orb);
             }
             continue;
         }
@@ -237,23 +227,10 @@ function updateEnergyOrbs(deltaTime, currentTime) {
                         dotMap.set(enemy, currentTime);
                     }
                     if (currentTime - dotMap.get(enemy) >= 250) {
-                        const _teslaDmgMult = _hasBuff('ky_su_dien') ? 1.30 : 1; // docs/combat-scaling-rebalance.md Part 5
+                        const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+                        const _teslaDmgMult = (_hasBuff('ky_su_dien') ? 1.30 : 1) * _aqGMult;
                         dealDamage(enemy, { damage: 0.08 * player.atk * _teslaDmgMult, isTeslaDot: true });
                         dotMap.set(enemy, currentTime);
-                        if (_hasBuff('set_day_chuyen') && Math.random() < 0.50) {
-                            let _closest = null, _closestDist = Infinity;
-                            for (const _oe of enemies) {
-                                if (_chainBlocked(enemy, _oe)) continue;
-                                if (_oe === enemy || _oe.type.startsWith('enemy_bullet') || _oe.inCoronation || _oe._stealthed) continue;
-                                const _d = Math.hypot(_oe.x - enemy.x, _oe.y - enemy.y);
-                                if (_d < 150 && _d < _closestDist) { _closest = _oe; _closestDist = _d; }
-                            }
-                            if (_closest) {
-                                const _teslaChain = { damage: 0.08 * player.atk * _teslaDmgMult, isTeslaDot: true, isChainLightning: true };
-                                if (!_soakIntoArcBarrier(_closest, _teslaChain)) dealDamage(_closest, _teslaChain);
-                                chainLightningEffects.push({ x1: enemy.x, y1: enemy.y, x2: _closest.x, y2: _closest.y, lifetime: 200, maxLifetime: 200 });
-                            }
-                        }
                     }
                 } else {
                     if (orb.linkedTo.dotTargets.has(enemy)) {
@@ -315,7 +292,8 @@ function updateTeslaCoils(deltaTime, currentTime) {
         _updateCoilBoltVolley(coil, deltaTime);
 
         if (coil.hp <= 0) {
-            const _coilDmgMult = _hasBuff('ky_su_dien') ? 1.30 : 1; // docs/combat-scaling-rebalance.md Part 5
+            const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+            const _coilDmgMult = (_hasBuff('ky_su_dien') ? 1.30 : 1) * _aqGMult;
             const explosionProps = { damage: 0.023 * player.atk * _coilDmgMult, _statSrc: 'Skill G: Tesla Coil' };
             addExplosion(coil.x, coil.y, coil.auraRadius, 'electric_blue');
             teslaRings.push({ x: coil.x, y: coil.y, r0: coil.size, r1: coil.auraRadius * 1.15, life: 420, maxLife: 420 });
@@ -507,7 +485,8 @@ function updateTeslaBolts(deltaTime, currentTime) {
             if (!_teslaBoltTargetable(hitTarget) || b.hitEnemies.has(hitTarget)) continue;
             if (Math.hypot(hitTarget.x - b.x, hitTarget.y - b.y) >= hitTarget.size / 2 + 9) continue;
             b.hitEnemies.add(hitTarget);
-            const _mult = _hasBuff('ky_su_dien') ? 1.30 : 1;
+            const _aqGMult = typeof _aqSkillGAtkMult === 'function' ? _aqSkillGAtkMult() : 1;
+            const _mult = (_hasBuff('ky_su_dien') ? 1.30 : 1) * _aqGMult;
             addExplosion(b.x, b.y, 30, 'electric_blue');
             teslaRings.push({ x: b.x, y: b.y, r0: 6, r1: 30, life: 240, maxLife: 240 });
             createParticles(b.x, b.y, 6, '#ffffff', 2, 7);

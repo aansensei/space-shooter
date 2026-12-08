@@ -128,6 +128,7 @@ function _completeSigilPicker(sigilId) {
 }
 
 function _onSigilApplied(sigilId, buffId) {
+    if (buffId === 'luong_nghi_loi_an' || buffId === 'thien_ha_quan_dinh') { if (typeof _aqSprites === 'function') _aqSprites(); }
     if (buffId === 'dong_chay_luan_hoi') { _piscesReset(); _piscesSprites(); }
     if (buffId === 'coi_mong') _piscesSprites();
     if (buffId === 'bong_doi')     { window._bongDoiHitCount = 0; window._bongDoiCharging = false; window._bongDoiCooldownEnd = 0; }

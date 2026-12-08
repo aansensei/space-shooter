@@ -7,7 +7,7 @@ function _hasAnyDebuff(enemy) {
     if ((enemy.vulnStacks || 0) > 0) return true;
     if (enemy.soulReaver) return true;
     if (enemy._slowEnd && now < enemy._slowEnd) return true;
-    if (enemy._dtuSlow) return true;
+    if (typeof _aqHasDebuff === 'function' && _aqHasDebuff(enemy)) return true;
     if ((enemy._nocToiStacks || 0) > 0) return true;
     if (enemy._yogMark) return true;
     if (enemy._inDimensionalRift) return true;
@@ -26,7 +26,7 @@ function _goliathDebuffStackCount(enemy) {
     let n = enemy.vulnStacks || 0;
     if (enemy.soulReaver) n += 1;
     if (enemy._slowEnd && now < enemy._slowEnd) n += 1;
-    if (enemy._dtuSlow) n += 1;
+    if (typeof _aqHasDebuff === 'function' && _aqHasDebuff(enemy)) n += 1;
     n += enemy._nocToiStacks || 0;
     if (enemy._yogMark) n += 1;
     if (enemy._inDimensionalRift) n += 1;
@@ -133,6 +133,7 @@ function handleEnemyKill(enemy) {
     _leoOnEnemyKill(enemy);
     _dauOnEnemyKill(enemy);
     _tyOnEnemyKill(enemy);
+    if (typeof _aqOnEnemyKill === 'function') _aqOnEnemyKill(enemy);
     if (typeof _muiOnEnemyKill === 'function') _muiOnEnemyKill(enemy);
     if (window.AudioMgr) {
         window.AudioMgr.playSfxAt('enemy-death', enemy.x, enemy.y);
@@ -227,7 +228,7 @@ function handleEnemyKill(enemy) {
     }
 
     if (skillGCharge < 100) {
-        const _gChargeGain = 0.5 * (_hasBuff('set_day_chuyen') ? 1.35 : 1) * (_hasBuff('dong_chay_luan_hoi') ? 1.35 : 1) * (_hasBuff('ky_su_dien') ? 1.10 : 1); // Chain Lightning: +35%, Cycle of Flow: +35% (docs/combat-scaling-rebalance.md Part 5), Circuit Engineer: +10%
+        const _gChargeGain = 0.5 * (_hasBuff('luong_nghi_loi_an') ? 1.35 : 1) * (_hasBuff('dong_chay_luan_hoi') ? 1.35 : 1) * (_hasBuff('ky_su_dien') ? 1.10 : 1); // Twin Pole Verdict: +35%, Cycle of Flow: +35%, Circuit Engineer: +10%
         if (_hasBuff('dong_chay_luan_hoi')) _piscesChargeBoost('G');
         skillGCharge = Math.min(100, skillGCharge + _gChargeGain);
     }
@@ -307,13 +308,15 @@ function fireAutoShot() {
 
     for (let i = 0; i < numBullets; i++) {
         const angle = baseAngle + startAngle + (i * angleStep);
-        bullets.push({
+        const _autoBullet = {
             x: player.x, y: player.y - player.height / 2,
             vx: Math.cos(angle) * 13.44 * speedMultiplier, vy: Math.sin(angle) * 13.44 * speedMultiplier,
             damage: 0.16 * player.atk, size: 6.5, type: 'player_auto',
             applyVuln: true, vulnChance: 0.28,
             _muiTenVangCrit: _isCritVolley,
-        });
+        };
+        if (typeof _aqTagPlayerBullet === 'function') _aqTagPlayerBullet(_autoBullet);
+        bullets.push(_autoBullet);
     }
 
     // Twin Blades: 15% chance per auto-fire volley to fire an arc blade (same as the spirit's)
@@ -337,12 +340,14 @@ function fireChargedBullet(multiplier) {
     if (window._tutorialActive) window._tutorialChargeFired?.();
     if (window.AudioMgr) window.AudioMgr.playSfx('charged-shot');
     const baseSize = 5;
-    bullets.push({
+    const _chargedBullet = {
         x: player.x, y: player.y - player.height / 2,
         vx: 0, vy: -10,
         damage: multiplier, size: (baseSize * multiplier) * 1.1,
         type: 'player_charged', hitEnemies: []
-    });
+    };
+    if (typeof _aqTagPlayerBullet === 'function') _aqTagPlayerBullet(_chargedBullet);
+    bullets.push(_chargedBullet);
     createParticles(player.x, player.y - player.height / 2, 3, 'yellow', 2, 4);
 }
 
@@ -651,6 +656,7 @@ function dealDamage(enemy, source) {
     // GOLIATH Alpha/Transforming: bất khả xâm phạm tuyệt đối (Iron Body vĩnh
     // viễn) — không có ngoại lệ nào được xuyên thủng trong pha này.
     if (enemy.type === 'goliath' && enemy.phase !== 'true_form') return;
+    if ((source.type === 'player_auto' || source.type === 'player_charged') && typeof _aqOnShipBulletHit === 'function') _aqOnShipBulletHit(enemy, source);
 
     // GOLIATH đang chạy chuỗi hiệu ứng nổ chết: bỏ qua mọi damage tới thêm.
     if (enemy.type === 'goliath' && enemy._deathPhase) return;
@@ -1059,15 +1065,6 @@ function dealDamage(enemy, source) {
     // Compound Interest stacks: +0.5% damage each, up to +40%.
     if (_hasBuff('lai_kep') && window._capStacks > 0) {
         totalDamage = Math.ceil(totalDamage * _capDamageMult());
-    }
-
-    // Sigil: Chain Lightning — unpaired Skill G energy orbs grant a stacking dmg buff (max 6x, 5s each)
-    if (_hasBuff('set_day_chuyen') && window._sdcDmgStacks && window._sdcDmgStacks.length > 0) {
-        const _sdcNow = performance.now();
-        window._sdcDmgStacks = window._sdcDmgStacks.filter(t => t > _sdcNow);
-        if (window._sdcDmgStacks.length > 0) {
-            totalDamage = Math.ceil(totalDamage * (1 + window._sdcDmgStacks.length * 0.08)); // docs/combat-scaling-rebalance.md Part 5
-        }
     }
 
     // Sigil: Circuit Engineer — any active debuff on the target (slow, DoT, Vulnerability,
@@ -1985,8 +1982,15 @@ function dealDamage(enemy, source) {
     // sequence. Pinning it here inside dealDamage rather than waiting for the
     // next updateGoliath() matters: a caller that kills and splices the enemy
     // immediately after this same call still sees the settled value.
+    const _aqPreSettleHp = enemy.hp;
     _goliathSettleLethalHp(enemy);
-    if (enemy.hp <= 0) enemy._markedForDeath = true;
+    if (enemy.hp <= 0) {
+        enemy._markedForDeath = true;
+        if (_wasAliveBeforeHit && !enemy._aqOverkillCounted) {
+            enemy._aqOverkillCounted = true;
+            if (typeof _aqOnOverkill === 'function') _aqOnOverkill(enemy, Math.max(0, -_aqPreSettleHp));
+        }
+    }
     // _noHitSfx: caller already plays its own dedicated hit sound for this
     // exact hit (e.g. skill-a-orb-hit, phantom-strike) — the generic
     // enemy-hit fallback would just stack on top of it.

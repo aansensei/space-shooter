@@ -2620,6 +2620,7 @@ function draw(deltaTime) {
         // on top of whatever it just hit, instead of hiding underneath it.
         drawSolArrowLilies();
         if (typeof _drawDauStatus === 'function') _drawDauStatus();
+        if (typeof _drawAquariusWorld === 'function') _drawAquariusWorld();
         if (typeof _drawMuiCall === 'function') _drawMuiCall();
         if (typeof _drawMuiCallDetail === 'function') _drawMuiCallDetail();
         if (typeof _drawMuiBlades === 'function') _drawMuiBlades();
@@ -2677,6 +2678,7 @@ function draw(deltaTime) {
         if (typeof _drawMuiShipFx === 'function') _drawMuiShipFx();
         _drawCapricornStackRing();
         _drawTyActors();
+        if (typeof _drawAquariusShip === 'function') _drawAquariusShip();
         if (typeof _drawLeoReadyAura === 'function') _drawLeoReadyAura();
         if (typeof _drawCancerReadyAura === 'function') _drawCancerReadyAura();
         if (typeof _drawGreatSageReadyAura === 'function') _drawGreatSageReadyAura();
