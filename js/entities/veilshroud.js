@@ -288,7 +288,7 @@ function _staticVeilErase(enemy) {
         const list = lists[li][0], chance = lists[li][1];
         for (let j = list.length - 1; j >= 0; j--) {
             const b = list[j];
-            if (b._staticVeilId === id || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+            if (!_isOrdinaryShot(b) || b._staticVeilId === id || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
             const dx = b.x - ex, dy = b.y - ey;
             if (dx * dx + dy * dy > r2) continue;
             b._staticVeilId = id;
@@ -427,9 +427,8 @@ function _veilshroudEchoExplode(enemy) {
     createParticles(x, y, 70, '#cc44ff', 3, 13);
     createParticles(x, y, 30, '#ffffff', 2, 9);
 
-    // The collapse erases any ally-side projectile caught in it, arc blades included
-    bullets = bullets.filter(b => Math.hypot(b.x - x, b.y - y) >= r || _capBlocksSource(enemy, b, 'area'));
-    bladeArcProjectiles = bladeArcProjectiles.filter(p => Math.hypot(p.x - x, p.y - y) >= r || _capBlocksSource(enemy, p, 'area'));
+    // The collapse erases the ordinary shots caught in it
+    bullets = bullets.filter(b => !_isOrdinaryShot(b) || Math.hypot(b.x - x, b.y - y) >= r || _capBlocksSource(enemy, b, 'area'));
 
     // Caught in the collapse: -1 life outright, same save-system stack as
     // any other hit (Dream Realm, Great Sage, Yog-Sothoth, Skill A's own

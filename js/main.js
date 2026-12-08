@@ -671,7 +671,7 @@ function update(rawDeltaTime) {
         if (wave._isUnbrokenWave) {
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const d = Math.hypot(bullets[i].x - wave.x, bullets[i].y - wave.y);
-                if (d < wave.radius + 20) {
+                if (d < wave.radius + 20 && _isOrdinaryShot(bullets[i])) {
                     createParticles(bullets[i].x, bullets[i].y, 3, '#fb923c', 1, 3);
                     bullets.splice(i, 1);
                 }
@@ -679,7 +679,7 @@ function update(rawDeltaTime) {
             for (let i = spiritBullets.length - 1; i >= 0; i--) {
                 if (spiritBullets[i].isPhoto) continue;
                 const d = Math.hypot(spiritBullets[i].x - wave.x, spiritBullets[i].y - wave.y);
-                if (d < wave.radius + 20) {
+                if (d < wave.radius + 20 && _isOrdinaryShot(spiritBullets[i])) {
                     createParticles(spiritBullets[i].x, spiritBullets[i].y, 3, '#fb923c', 1, 3);
                     spiritBullets.splice(i, 1);
                 }
@@ -701,7 +701,7 @@ function update(rawDeltaTime) {
 
         for (let i = bullets.length - 1; i >= 0; i--) {
             let d = Math.hypot(bullets[i].x - wave.x, bullets[i].y - wave.y);
-            if (d < wave.radius + 20 && !_capBlocksSource(wave, bullets[i], 'area')) {
+            if (d < wave.radius + 20 && _isOrdinaryShot(bullets[i]) && !_capBlocksSource(wave, bullets[i], 'area')) {
                 createParticles(bullets[i].x, bullets[i].y, 3, 'purple', 1, 3);
                 bullets.splice(i, 1);
             }
@@ -709,7 +709,7 @@ function update(rawDeltaTime) {
         for (let i = spiritBullets.length - 1; i >= 0; i--) {
             if (spiritBullets[i].isPhoto) continue; // Phōtokrystos bullets immune to Maou Haki
             let d = Math.hypot(spiritBullets[i].x - wave.x, spiritBullets[i].y - wave.y);
-            if (d < wave.radius + 20 && !_capBlocksSource(wave, spiritBullets[i], 'area')) {
+            if (d < wave.radius + 20 && _isOrdinaryShot(spiritBullets[i]) && !_capBlocksSource(wave, spiritBullets[i], 'area')) {
                 createParticles(spiritBullets[i].x, spiritBullets[i].y, 3, 'purple', 1, 3);
                 spiritBullets.splice(i, 1);
             }
@@ -2780,11 +2780,8 @@ function update(rawDeltaTime) {
             return Math.abs(diff) < (halfDeg * Math.PI / 180);
         };
 
-        // Destroy player bullets in beam path.
-        // Skill A orbs, Sol Arrow and Shadow Twin orbs are never touched here:
-        // they are immune to the Perseverance sweep, same as Maou Haki.
-        bullets = bullets.filter(b => !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
-        spiritBullets = spiritBullets.filter(b => !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
+        // The sweep only burns ordinary shots in its path.
+        bullets = bullets.filter(b => !_isOrdinaryShot(b) || !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
 
         // Hit sentinels, route qua Vanguard Network nếu active, else direct true damage
         if (!beam.hitSentinels) beam.hitSentinels = new Map();
@@ -3026,6 +3023,7 @@ function update(rawDeltaTime) {
     });
 
     if (typeof _updateUrielEffects === 'function') _updateUrielEffects(deltaTime);
+    if (typeof _urielBarrierSwallow === 'function') _urielBarrierSwallow();
 
     _profChk.push(performance.now()); // end of leviathan beams/veilshroud fx tail
     const _profTotal = _profChk[_profChk.length - 1] - _profChk[0];

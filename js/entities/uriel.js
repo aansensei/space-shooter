@@ -494,6 +494,26 @@ function _urielBarrierBlocksSegment(x1, y1, x2, y2) {
     return false;
 }
 
+// The barrier is a wall against everything from the player's side: a hit is blocked when the line from the ship
+// to the target crosses it, so lasers, sweeps, skills and sigils cannot reach an enemy behind it.
+function _urielBarrierShields(target) {
+    const barriers = window._urielBarriers;
+    return !!(barriers && barriers.length) && _urielBarrierBlocksSegment(player.x, player.y, target.x, target.y);
+}
+
+// I remove every ally projectile that flies into a barrier.
+function _urielBarrierSwallow() {
+    const barriers = window._urielBarriers;
+    if (!barriers || !barriers.length) return;
+    const inside = p => Number.isFinite(p.x) && Number.isFinite(p.y) && _urielBarrierBlocksPoint(p.x, p.y);
+    for (const list of [bullets, spiritBullets, skillAOrbs, scatteredProjectiles, bladeArcProjectiles, photoBrangs, teslaBolts,
+        window._solArrows, window._shadowOrbs, window._dauNeedles, window._yuushaProjectiles]) {
+        if (!list) continue;
+        for (let i = list.length - 1; i >= 0; i--) if (inside(list[i])) list.splice(i, 1);
+    }
+    for (const blade of window._muiBlades || []) if (blade.active && inside(blade)) blade.active = false;
+}
+
 // Where a straight vertical beam at x, travelling from fromY up toward the
 // top of the screen, should stop: the bottom edge of the nearest barrier in
 // its path, or 0 (screen top) if nothing's in the way. Lets a rendered beam

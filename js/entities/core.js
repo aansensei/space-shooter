@@ -635,6 +635,10 @@ function dealDamage(enemy, source) {
     if (window._capMountain && (enemy.hasOwnProperty('shotsFiredSinceSpecial') || enemy.role || window.skillDSpaceships.includes(enemy))
         && _capBlocksSource(source, enemy)) return;
     if (enemy.type === 'abyssal_chain') return;
+    // Nothing from the player's side gets past a Uriel barrier. Damage over time already on a target keeps ticking.
+    if (window._urielBarriers?.length && !source._isSthDot && !source._isTyVenomDot
+        && !(enemy.hasOwnProperty('shotsFiredSinceSpecial') || enemy.role || window.skillDSpaceships?.includes(enemy))
+        && _urielBarrierShields(enemy)) return;
     if (enemy.type === 'ammit' && _ammitAbsorbHit(enemy)) return;
 
     // Marchosias, Last Ward: below 30% HP with the barrier up, the barrier soaks every hit meant for the body, true damage and damage over time included
