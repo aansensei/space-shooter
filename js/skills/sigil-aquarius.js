@@ -34,7 +34,7 @@ const AQ_AMPHORA_TARGET_Y_FRAC = 0.12;
 const AQ_AMPHORA_DURATION_MS = 8000;
 const AQ_AMPHORA_ORB_EXTEND_MS = 500;
 const AQ_AMPHORA_ORB_EXTEND_MAX_MS = 4000;
-const AQ_AMPHORA_RADIUS = 240;
+const AQ_AMPHORA_RADIUS = 320;
 const AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC = 0.55;
 const AQ_AMPHORA_SLOW_MULT = 0.65;
 const AQ_AMPHORA_CC_IMMUNE_BONUS = 1.15;
@@ -486,7 +486,7 @@ function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
     if (kind === 'single') {
         _aqDealHit(a, dmgA, AQ_STAT_BREAK, a.x, a.y);
         if (typeof _aqEmitBreakVfx === 'function') _aqEmitBreakVfx(a.x, a.y, a.x, a.y, true);
-        _aqPlaySfx('break', 'tesla-bolt-launch', a.x, a.y, 90);
+        _aqPlaySfx('break', 'aquarius-polarity-break', a.x, a.y, 90);
         return;
     }
     const blockedAB = typeof _chainBlocked === 'function' && (_chainBlocked(a, b) || _chainBlocked(b, a));
@@ -502,11 +502,16 @@ function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
         }
     }
     if (typeof _aqEmitBreakVfx === 'function') _aqEmitBreakVfx(a.x, a.y, b.x, b.y, false);
-    _aqPlaySfx('break', 'tesla-bolt-launch', midX, midY, 90);
+    _aqPlaySfx('break', 'aquarius-polarity-break', midX, midY, 90);
 }
 
 function _aqAmphoraDmgMult(enemy) {
     return (typeof _isCCImmune === 'function' && _isCCImmune(enemy)) ? AQ_AMPHORA_CC_IMMUNE_BONUS : 1;
+}
+
+// the drawn ring is the reach of the lashes and pulses, an enemy counts once its edge is inside
+function _aqInZone(a, e) {
+    return Math.hypot(e.x - a.x, e.y - a.y) <= a.radius + (e.size || 20) * 0.5;
 }
 
 function _aqFireAmphoraLash(a, atk) {
@@ -514,7 +519,7 @@ function _aqFireAmphoraLash(a, atk) {
     const inRange = [];
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!_aqCanPourOn(e)) continue;
+        if (!_aqCanPourOn(e) || !_aqInZone(a, e)) continue;
         inRange.push({ e, d: Math.hypot(e.x - a.x, e.y - a.y) });
     }
     if (inRange.length === 0) return;
@@ -526,7 +531,7 @@ function _aqFireAmphoraLash(a, atk) {
         _aqDealHit(t, dmg, AQ_STAT_AMPHORA, a.x, a.y);
         if (typeof _aqEmitLashVfx === 'function') _aqEmitLashVfx(a.x, a.y, t.x, t.y, a.pole, i);
     }
-    _aqPlaySfx('lash', 'tesla-bolt-launch', a.x, a.y, 260);
+    _aqPlaySfx('lash', 'aquarius-lash', a.x, a.y, 260);
 }
 
 // on screen and not hidden behind a Uriel barrier, so a pour is never spent on nothing
@@ -571,7 +576,7 @@ function _aqFireAmphoraPour(a, atk, hasTwinPole) {
     }
     a.pourActiveMs = AQ_POUR_ACTIVE_MS;
     if (typeof _aqEmitPourVfx === 'function') _aqEmitPourVfx(a.pourX, a.pourY, AQ_POUR_SPLASH_R, a.pole);
-    _aqPlaySfx('pour', 'charged-shot', a.pourX, a.pourY, 300);
+    _aqPlaySfx('pour', 'aquarius-pour', a.pourX, a.pourY, 300);
 }
 
 function _aqFireAmphoraPulse(a, atk, hasTwinPole) {
@@ -579,15 +584,15 @@ function _aqFireAmphoraPulse(a, atk, hasTwinPole) {
     const cap = typeof _stackCap === 'function' ? _stackCap('aquariusSurge') : AQ_SURGE_MAX_STACKS;
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!_aqCanPourOn(e)) continue;
+        if (!_aqCanPourOn(e) || !_aqInZone(a, e)) continue;
         const dmg = AQ_PULSE_ATK * atk * _aqAmphoraDmgMult(e);
         _aqDealHit(e, dmg, AQ_STAT_AMPHORA, a.x, a.y);
         if (hasTwinPole && e.hp > 0 && !e._markedForDeath) {
             _aqApplyMark(_aqState, e, a.pole, atk, cap, false, _aqHandleBreak);
         }
     }
-    if (typeof _aqEmitPulseVfx === 'function') _aqEmitPulseVfx(a.x, a.y, typeof canvas !== 'undefined' ? Math.max(canvas.width, canvas.height) * 0.7 : a.radius, a.pole);
-    _aqPlaySfx('pulse', 'tesla-coil-form', a.x, a.y, 400);
+    if (typeof _aqEmitPulseVfx === 'function') _aqEmitPulseVfx(a.x, a.y, a.radius, a.pole);
+    _aqPlaySfx('pulse', 'aquarius-pole-pulse', a.x, a.y, 400);
 }
 
 // with fewer enemies than strikes they take turns, up to a few strikes each
@@ -667,7 +672,7 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
         if (hasLibation && _aqState.charge >= AQ_AMPHORA_CHARGE_MAX && typeof player !== 'undefined') {
             const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
             _aqStartAmphoraSummon(_aqState, player.x, player.y, ch);
-            _aqPlaySfx('summon', 'tesla-coil-form', a.x, a.y, 500);
+            _aqPlaySfx('summon', 'aquarius-summon', a.x, a.y, 500);
         }
         return;
     }
@@ -791,6 +796,7 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
                         a.pourMs += AQ_POUR_TELEGRAPH_MS; // an extra pour never delays the regular one
                     }
                     a.pourTelegraphMs = AQ_POUR_TELEGRAPH_MS;
+                    _aqPlaySfx('tilt', 'aquarius-pour-tilt', a.x, a.y, 300);
                 }
             }
         }
@@ -800,6 +806,8 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
         if (a.lifeMs >= a.maxLifeMs) {
             a.phase = 'cracking';
             a.phaseMs = 0;
+            // one clip covers the cracking and the burst into the constellation
+            _aqPlaySfx('shatter', 'aquarius-shatter', a.x, a.y, 300);
             a.pourTelegraphMs = 0;
             a.pourActiveMs = 0;
             a.pourTarget = null;
@@ -819,7 +827,6 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             a.finaleDone = false;
             if (typeof _aqEmitShatterVfx === 'function') _aqEmitShatterVfx(a.x, a.y);
             if (typeof _setShake === 'function') _setShake(7, 260);
-            _aqPlaySfx('finale', 'tesla-coil-form', a.x, a.y, 300);
         }
         return;
     }
@@ -836,7 +843,7 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
                 _aqDealHit(target, dmg, AQ_STAT_AMPHORA, target.x, 0);
                 if (typeof _aqEmitFinaleStrikeVfx === 'function') _aqEmitFinaleStrikeVfx(target.x, target.y, a.finaleIndex);
                 if (typeof _setShake === 'function') _setShake(6, 160);
-                _aqPlaySfx('finale', 'charged-shot', target.x, target.y, 110);
+                _aqPlaySfx('strike', 'aquarius-strike', target.x, target.y, 110);
             }
             if (a.finaleIndex >= a.finaleTargets.length) {
                 a.finaleDone = true;
@@ -851,6 +858,15 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             a.finaleTargets.length = 0;
         }
     }
+}
+
+let _aqIdleSoundOn = false;
+function _aqSetIdleSound(on) {
+    const mgr = typeof window !== 'undefined' ? window.AudioMgr : null;
+    if (!mgr || !mgr.startAquariusIdle) return;
+    if (on) mgr.startAquariusIdle();
+    else if (_aqIdleSoundOn) mgr.stopAquariusIdle();
+    _aqIdleSoundOn = on;
 }
 
 function _aqUpdate(deltaTime) {
@@ -888,6 +904,7 @@ function _aqUpdate(deltaTime) {
     if (hasLibation || _aqState.amphora.phase !== 'idle') {
         _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation);
     }
+    _aqSetIdleSound(_aqState.amphora.phase === 'active');
 
     if (t0 > 0 && typeof _aqRecordPerf === 'function') {
         _aqRecordPerf('update', performance.now() - t0);
@@ -922,7 +939,7 @@ function _aqOnEnemyKill(enemy) {
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
     if (_aqAddCharge(_aqState, AQ_AMPHORA_KILL_CHARGE, true, px, py, ch)) {
-        _aqPlaySfx('summon', 'tesla-coil-form', px, py, 500);
+        _aqPlaySfx('summon', 'aquarius-summon', px, py, 500);
     }
 }
 
@@ -936,7 +953,7 @@ function _aqOnOverkill(enemy, overkill) {
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
     if (_aqAddCharge(_aqState, gain, true, px, py, ch)) {
-        _aqPlaySfx('summon', 'tesla-coil-form', px, py, 500);
+        _aqPlaySfx('summon', 'aquarius-summon', px, py, 500);
     }
 }
 
@@ -987,6 +1004,7 @@ function _aqSkillGAtkMult() {
 
 function _aqReset() {
     _aqResetState(_aqState);
+    _aqSetIdleSound(false);
     if (typeof enemies !== 'undefined') {
         for (let i = 0; i < enemies.length; i++) {
             const e = enemies[i];
