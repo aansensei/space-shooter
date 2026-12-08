@@ -2781,11 +2781,10 @@ function update(rawDeltaTime) {
         };
 
         // Destroy player bullets in beam path.
-        // Sol Arrow and Shadow Twin orbs live in their own arrays and are never
-        // touched here — immune to the Perseverance sweep, same as Maou Haki.
+        // Skill A orbs, Sol Arrow and Shadow Twin orbs are never touched here:
+        // they are immune to the Perseverance sweep, same as Maou Haki.
         bullets = bullets.filter(b => !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
         spiritBullets = spiritBullets.filter(b => !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
-        skillAOrbs = skillAOrbs.filter(b => !angHit(b.x, b.y, 14) || _capBlocksSource(beam, b));
 
         // Hit sentinels, route qua Vanguard Network nếu active, else direct true damage
         if (!beam.hitSentinels) beam.hitSentinels = new Map();
