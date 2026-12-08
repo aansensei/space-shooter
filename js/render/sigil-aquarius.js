@@ -64,11 +64,6 @@ for (let i = 0; i < 12; i++) {
 }
 let _aqSiphonCursor = 0;
 
-const _aqPourGlyphs = [];
-for (let i = 0; i < 24; i++) {
-    _aqPourGlyphs.push({ active: false, x: 0, y: 0, vy: 0, age: 0, life: 0, glyphIdx: i % 8, size: 12 });
-}
-let _aqGlyphCursor = 0;
 
 const _aqShards = [];
 for (let i = 0; i < 40; i++) {
@@ -152,13 +147,11 @@ function _aqResetVfx() {
     _aqBoltCursor = 0;
     _aqBurstCursor = 0;
     _aqSiphonCursor = 0;
-    _aqGlyphCursor = 0;
     _aqFinaleCursor = 0;
     for (let i = 0; i < _aqParticles.length; i++) _aqParticles[i].active = false;
     for (let i = 0; i < _aqBolts.length; i++) _aqBolts[i].active = false;
     for (let i = 0; i < _aqBursts.length; i++) _aqBursts[i].active = false;
     for (let i = 0; i < _aqSiphons.length; i++) _aqSiphons[i].active = false;
-    for (let i = 0; i < _aqPourGlyphs.length; i++) _aqPourGlyphs[i].active = false;
     for (let i = 0; i < _aqShards.length; i++) _aqShards[i].active = false;
     for (let i = 0; i < _aqFinaleStrikes.length; i++) _aqFinaleStrikes[i].active = false;
 }
@@ -406,7 +399,7 @@ function _aqSprites() {
     const armillaryNeg = makeArmillary('rgba(139,107,255,0.85)', 'rgba(127,231,255,0.55)');
     const armillaryPos = makeArmillary('rgba(255,233,168,0.9)', 'rgba(92,255,201,0.55)');
 
-    // Celestial Pour waterfall column strip (baked once, stretched vertically).
+    // Finale lightning column strip (baked once, stretched vertically).
     const pourNeg = _aqBake(128, 64, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, w, 0);
         gr.addColorStop(0, 'rgba(139,107,255,0)');
@@ -419,19 +412,6 @@ function _aqSprites() {
         g.fillStyle = gr;
         g.fillRect(0, 0, w, h);
     });
-    const pourPos = _aqBake(128, 64, (g, w, h) => {
-        const gr = g.createLinearGradient(0, 0, w, 0);
-        gr.addColorStop(0, 'rgba(255,233,168,0)');
-        gr.addColorStop(0.14, 'rgba(255,233,168,0.65)');
-        gr.addColorStop(0.32, 'rgba(127,231,255,0.78)');
-        gr.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-        gr.addColorStop(0.68, 'rgba(127,231,255,0.78)');
-        gr.addColorStop(0.86, 'rgba(255,107,214,0.52)');
-        gr.addColorStop(1, 'rgba(255,233,168,0)');
-        g.fillStyle = gr;
-        g.fillRect(0, 0, w, h);
-    });
-
     // Aquarius double-wave glyph sprite (used for Polarity Break blooms & Skill G activation).
     const aqGlyph = _aqBake(160, 160, (g) => {
         g.translate(80, 80);
@@ -509,7 +489,7 @@ function _aqSprites() {
     _aqSpriteCache = {
         glowBlue, glowNeg, glowPos, glowMint, glowPink,
         markNeg, markPos, amphoraFallback, zoneRing,
-        armillaryNeg, armillaryPos, pourNeg, pourPos,
+        armillaryNeg, armillaryPos, pourNeg,
         aqGlyph, starDot, auroraStrip, starmapTile, orbNeg, orbPos,
     };
     return _aqSpriteCache;
@@ -579,26 +559,14 @@ function _aqEmitLashVfx(ax, ay, tx, ty, pole, idx) {
     _aqSpawnParticle(tx, ty, ((idx % 2) - 0.5) * 0.2, -0.1, 220, 2.2, pole < 0 ? 0 : 1);
 }
 
-function _aqEmitPourVfx(ax, startY, pole) {
-    const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
-    const gCap = AQ_GFX_POUR_GLYPHS[_aqGfxTier()];
-    for (let i = 0; i < gCap; i++) {
-        const g = _aqPourGlyphs[_aqGlyphCursor];
-        _aqGlyphCursor = (_aqGlyphCursor + 1) % _aqPourGlyphs.length;
-        g.active = true;
-        g.x = ax + (_aqNoise(i * 9.3 + startY) - 0.5) * 68;
-        g.y = startY + _aqNoise(i * 5.1 + ax) * (ch - startY) * 0.7;
-        g.vy = 0.22 + _aqNoise(i * 3.7) * 0.18;
-        g.age = 0;
-        g.life = 480;
-        g.glyphIdx = i % AQ_GLYPH_CHARS.length;
-        g.size = 11 + (i % 4) * 2;
-    }
+// splash where the stream lands; the ring spans the real hit radius
+function _aqEmitPourVfx(tx, ty, radius, pole) {
+    _aqSpawnBurst(tx, ty, 10, radius, 380, 1, pole);
     const pCount = _aqGfxTier() < 2 ? 12 : 4;
     for (let i = 0; i < pCount; i++) {
-        const vx = (_aqNoise(i * 13.7 + ax) - 0.5) * 0.34;
-        const vy = -0.10 - _aqNoise(i * 4.3) * 0.14;
-        _aqSpawnParticle(ax + vx * 90, ch - 18, vx, vy, 360, 2.8, pole < 0 ? 0 : 1);
+        const vx = (_aqNoise(i * 13.7 + tx) - 0.5) * 0.36;
+        const vy = -0.08 - _aqNoise(i * 4.3 + ty) * 0.16;
+        _aqSpawnParticle(tx + vx * 60, ty, vx, vy, 360, 2.8, pole < 0 ? 0 : 1);
     }
 }
 
@@ -691,13 +659,6 @@ function _aqStepVfxPools(now) {
         if (!s.active) continue;
         s.age += dt;
         if (s.age >= s.life) s.active = false;
-    }
-    for (let i = 0; i < _aqPourGlyphs.length; i++) {
-        const g = _aqPourGlyphs[i];
-        if (!g.active) continue;
-        g.age += dt;
-        g.y += g.vy * dt;
-        if (g.age >= g.life) g.active = false;
     }
     for (let i = 0; i < _aqShards.length; i++) {
         const sh = _aqShards[i];
@@ -1060,55 +1021,110 @@ function _aqDrawAmphoraEntity(c, S, now) {
     }
 }
 
-// Draw Celestial Pour waterfall (called inside _urielDrawCut).
-function _aqDrawPourWaterfall(c, S, now) {
+// The stream leaves the mouth, arches high and falls straight onto the crown of the target.
+const _aqStreamPts = [0, 0, 0, 0, 0, 0, 0, 0];
+function _aqStreamPath(a, now) {
+    const side = a.pourX >= a.x ? 1 : -1;
+    const x0 = a.x + side * 20, y0 = a.y - 34;
+    const top = Math.min(y0, a.pourY - 70);
+    const wob = Math.sin(now * 0.02) * 7;
+    const p = _aqStreamPts;
+    p[0] = x0; p[1] = y0;
+    p[2] = x0 + side * 34 + wob; p[3] = top - 90;
+    p[4] = a.pourX - wob; p[5] = a.pourY - 170;
+    p[6] = a.pourX; p[7] = a.pourY;
+    return p;
+}
+
+function _aqBez(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+}
+
+// first t of the curve as its own bezier (de Casteljau), so the stream can grow out of the mouth
+function _aqTraceStream(c, p, t) {
+    const x01 = p[0] + (p[2] - p[0]) * t, y01 = p[1] + (p[3] - p[1]) * t;
+    const x12 = p[2] + (p[4] - p[2]) * t, y12 = p[3] + (p[5] - p[3]) * t;
+    const x23 = p[4] + (p[6] - p[4]) * t, y23 = p[5] + (p[7] - p[5]) * t;
+    const xa = x01 + (x12 - x01) * t, ya = y01 + (y12 - y01) * t;
+    const xb = x12 + (x23 - x12) * t, yb = y12 + (y23 - y12) * t;
+    c.beginPath();
+    c.moveTo(p[0], p[1]);
+    c.bezierCurveTo(x01, y01, xa, ya, xa + (xb - xa) * t, ya + (yb - ya) * t);
+}
+
+// Draw Celestial Pour stream (called inside _urielDrawCut).
+function _aqDrawPourStream(c, S, now) {
     const a = _aqState.amphora;
     if (a.phase !== 'active' || !S) return;
-    const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
-    const startY = a.y + 38;
-    const colH = Math.max(0, ch - startY);
-    if (colH <= 0) return;
+    const telegraph = a.pourTelegraphMs > 0;
+    if (!telegraph && a.pourActiveMs <= 0) return;
+    const tier = _aqGfxTier();
+    const poleColor = a.pole < 0 ? '#8B6BFF' : '#FFE9A8';
+    const p = _aqStreamPath(a, now);
 
-    // 350ms telegraph shimmer line before waterfall pours.
-    if (a.pourTelegraphMs > 0) {
-        const p = 1 - a.pourTelegraphMs / AQ_POUR_TELEGRAPH_MS;
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.fillStyle = a.pole < 0 ? 'rgba(139,107,255,0.18)' : 'rgba(255,233,168,0.20)';
-        const w = 16 + p * 68;
-        c.fillRect(a.x - w * 0.5, startY, w, colH);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+
+    // telegraph: a ring closing on the target and a faint trace of where the stream will fall
+    if (telegraph) {
+        const k = 1 - a.pourTelegraphMs / AQ_POUR_TELEGRAPH_MS;
+        c.strokeStyle = poleColor;
+        c.globalAlpha = 0.3 + 0.55 * k;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(a.pourX, a.pourY, AQ_POUR_SPLASH_R * (1.7 - 0.7 * k), 0, Math.PI * 2);
+        c.stroke();
+        c.globalAlpha = 0.22 * k;
+        _aqTraceStream(c, p, 1);
+        c.stroke();
         c.restore();
         return;
     }
 
-    if (a.pourActiveMs <= 0) return;
+    const elapsed = AQ_POUR_ACTIVE_MS - a.pourActiveMs;
+    const grow = Math.min(1, elapsed / 110);
     const frac = Math.max(0, Math.min(1, a.pourActiveMs / AQ_POUR_ACTIVE_MS));
-    const fade = frac < 0.25 ? frac / 0.25 : 1;
-    const colW = 90 + Math.sin(now * 0.03) * 8;
-    const spr = a.pole < 0 ? S.pourNeg : S.pourPos;
-    const tier = _aqGfxTier();
+    const fade = frac < 0.3 ? frac / 0.3 : 1;
+    const alpha = fade * Math.min(1.2, _aqBright());
+    const swell = 1 + Math.sin(now * 0.035) * 0.12;
 
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = 0.82 * fade * Math.min(1.2, _aqBright());
-    c.drawImage(spr, a.x - colW * 0.5, startY, colW, colH);
+    _aqTraceStream(c, p, grow);
+    c.strokeStyle = poleColor;
+    c.globalAlpha = 0.34 * alpha;
+    c.lineWidth = 26 * swell;
+    c.stroke();
+    if (tier < 3) {
+        c.strokeStyle = '#7FE7FF';
+        c.globalAlpha = 0.62 * alpha;
+        c.lineWidth = 12 * swell;
+        c.stroke();
+    }
+    c.strokeStyle = '#FFFFFF';
+    c.globalAlpha = 0.92 * alpha;
+    c.lineWidth = 4.5;
+    c.stroke();
 
-    // Floating ancient glyphs drifting down the waterfall (FULL + MED).
-    const gCap = AQ_GFX_POUR_GLYPHS[tier];
-    if (gCap > 0) {
+    // Ancient glyphs riding the stream (FULL + MED).
+    const gCount = AQ_GFX_POUR_GLYPHS[tier] >> 1;
+    if (gCount > 0) {
         c.font = 'bold 13px "Sora", sans-serif';
         c.textAlign = 'center';
         c.fillStyle = '#E8FCFF';
-        let drawn = 0;
-        for (let i = 0; i < _aqPourGlyphs.length && drawn < gCap; i++) {
-            const g = _aqPourGlyphs[i];
-            if (!g.active) continue;
-            const ga = (1 - g.age / g.life) * 0.78 * fade;
-            if (ga <= 0.05) continue;
-            c.globalAlpha = ga;
-            c.fillText(AQ_GLYPH_CHARS[g.glyphIdx], g.x, g.y);
-            drawn++;
+        c.globalAlpha = 0.8 * alpha;
+        for (let i = 0; i < gCount; i++) {
+            const t = ((now * 0.0014 + i / gCount) % 1) * grow;
+            const off = (_aqNoise(i * 9.3) - 0.5) * 26;
+            c.fillText(AQ_GLYPH_CHARS[i % AQ_GLYPH_CHARS.length], _aqBez(p[0], p[2], p[4], p[6], t) + off, _aqBez(p[1], p[3], p[5], p[7], t));
         }
+    }
+
+    // crown of light where it lands
+    if (grow >= 1) {
+        const r = 46 + elapsed * 0.08;
+        c.globalAlpha = 0.9 * alpha;
+        c.drawImage(S.starDot, a.pourX - r * 0.5, a.pourY - r * 0.5, r, r);
     }
     c.restore();
 }
@@ -1329,11 +1345,11 @@ function _drawAquariusWorld(targetCtx) {
     _aqDrawAmphoraEntity(c, S, now);
     if (typeof _urielDrawCut === 'function' && c === (typeof ctx !== 'undefined' ? ctx : null)) {
         _urielDrawCut(function () {
-            _aqDrawPourWaterfall(c, S, now);
+            _aqDrawPourStream(c, S, now);
             _aqDrawPools(c, S, now);
         });
     } else {
-        _aqDrawPourWaterfall(c, S, now);
+        _aqDrawPourStream(c, S, now);
         _aqDrawPools(c, S, now);
     }
     _aqDrawConstellationFinale(c, S, now);

@@ -47,7 +47,7 @@ const AQ_LASH_HP_PCT = 0.0015;
 const AQ_POUR_INTERVAL_MS = 2000;
 const AQ_POUR_TELEGRAPH_MS = 350;
 const AQ_POUR_ACTIVE_MS = 480;
-const AQ_POUR_HALF_W = 45;
+const AQ_POUR_SPLASH_R = 80;
 const AQ_POUR_ATK = 1.50;
 const AQ_POUR_HP_PCT = 0.01;
 
@@ -101,6 +101,9 @@ function _aqCreateState() {
             pourTelegraphMs: 0,
             pourActiveMs: 0,
             pourTilt: 0,
+            pourTarget: null,
+            pourX: 0,
+            pourY: 0,
             pulseCdMs: 0,
             resonatedCoils: new Set(),
             coilLinkTimers: new Map(),
@@ -144,6 +147,9 @@ function _aqResetState(state) {
     a.pourTelegraphMs = 0;
     a.pourActiveMs = 0;
     a.pourTilt = 0;
+    a.pourTarget = null;
+    a.pourX = 0;
+    a.pourY = 0;
     a.pulseCdMs = 0;
     a.resonatedCoils.clear();
     a.coilLinkTimers.clear();
@@ -280,6 +286,7 @@ function _aqStartAmphoraSummon(state, playerX, playerY, canvasH) {
     a.pourTelegraphMs = 0;
     a.pourActiveMs = 0;
     a.pourTilt = 0;
+    a.pourTarget = null;
     a.pulseCdMs = 0;
     a.resonatedCoils.clear();
     a.coilLinkTimers.clear();
@@ -504,25 +511,49 @@ function _aqFireAmphoraLash(a, atk) {
     _aqPlaySfx('lash', 'tesla-bolt-launch', a.x, a.y, 260);
 }
 
+// on screen and not hidden behind a Uriel barrier, so a pour is never spent on nothing
+function _aqCanPourOn(e) {
+    if (!_aqCanTargetLive(e)) return false;
+    if (typeof canvas !== 'undefined' && (e.x < 0 || e.x > canvas.width || e.y < 0 || e.y > canvas.height)) return false;
+    return !(typeof _urielBarrierShields === 'function' && _urielBarrierShields(e));
+}
+
+function _aqPickPourTarget(list, canPourOn) {
+    let best = null;
+    for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (canPourOn(e) && (!best || e.hp > best.hp)) best = e;
+    }
+    return best;
+}
+
+// keeps the locked target while it lasts and remembers where the stream lands
+function _aqTrackPourTarget(a) {
+    if (typeof enemies === 'undefined') return null;
+    if (!a.pourTarget || !_aqCanPourOn(a.pourTarget)) a.pourTarget = _aqPickPourTarget(enemies, _aqCanPourOn);
+    if (a.pourTarget) {
+        a.pourX = a.pourTarget.x;
+        a.pourY = a.pourTarget.y;
+    }
+    return a.pourTarget;
+}
+
 function _aqFireAmphoraPour(a, atk, hasTwinPole) {
-    if (typeof enemies === 'undefined') return;
+    if (!_aqTrackPourTarget(a)) return;
     const cap = typeof _stackCap === 'function' ? _stackCap('aquariusSurge') : AQ_SURGE_MAX_STACKS;
-    const screenH = typeof canvas !== 'undefined' ? canvas.height : 900;
-    const startY = a.y + 38;
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
         if (!_aqCanTargetLive(e)) continue;
-        if (e.y < startY - (e.size || 20) * 0.5 || e.y > screenH + 40) continue;
-        if (Math.abs(e.x - a.x) > AQ_POUR_HALF_W + (e.size || 20) * 0.5) continue;
+        if (Math.hypot(e.x - a.pourX, e.y - a.pourY) > AQ_POUR_SPLASH_R + (e.size || 20) * 0.5) continue;
         const dmg = (AQ_POUR_ATK * atk + AQ_POUR_HP_PCT * (e.maxHp || 0)) * _aqAmphoraDmgMult(e);
-        _aqDealHit(e, dmg, AQ_STAT_AMPHORA, a.x, startY);
+        _aqDealHit(e, dmg, AQ_STAT_AMPHORA, a.pourX, 0);
         if (hasTwinPole && e.hp > 0 && !e._markedForDeath) {
             _aqApplyMark(_aqState, e, a.pole, atk, cap, false, _aqHandleBreak);
         }
     }
     a.pourActiveMs = AQ_POUR_ACTIVE_MS;
-    if (typeof _aqEmitPourVfx === 'function') _aqEmitPourVfx(a.x, startY, a.pole);
-    _aqPlaySfx('pour', 'charged-shot', a.x, startY, 300);
+    if (typeof _aqEmitPourVfx === 'function') _aqEmitPourVfx(a.pourX, a.pourY, AQ_POUR_SPLASH_R, a.pole);
+    _aqPlaySfx('pour', 'charged-shot', a.pourX, a.pourY, 300);
 }
 
 function _aqFireAmphoraPulse(a, atk, hasTwinPole) {
@@ -695,11 +726,13 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             _aqFireAmphoraLash(a, atk);
         }
 
-        // Pour every 2000ms with 350ms tilt telegraph.
+        // Pour every 2000ms onto the highest HP enemy, with a 350ms tilt telegraph toward it.
+        const pourSide = a.pourX >= a.x ? 1 : -1;
         if (a.pourTelegraphMs > 0) {
             a.pourTelegraphMs -= deltaTime;
+            _aqTrackPourTarget(a);
             const prog = 1 - Math.max(0, a.pourTelegraphMs) / AQ_POUR_TELEGRAPH_MS;
-            a.pourTilt = prog * (a.pole >= 0 ? 0.55 : -0.55);
+            a.pourTilt = prog * 0.55 * pourSide;
             if (a.pourTelegraphMs <= 0) {
                 a.pourTelegraphMs = 0;
                 _aqFireAmphoraPour(a, atk, hasTwinPole);
@@ -707,13 +740,21 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
         } else {
             a.pourMs += deltaTime;
             if (a.pourActiveMs > 0) {
-                a.pourTilt += ((a.pole >= 0 ? 0.42 : -0.42) - a.pourTilt) * Math.min(1, deltaTime / 90);
+                if (a.pourTarget && _aqCanPourOn(a.pourTarget)) {
+                    a.pourX = a.pourTarget.x;
+                    a.pourY = a.pourTarget.y;
+                }
+                a.pourTilt += (0.42 * pourSide - a.pourTilt) * Math.min(1, deltaTime / 90);
             } else {
                 a.pourTilt *= Math.max(0, 1 - deltaTime / 160);
             }
+            // a full vessel waits for a target instead of wasting the cycle
             if (a.pourMs >= AQ_POUR_INTERVAL_MS - AQ_POUR_TELEGRAPH_MS) {
-                a.pourMs -= AQ_POUR_INTERVAL_MS;
-                a.pourTelegraphMs = AQ_POUR_TELEGRAPH_MS;
+                a.pourTarget = null;
+                if (_aqTrackPourTarget(a)) {
+                    a.pourMs = 0;
+                    a.pourTelegraphMs = AQ_POUR_TELEGRAPH_MS;
+                }
             }
         }
 
@@ -724,6 +765,7 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             a.phaseMs = 0;
             a.pourTelegraphMs = 0;
             a.pourActiveMs = 0;
+            a.pourTarget = null;
             if (typeof _aqEmitCrackStartVfx === 'function') _aqEmitCrackStartVfx(a.x, a.y);
         }
         return;
@@ -940,7 +982,7 @@ if (typeof module !== 'undefined' && module.exports) {
         AQ_AMPHORA_ORB_EXTEND_MAX_MS, AQ_AMPHORA_RADIUS, AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC,
         AQ_AMPHORA_SLOW_MULT, AQ_AMPHORA_CC_IMMUNE_BONUS, AQ_LASH_INTERVAL_MS,
         AQ_LASH_MAX_TARGETS, AQ_LASH_ATK, AQ_LASH_HP_PCT, AQ_POUR_INTERVAL_MS,
-        AQ_POUR_TELEGRAPH_MS, AQ_POUR_ACTIVE_MS, AQ_POUR_HALF_W, AQ_POUR_ATK,
+        AQ_POUR_TELEGRAPH_MS, AQ_POUR_ACTIVE_MS, AQ_POUR_SPLASH_R, AQ_POUR_ATK,
         AQ_POUR_HP_PCT, AQ_PULSE_CD_MS, AQ_PULSE_ATK, AQ_CRACK_MS,
         AQ_CONSTELLATION_MS, AQ_FINALE_MAX_TARGETS, AQ_FINALE_ATK, AQ_FINALE_HP_PCT,
         AQ_FINALE_STAGGER_MS, AQ_SKILLG_ATK_MULT, AQ_SKILLG_ZONE_BONUS,
