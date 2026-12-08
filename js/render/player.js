@@ -333,6 +333,7 @@ function drawBullet(b) {
     } else {
         ctx.drawImage(_bs, b.x - _bs.width / 2, b.y - _bs.height / 2);
     }
+    if (b._aqPole && typeof _aqDrawBulletOverlay === 'function') _aqDrawBulletOverlay(b);
     ctx.restore();
 }
 

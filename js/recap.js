@@ -152,6 +152,8 @@ const LABEL_VI = {
   "Blade Arc": "Chiêu S: Nhát Chém Hình Cung",
   "Skill G: Tesla Coil": "Chiêu G: Ma Trận Tesla",
   "Chain Lightning": "Liên Hoàn Lôi",
+  "Aquarius: Polarity Break": "Aquarius: Phá Cực",
+  "Aquarius: Astral Amphora": "Aquarius: Tinh Hà Bảo Bình",
   "Skill S: Remembrance Spirit": "Chiêu S: Tinh Linh Hoài Niệm",
   "Skill S: Photokrystos": "Chiêu S: Phōtokrystos",
   "Skill S: Spinner": "Chiêu S: Spinner",

@@ -42,7 +42,7 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 ## Features
 
 - **Ten boss-class enemies.** Veilshroud, Uriel, Thaelis, Raphael, Marchosias, Egregor, Ammit, Dargruel, Leviathan and Goliath each break a different rule: barriers, shields that heal, rifts, gateways, waves you must read.
-- **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, most recently Mùi, the Wraith Warden, who calls a Legion of Souls). Each one grants two permanent buffs and changes how you play.
+- **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, most recently Mùi, the Wraith Warden, who calls a Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
 - **Skills and Sentinels.** Six active skills on the keyboard, and Sentinels that join you, throw golden spears and form a network that shares damage.
 - **Showpiece moments.** Skills and bosses are staged like set pieces. The Remembrance Spirit's self destruction and Back to Motherland take over the screen with an ornate astral frame and a crystal nova, and Marchosias fights with a forged wolf sword that leaves a rain of blades behind, all with its own sound set.
 - **Readable danger.** Every strong area attack shows the same warning language: a zone, a closing ring and a tick clock. Enemy bullets always sit on top and glow, so dense screens stay fair.

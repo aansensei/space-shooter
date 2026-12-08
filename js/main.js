@@ -1677,8 +1677,9 @@ function update(rawDeltaTime) {
             }
 
         } else if (enemy.type.startsWith('enemy_bullet')) {
-            enemy.x += enemy.vx * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _tdBulletSpeed;
-            enemy.y += enemy.vy * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _tdBulletSpeed;
+            const _aqBulSlow = typeof _aqBulletSlowMult === 'function' ? _aqBulletSlowMult(enemy) : 1;
+            enemy.x += enemy.vx * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _tdBulletSpeed * _aqBulSlow;
+            enemy.y += enemy.vy * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _tdBulletSpeed * _aqBulSlow;
 
             if (_capStopProjectile(enemy, capMoveX, capMoveY, 'bullet', false, enemy.size)) { enemy.hp = 0; continue; }
 
@@ -1759,7 +1760,7 @@ function update(rawDeltaTime) {
             const _riftSlowMul = (enemy._riftSlow && !_ccImmune) ? 0.65 : 1.0;
             const _orbSlowMul = (!_ccImmune && (enemy._orbRetaliationSlowEnd || 0) > currentTime) ? 0.75 : 1.0;
             const _thanMenhMul = enemy._thanMenhFrozen ? 0 : 1.0;
-            const _dtuSlowMul = (!_ccImmune && enemy._dtuSlow && currentTime < (enemy._dtuSlowEnd || 0)) ? 0.70 : 1.0;
+            const _aqSlowMul = (!_ccImmune && typeof _aqEnemySlowMult === 'function') ? _aqEnemySlowMult(enemy) : 1.0;
             const _cucHanMul = (!_ccImmune && enemy._slowEnd && currentTime < enemy._slowEnd) ? (1 / (enemy._slowFactor || 1)) : 1.0;
             const _rootMul = (!_ccImmune && enemy._rootEnd && currentTime < enemy._rootEnd) ? 0 : 1.0;
             const _teslaBoltSlowMul = _ccImmune ? 1.0 : teslaBoltSlowMult(enemy, currentTime);
@@ -1769,7 +1770,7 @@ function update(rawDeltaTime) {
             // Phone screens are cramped enough that enemies closing distance
             // at full speed feels unfair versus PC/tablet - trimmed a bit.
             const _phoneSpeedMul = window._deviceTier === 'phone' ? 0.88 : 1.0;
-            enemy.y += enemy.speed * _phoneSpeedMul * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _coronaSlow * _riftSlowMul * _orbSlowMul * _thanMenhMul * _dtuSlowMul * _cucHanMul * _rootMul * _vineSlowMul * _teslaBoltSlowMul;
+            enemy.y += enemy.speed * _phoneSpeedMul * dt * teslaSpeedMultiplier * raphaelSpeedMultiplier * _coronaSlow * _riftSlowMul * _orbSlowMul * _thanMenhMul * _aqSlowMul * _cucHanMul * _rootMul * _vineSlowMul * _teslaBoltSlowMul;
             _capHoldBody(enemy, capMoveX, capMoveY);
 
             if (enemy._tut) enemy.y = Math.min(enemy.y, player.y - Math.max(64, enemy.size * 2));
@@ -2317,7 +2318,7 @@ function update(rawDeltaTime) {
                     // fireChargedBullet). Small target-Max-HP term kept
                     // deliberately (per AanSensei): a deliberate hold-and-release
                     // burst is exactly the kind of anti-tank tool meant to keep some.
-                    dealDamage(enemy, { damage: 0.08 * player.atk * b.damage, percentDamage: 0.006 * b.damage, type: 'player_charged' });
+                    dealDamage(enemy, { damage: 0.08 * player.atk * b.damage, percentDamage: 0.006 * b.damage, type: 'player_charged', _aqPole: b._aqPole });
                     b.hitEnemies.push(enemy);
                 } else {
                     if (b._spear && b._hitList.indexOf(enemy) !== -1) continue;
@@ -3403,31 +3404,7 @@ function _updateSigilPassives(now, deltaTime) {
         if (_yuDt > 10) console.warn('[YUUSHA] updateYuushaParty took ' + _yuDt.toFixed(0) + 'ms (blades=' + (window._yuushaBlades || []).length + ', projs=' + (window._yuushaProjectiles || []).length + ', zones=' + (window._yuushaDotZones || []).length + ', particles=' + (window._yuushaParticles || []).length + ', enemies=' + (typeof enemies !== 'undefined' ? enemies.length : '?') + ')');
     }
 
-    if (_hasBuff('dien_tu_truong') && (skillGActive || skillGCharge >= 100)) {
-        // docs/combat-scaling-rebalance.md Part 5: discrete 100ms ticks of a
-        // flat 0.35% Max HP (3.5%/s) instead of scaling a tiny per-frame
-        // amount by deltaTime, which was frame-rate dependent - dealDamage's
-        // own rounding meant more, smaller ticks at a high frame rate added
-        // up to noticeably more total damage per second than fewer, larger
-        // ticks at a low frame rate.
-        window._dtuFieldTickTimer = (window._dtuFieldTickTimer || 0) + deltaTime;
-        const _dtuShouldTick = window._dtuFieldTickTimer >= 100;
-        if (_dtuShouldTick) window._dtuFieldTickTimer -= 100;
-        for (const e of enemies) {
-            if (!e.type.startsWith('enemy_bullet') && e.type !== 'abyssal_chain') {
-                const dist = Math.hypot(e.x - player.x, e.y - player.y);
-                if (dist <= 300) {
-                    e._dtuSlow = true;
-                    e._dtuSlowEnd = now + 200;
-                    if (_dtuShouldTick) {
-                        // No target-Max-HP term (was 0.35% target MaxHP/tick) - first-pass
-                        // ATK-only estimate, flag for AanSensei's own review/retune.
-                        dealDamage(e, { damage: 0.065 * player.atk, _isDtuDot: true });
-                    }
-                }
-            }
-        }
-    }
+    if (typeof _aqUpdate === 'function') _aqUpdate(deltaTime);
 
 
     if (_hasBuff('su_tu_hong') && gloryForJusticeActive && window._sthBurning) {
@@ -3701,7 +3678,6 @@ function startGame() {
     window._mirrorLaserColumns = [];
     window._mlProcChance = 0.05;
     window._mlProcCooldownEnd = 0;
-    window._sdcDmgStacks = [];
     window._goldenArrowNextSweepAt = 0;
     window._goldenArrowSweep = null;
     window._gobSequences = []; window._gobCooldownEnd = 0;
@@ -3833,6 +3809,7 @@ function startGame() {
     window._coiMongCooldownEnd = 0;
     for (const slot in window._cdGlowEnd) window._cdGlowEnd[slot] = 0;
     _piscesReset();
+    if (typeof _aqReset === 'function') _aqReset();
     _piscesEventsReset();
     _leoReset();
     if (typeof _dauReset === 'function') _dauReset();

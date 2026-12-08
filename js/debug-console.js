@@ -740,6 +740,21 @@ window.debugSetYuukiBonus = function () {
         </div>
         <div class="dbg-note dbg-note-flush">Shown while Wraith Warden is equipped. "Full Test" fills the Qi, spawns six dummies with 5M HP and calls the Legion: 5s of speed, 5 Iron Body layers, the Spirit Array and 110 blades. Every button equips the sigil first.</div>
       </div>
+      <div id="dbgAquariusSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
+        <div class="dbg-h" style="font-size:10px;">AQUARIUS, TWIN POLES / ASTRAL AMPHORA</div>
+        <div id="dbgAquariusState" style="font-size:10px; opacity:0.7; margin-bottom:4px;"></div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugAquariusAction('test')">Full Test (dummies + summon)</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('summon')">Summon Amphora</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('shatter')">Skip To Shatter</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('flip')">Flip Pole</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('mark')">Mark All (both poles)</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('stacks')">+10 Storm Authority</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('dummies')">Spawn 6 Tough Dummies</button>
+          <button class="dbg-btn" onclick="debugAquariusAction('clear')">Clear State</button>
+        </div>
+        <div class="dbg-note dbg-note-flush">Shown while Aquarius is equipped. "Summon Amphora" fills the meter so the real summon runs on the next frame. "Skip To Shatter" ends the rise and plays the constellation finale. "Flip Pole" also makes a live amphora pulse.</div>
+      </div>
       <div id="dbgDauSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
         <div class="dbg-h" style="font-size:10px;">DAWN HERALD (DAU), DAYBREAK CROW</div>
         <div class="dbg-row" style="flex-wrap:wrap;">
@@ -1416,6 +1431,7 @@ window.debugSetYuukiBonus = function () {
             if (i !== -1) {
                 window._playerSigils.splice(i, 1);
                 if (sigilId === 'mui' && typeof _muiReset === 'function') _muiReset();
+                if (sigilId === 'aquarius' && typeof _aqReset === 'function') _aqReset();
             }
         }
         _refreshSigilSections();
@@ -1936,7 +1952,32 @@ window.debugSetYuukiBonus = function () {
         _refreshSigilSections();
     };
     // Each sigil's debug section shows only while that sigil is equipped.
-    const _DBG_SIGIL_SECTIONS = [['dbgMuiSection', 'mui'], ['dbgTySection', 'ty'], ['dbgLeoSection', 'leo'], ['dbgDauSection', 'dau'], ['dbgPiscesSection', 'pisces'], ['dbgCapricornSection', 'capricorn']];
+    const _DBG_SIGIL_SECTIONS = [['dbgMuiSection', 'mui'], ['dbgTySection', 'ty'], ['dbgLeoSection', 'leo'], ['dbgDauSection', 'dau'], ['dbgPiscesSection', 'pisces'], ['dbgCapricornSection', 'capricorn'], ['dbgAquariusSection', 'aquarius']];
+    window.debugAquariusAction = function (action) {
+        if (!_hasSigil('aquarius')) return;
+        const st = window._aqState, a = st.amphora;
+        if (action === 'clear') _aqReset();
+        if (action === 'dummies' || action === 'test') {
+            for (let i = 0; i < 6; i++) {
+                spawnApostle();
+                const e = enemies[enemies.length - 1];
+                e.x = canvas.width * (0.2 + 0.12 * i); e.y = canvas.height * (0.22 + 0.07 * (i % 3)); e.speed = 0.2;
+                e.hp = e.maxHp = 5e6;
+            }
+        }
+        if ((action === 'summon' || action === 'test') && a.phase === 'idle') st.charge = AQ_AMPHORA_CHARGE_MAX;
+        if (action === 'shatter' && a.phase === 'active') a.lifeMs = a.maxLifeMs;
+        if (action === 'flip') st.pole = -st.pole;
+        if (action === 'stacks') for (let i = 0; i < 10; i++) _aqAddSurgeStack(st, _stackCap('aquariusSurge'));
+        if (action === 'mark') {
+            enemies.filter(_aqCanTargetLive).forEach((e, i) => {
+                e._aqPole = i % 2 ? AQ_POLE_POS : AQ_POLE_NEG;
+                e._aqPoleEnd = st.clock + AQ_MARK_DURATION_MS;
+                e._aqBreakCdEnd = 0;
+            });
+        }
+        _refreshSigilSections();
+    };
     window.debugTyAction = function (action) {
         if (!_hasSigil('ty')) return;
         if (action === 'venom') {
@@ -1965,6 +2006,14 @@ window.debugSetYuukiBonus = function () {
             if (section) section.style.display = typeof _hasSigil === 'function' && _hasSigil(sigil) ? '' : 'none';
         }
         _refreshCapricornStateDisplay();
+        const aqState = document.getElementById('dbgAquariusState');
+        if (aqState && typeof _hasSigil === 'function' && _hasSigil('aquarius')) {
+            const st = window._aqState, a = st.amphora;
+            aqState.textContent = 'Pole: ' + (st.pole > 0 ? 'positive' : 'negative')
+                + ' · Storm Authority: ' + st.surgeStacks + ' (' + (st.surgeRemainMs / 1000).toFixed(1) + 's)'
+                + ' · Meter: ' + Math.floor(st.charge) + '/100'
+                + ' · Amphora: ' + a.phase + (a.phase === 'active' ? ' ' + (a.lifeMs / 1000).toFixed(1) + 's/' + (a.maxLifeMs / 1000).toFixed(1) + 's' : '');
+        }
         const muiState = document.getElementById('dbgMuiState');
         if (muiState && typeof _hasSigil === 'function' && _hasSigil('mui')) {
             let blades = 0; for (const b of (window._muiBlades || [])) if (b.active) blades++;

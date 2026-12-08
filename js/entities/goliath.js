@@ -342,7 +342,9 @@ function _goliathClearDebuffs(enemy) {
     enemy.vulnTrueDmgEnd = 0;
     enemy.soulReaver = false;
     enemy._slowEnd = 0;
-    enemy._dtuSlow = false;
+    enemy._aqSlowEnd = 0;
+    enemy._aqPole = 0;
+    enemy._aqPoleEnd = 0;
     enemy._nocToiStacks = 0;
     enemy._yogMark = false;
     enemy._yogMarkStart = 0;

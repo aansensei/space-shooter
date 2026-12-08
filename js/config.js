@@ -281,7 +281,8 @@ function _sigilAtkMult() {
 function _playerAtkBuffMult() {
     const favor = window._administratorsFavorActive ? 1 + TD_FAVOR_ATK : 1;
     const fate = typeof _leoFatePercent === 'function' ? _leoFatePercent() : 0;
-    return favor * (1 + LEO_FATE_ATK_PER_PERCENT * fate);
+    const aqSurge = typeof _aqSurgeAtkMult === 'function' ? _aqSurgeAtkMult() : 1;
+    return favor * (1 + LEO_FATE_ATK_PER_PERCENT * fate) * aqSurge;
 }
 
 // Leo: Burn, Wildfire and the Divine Fate meter (js/skills/sigil-leo.js).
@@ -672,7 +673,6 @@ window._shadowTwinNextVolleyAt = 0;
 window._mirrorLaserColumns = [];
 window._mlProcChance = 0.05;
 window._mlProcCooldownEnd = 0;
-window._sdcDmgStacks = [];
 window._goldenArrowNextSweepAt = 0;
 window._goldenArrowSweep = null;
 window._gobSequences = [];

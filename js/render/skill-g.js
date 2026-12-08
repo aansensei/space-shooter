@@ -78,6 +78,7 @@ function _sgSyncCrest(opacity) {
     // Container just fades the whole overlay in/out with the barrier - the
     // dim/lit balance itself lives in #sgCrestDim/#sgCrestLit's own CSS opacity.
     _sgCrestEl.style.opacity = opacity.toFixed(3);
+    _sgCrestEl.classList.toggle('aq-matrix', typeof _aqHasMatrixVisuals === 'function' && _aqHasMatrixVisuals() && opacity > 0.005);
 
     const progress = skillGActive
         ? Math.max(0, Math.min(1, 1 - (skillGEndTime - gameElapsedTime) / 30000))
@@ -149,6 +150,12 @@ function drawSkillGBarrier() {
                 ctx.beginPath(); ctx.arc(player.x, player.y, t * maxR, 0, Math.PI * 2); ctx.stroke();
             }
         }
+    }
+
+    if (typeof _aqHasMatrixVisuals === 'function' && _aqHasMatrixVisuals() && typeof _aqDrawMatrixBarrier === 'function') {
+        _aqDrawMatrixBarrier(ctx, now, skillGBorderOpacity, now - _skillGActivatedAt);
+        ctx.restore();
+        return;
     }
 
     // interior tint
@@ -271,8 +278,13 @@ function drawEnergyOrb(orb) {
     ctx.drawImage(glow, orb.x - gs / 2, orb.y - gs / 2, gs, gs);
     ctx.globalAlpha = 1;
 
-    const bs = ENERGY_ORB_SIZE * 3 * k;
-    ctx.drawImage(_sgOrbBody(), orb.x - bs / 2, orb.y - bs / 2, bs, bs);
+    const _aqMatrix = typeof _aqHasMatrixVisuals === 'function' && _aqHasMatrixVisuals();
+    if (_aqMatrix && typeof _aqDrawMatrixOrb === 'function') {
+        _aqDrawMatrixOrb(ctx, orb, now);
+    } else {
+        const bs = ENERGY_ORB_SIZE * 3 * k;
+        ctx.drawImage(_sgOrbBody(), orb.x - bs / 2, orb.y - bs / 2, bs, bs);
+    }
 
     // Inner detail (HIGH only): no shadow blur, motes drawn additively
     if (_gfxLevel < 1) {
@@ -299,6 +311,11 @@ function drawEnergyOrb(orb) {
     if (!orb.isMerging && orb.linkedTo && orb.id < orb.linkedTo.orb.id) {
         const orb2 = orb.linkedTo.orb;
         if (!orb2) { ctx.restore(); return; }
+        if (_aqMatrix && typeof _aqDrawMatrixLink === 'function') {
+            _aqDrawMatrixLink(ctx, orb, orb2, now);
+            ctx.restore();
+            return;
+        }
         const dx = orb2.x - orb.x, dy = orb2.y - orb.y;
         const len = Math.hypot(dx, dy) || 1;
         const nx = -dy / len, ny = dx / len;
@@ -539,6 +556,9 @@ function drawTeslaCoil(coil) {
     }
     const cs = 26 * (1 + 0.05 * breathe);
     ctx.drawImage(_sgCoilCrystalSprite(), coil.x - cs / 2, coil.y - cs / 2, cs, cs);
+    if (typeof _aqHasMatrixVisuals === 'function' && _aqHasMatrixVisuals() && typeof _aqDrawMatrixCoilOverlay === 'function') {
+        _aqDrawMatrixCoilOverlay(ctx, coil, now);
+    }
 
     // pylon tips: glow dots, plus lightning arcing tip to tip (HIGH + MED)
     const tips = [];
@@ -805,6 +825,9 @@ function drawTeslaBolt(b) {
         ctx.restore();
     }
     ctx.restore();
+    if (typeof _aqHasMatrixVisuals === 'function' && _aqHasMatrixVisuals() && typeof _aqDrawMatrixBoltOverlay === 'function') {
+        _aqDrawMatrixBoltOverlay(ctx, b);
+    }
 }
 
 // Impact / detonation rings: {x, y, r0, r1, life, maxLife}

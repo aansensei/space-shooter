@@ -1,19 +1,17 @@
 // Pisces: Space Journey. Copyright (c) 2024 An Nguyen. Licensed under the PolyForm Noncommercial License 1.0.0.
-// Aquarius sigil data (EN + VI). Split out of the old monolithic
-// js/sigils.js; loaded after js/sigils/core.js, which declares SIGIL_DEFS and
-// SIGIL_I18N_VI as empty objects for every sigil file to assign its own entry into.
+// Aquarius sigil data (EN + VI), loaded after js/sigils/core.js.
 
 SIGIL_DEFS.aquarius = {
         name: 'Aquarius', element: 'Air', color: '#378ADD',
         buffs: [
-            { id: 'set_day_chuyen', name: 'Chain Lightning', type: 'SPEC', typeC: '#f59e0b',
-              desc: 'Tesla DoT can arc to a nearby enemy and Skill G charges 35% faster. Orbs that expire unpaired grant stacking ally damage and feed extra Skill A orbs.' },
-            { id: 'dien_tu_truong', name: 'Magnetic Field', type: 'DEF', typeC: '#3b82f6',
-              desc: 'While Skill G is active or fully charged, enemies within 300px are slowed 30% and take 65% ATK damage per second.' },
+            { id: 'luong_nghi_loi_an', name: 'Twin Pole Verdict', type: 'SPEC', typeC: '#f59e0b',
+              desc: 'Flying left or right charges your shots with opposite poles. Opposite poles meeting set off a Polarity Break that grants stacking ATK. Skill G charges 35% faster, deals 40% more damage and becomes the Astral Storm Matrix.' },
+            { id: 'thien_ha_quan_dinh', name: 'Celestial Libation', type: 'ATK', typeC: '#ef4444',
+              desc: 'Kills, overkill and Polarity Breaks fill the Astral Amphora. When full it rises on its own, slows what surrounds it, lashes and pours lightning, then shatters into the Aquarius constellation. It resonates with Tesla Coils.' },
         ]
 };
 
 SIGIL_I18N_VI.aquarius = { name: 'Bảo Bình', element: 'Phong', buffs: {
-        set_day_chuyen: { name: 'Liên Hoàn Lôi', desc: 'Sát thương Tesla có thể lan sang kẻ địch gần đó, Skill G nạp nhanh hơn 35%. Cầu hết hạn chưa ghép cho thêm sát thương cộng dồn và thêm cầu Skill A.' },
-        dien_tu_truong: { name: 'Điện Từ Trường', desc: 'Khi Skill G kích hoạt hoặc nạp đầy, kẻ địch trong 300px bị chậm 30% và chịu 65% ATK sát thương mỗi giây.' },
+        luong_nghi_loi_an: { name: 'Lưỡng Nghi Lôi Ấn', desc: 'Bay trái hoặc phải nạp cho đạn hai cực trái nhau. Hai cực gặp nhau gây Phá Cực và cộng dồn ATK. Skill G nạp nhanh hơn 35%, sát thương tăng 40% và hóa thành Tinh Đồ Lôi Trận.' },
+        thien_ha_quan_dinh: { name: 'Thiên Hà Quán Đỉnh', desc: 'Hạ gục, sát thương dư và Phá Cực nạp đầy Tinh Hà Bảo Bình. Khi đầy, bình tự bay lên, làm chậm mọi thứ quanh nó, quất và trút sét, rồi vỡ thành chòm sao Bảo Bình. Bình cộng hưởng với Cuộn Tesla.' },
 }};

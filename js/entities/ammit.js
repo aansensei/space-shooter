@@ -614,7 +614,7 @@ function updateAmmit(enemy, deltaTime, auraSpeed = 1) {
     let mult = auraSpeed;
     if (enemy._riftSlow) mult *= .65;
     if (enemy._orbRetaliationSlowEnd > now) mult *= .75;
-    if (enemy._dtuSlow && enemy._dtuSlowEnd > now) mult *= .70;
+    if (typeof _aqEnemySlowMult === 'function') mult *= _aqEnemySlowMult(enemy);
     if (enemy._slowEnd > now && Number.isFinite(enemy._slowFactor) && enemy._slowFactor > 0) mult /= enemy._slowFactor;
     if (typeof teslaBoltSlowMult === 'function') mult *= teslaBoltSlowMult(enemy, now);
     enemy._amMoveMult = Number.isFinite(mult) ? Math.max(0, mult) : 1;
