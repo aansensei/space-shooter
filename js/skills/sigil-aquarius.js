@@ -33,6 +33,7 @@ const AQ_AMPHORA_START_OFFSET_Y = 80;
 const AQ_AMPHORA_TARGET_Y_FRAC = 0.12;
 const AQ_AMPHORA_DURATION_MS = 8000;
 const AQ_AMPHORA_ORB_EXTEND_MS = 500;
+const AQ_AMPHORA_KILL_EXTEND_MS = 300;
 const AQ_AMPHORA_ORB_EXTEND_MAX_MS = 4000;
 const AQ_AMPHORA_RADIUS = 320;
 const AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC = 0.55;
@@ -284,8 +285,8 @@ function _aqStartAmphoraSummon(state, playerX, playerY, canvasH) {
     a.startX = sx;
     a.startY = sy;
     a.targetY = Math.min(sy, ty);
-    a.pole = state.pole;
-    a.poleBlend = state.pole;
+    a.pole = -state.pole;
+    a.poleBlend = -state.pole;
     a.lifeMs = 0;
     a.maxLifeMs = AQ_AMPHORA_DURATION_MS;
     a.extendMs = 0;
@@ -328,15 +329,20 @@ function _aqDrink(a) {
     return true;
 }
 
-function _aqExtendAmphoraFromOrb(state) {
+// Energy Orbs and kills inside the ring share one extension cap
+function _aqExtendAmphora(state, ms) {
     const a = state.amphora;
     if (a.phase !== 'active') return 0;
     const room = AQ_AMPHORA_ORB_EXTEND_MAX_MS - a.extendMs;
     if (room <= 0) return 0;
-    const add = Math.min(room, AQ_AMPHORA_ORB_EXTEND_MS);
+    const add = Math.min(room, ms);
     a.extendMs += add;
     a.maxLifeMs += add;
     return add;
+}
+
+function _aqExtendAmphoraFromOrb(state) {
+    return _aqExtendAmphora(state, AQ_AMPHORA_ORB_EXTEND_MS);
 }
 
 function _aqApplyMark(state, enemy, pole, atk, cap, canChargeAmphora, onBreak) {
@@ -472,6 +478,8 @@ function _aqDealHit(target, dmg, statSrc, fromX, fromY, extraProps) {
     if (extraProps) {
         for (const k in extraProps) props[k] = extraProps[k];
     }
+    // every hit of this sigil pierces, apart from the Break endpoints which are true damage
+    if (!props.isTrueDamage) props.isPiercing = true;
     if (typeof checkMarchosiasArcBarrier === 'function' && Number.isFinite(fromX) && Number.isFinite(fromY)) {
         if (checkMarchosiasArcBarrier(target, props, fromX, fromY)) return false;
     } else if (typeof _soakIntoArcBarrier === 'function' && target.type === 'marchosias') {
@@ -481,10 +489,12 @@ function _aqDealHit(target, dmg, statSrc, fromX, fromY, extraProps) {
     return true;
 }
 
+const AQ_TRUE_HIT = { isTrueDamage: true };
+
 function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
     _aqSyncPlayerAtk();
     if (kind === 'single') {
-        _aqDealHit(a, dmgA, AQ_STAT_BREAK, a.x, a.y);
+        _aqDealHit(a, dmgA, AQ_STAT_BREAK, a.x, a.y, AQ_TRUE_HIT);
         if (typeof _aqEmitBreakVfx === 'function') _aqEmitBreakVfx(a.x, a.y, a.x, a.y, true);
         _aqPlaySfx('break', 'aquarius-polarity-break', a.x, a.y, 90);
         return;
@@ -492,8 +502,8 @@ function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
     const blockedAB = typeof _chainBlocked === 'function' && (_chainBlocked(a, b) || _chainBlocked(b, a));
     const midX = (a.x + b.x) * 0.5;
     const midY = (a.y + b.y) * 0.5;
-    _aqDealHit(a, dmgA, AQ_STAT_BREAK, midX, midY);
-    if (!blockedAB) _aqDealHit(b, dmgB, AQ_STAT_BREAK, midX, midY);
+    _aqDealHit(a, dmgA, AQ_STAT_BREAK, midX, midY, AQ_TRUE_HIT);
+    if (!blockedAB) _aqDealHit(b, dmgB, AQ_STAT_BREAK, midX, midY, AQ_TRUE_HIT);
     if (lineHits && lineHits.length > 0 && lineDmg > 0) {
         for (let i = 0; i < lineHits.length; i++) {
             const c = lineHits[i];
@@ -514,7 +524,7 @@ function _aqInZone(a, e) {
     return Math.hypot(e.x - a.x, e.y - a.y) <= a.radius + (e.size || 20) * 0.5;
 }
 
-function _aqFireAmphoraLash(a, atk) {
+function _aqFireAmphoraLash(a, atk, hasTwinPole) {
     if (typeof enemies === 'undefined') return;
     const inRange = [];
     for (let i = 0; i < enemies.length; i++) {
@@ -525,11 +535,13 @@ function _aqFireAmphoraLash(a, atk) {
     if (inRange.length === 0) return;
     inRange.sort((u, v) => u.d - v.d);
     const count = Math.min(AQ_LASH_MAX_TARGETS, inRange.length);
+    const cap = typeof _stackCap === 'function' ? _stackCap('aquariusSurge') : AQ_SURGE_MAX_STACKS;
     for (let i = 0; i < count; i++) {
         const t = inRange[i].e;
         const dmg = (AQ_LASH_ATK * atk + AQ_LASH_HP_PCT * (t.maxHp || 0)) * _aqAmphoraDmgMult(t);
         _aqDealHit(t, dmg, AQ_STAT_AMPHORA, a.x, a.y);
         if (typeof _aqEmitLashVfx === 'function') _aqEmitLashVfx(a.x, a.y, t.x, t.y, a.pole, i);
+        if (hasTwinPole && t.hp > 0 && !t._markedForDeath) _aqApplyMark(_aqState, t, a.pole, atk, cap, false, _aqHandleBreak);
     }
     _aqPlaySfx('lash', 'aquarius-lash', a.x, a.y, 260);
 }
@@ -695,8 +707,8 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             a.startY = player.y - AQ_AMPHORA_START_OFFSET_Y;
             a.targetY = Math.min(a.startY, ch * AQ_AMPHORA_TARGET_Y_FRAC);
         }
-        a.pole = _aqState.pole;
-        a.poleBlend = _aqState.poleBlend;
+        a.pole = -_aqState.pole;
+        a.poleBlend = -_aqState.poleBlend;
         if (a.phaseMs >= AQ_AMPHORA_TELEGRAPH_MS) {
             a.phase = 'active';
             a.phaseMs = 0;
@@ -725,9 +737,9 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
             a.stoppedByBarrier = true;
         }
 
-        // Follow ship polarity; emit pulse when switching (1200ms cooldown).
-        if (a.pole !== _aqState.pole) {
-            a.pole = _aqState.pole;
+        // Hold the pole opposite the ship; emit a pulse when it switches (1200ms cooldown).
+        if (a.pole !== -_aqState.pole) {
+            a.pole = -_aqState.pole;
             if (a.pulseCdMs <= 0) {
                 a.pulseCdMs = AQ_PULSE_CD_MS;
                 _aqFireAmphoraPulse(a, atk, hasTwinPole);
@@ -760,7 +772,7 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
         a.lashMs += deltaTime;
         while (a.lashMs >= AQ_LASH_INTERVAL_MS) {
             a.lashMs -= AQ_LASH_INTERVAL_MS;
-            _aqFireAmphoraLash(a, atk);
+            _aqFireAmphoraLash(a, atk, hasTwinPole);
         }
 
         // Pour every 2000ms onto the highest HP enemy, with a 350ms tilt telegraph toward it.
@@ -935,6 +947,10 @@ function _aqOnEnemyKill(enemy) {
     if (typeof window !== 'undefined' && window._runGameMode === 'showdown') return;
     if (typeof _hasBuff !== 'function' || !_hasBuff('thien_ha_quan_dinh')) return;
     if (!_aqIsChargeEnemy(enemy)) return;
+    const a = _aqState.amphora;
+    if (a.phase === 'active' && _aqInZone(a, enemy) && _aqExtendAmphora(_aqState, AQ_AMPHORA_KILL_EXTEND_MS) > 0) {
+        if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(enemy.x, enemy.y, a.x, a.y);
+    }
     const px = typeof player !== 'undefined' ? player.x : 0;
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
@@ -1034,7 +1050,7 @@ if (typeof module !== 'undefined' && module.exports) {
         AQ_AMPHORA_CHARGE_MAX, AQ_AMPHORA_KILL_CHARGE, AQ_AMPHORA_OVERKILL_MAX,
         AQ_AMPHORA_BREAK_CHARGE, AQ_AMPHORA_TELEGRAPH_MS, AQ_AMPHORA_START_OFFSET_Y,
         AQ_AMPHORA_TARGET_Y_FRAC, AQ_AMPHORA_DURATION_MS, AQ_AMPHORA_ORB_EXTEND_MS,
-        AQ_AMPHORA_ORB_EXTEND_MAX_MS, AQ_AMPHORA_RADIUS, AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC,
+        AQ_AMPHORA_ORB_EXTEND_MAX_MS, AQ_AMPHORA_KILL_EXTEND_MS, AQ_AMPHORA_RADIUS, AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC,
         AQ_AMPHORA_SLOW_MULT, AQ_AMPHORA_CC_IMMUNE_BONUS, AQ_LASH_INTERVAL_MS,
         AQ_LASH_MAX_TARGETS, AQ_LASH_ATK, AQ_LASH_HP_PCT, AQ_POUR_INTERVAL_MS,
         AQ_POUR_TELEGRAPH_MS, AQ_POUR_ACTIVE_MS, AQ_POUR_SPLASH_R, AQ_POUR_ATK,
@@ -1045,7 +1061,7 @@ if (typeof module !== 'undefined' && module.exports) {
         _aqCreateState, _aqResetState, _aqIsValidTarget, _aqIsChargeEnemy,
         _aqDistToSegment, _aqStepPolarity, _aqAddSurgeStack, _aqStepSurge,
         _aqComputeSurgeMult, _aqComputeOverkillCharge, _aqComputeZoneRadius,
-        _aqStartAmphoraSummon, _aqAddCharge, _aqExtendAmphoraFromOrb,
+        _aqStartAmphoraSummon, _aqAddCharge, _aqExtendAmphora, _aqExtendAmphoraFromOrb,
         _aqApplyMark, _aqScanPairs, _aqDrink, _aqSpreadStrikes,
     };
 }
