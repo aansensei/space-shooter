@@ -41,23 +41,26 @@ const AQ_AMPHORA_CC_IMMUNE_BONUS = 1.15;
 
 const AQ_LASH_INTERVAL_MS = 400;
 const AQ_LASH_MAX_TARGETS = 6;
-const AQ_LASH_ATK = 0.40;
-const AQ_LASH_HP_PCT = 0.0015;
+const AQ_LASH_ATK = 0.60;
+const AQ_LASH_HP_PCT = 0.0025;
 
 const AQ_POUR_INTERVAL_MS = 2000;
 const AQ_POUR_TELEGRAPH_MS = 350;
 const AQ_POUR_ACTIVE_MS = 480;
-const AQ_POUR_SPLASH_R = 80;
-const AQ_POUR_ATK = 1.50;
-const AQ_POUR_HP_PCT = 0.01;
+const AQ_POUR_SPLASH_R = 120;
+const AQ_POUR_ATK = 3.00;
+const AQ_POUR_HP_PCT = 0.02;
+const AQ_DRINK_PER_POUR = 12;
+const AQ_BONUS_POUR_MAX = 2;
 
 const AQ_PULSE_CD_MS = 1200;
-const AQ_PULSE_ATK = 0.80;
+const AQ_PULSE_ATK = 1.50;
 
 const AQ_CRACK_MS = 600;
 const AQ_CONSTELLATION_MS = 700;
 const AQ_FINALE_MAX_TARGETS = 10;
-const AQ_FINALE_ATK = 3.00;
+const AQ_FINALE_STRIKES_PER_TARGET = 3;
+const AQ_FINALE_ATK = 4.00;
 const AQ_FINALE_HP_PCT = 0.03;
 const AQ_FINALE_STAGGER_MS = 60;
 
@@ -104,6 +107,8 @@ function _aqCreateState() {
             pourTarget: null,
             pourX: 0,
             pourY: 0,
+            drunk: 0,
+            bonusPours: 0,
             pulseCdMs: 0,
             resonatedCoils: new Set(),
             coilLinkTimers: new Map(),
@@ -150,6 +155,8 @@ function _aqResetState(state) {
     a.pourTarget = null;
     a.pourX = 0;
     a.pourY = 0;
+    a.drunk = 0;
+    a.bonusPours = 0;
     a.pulseCdMs = 0;
     a.resonatedCoils.clear();
     a.coilLinkTimers.clear();
@@ -287,6 +294,8 @@ function _aqStartAmphoraSummon(state, playerX, playerY, canvasH) {
     a.pourActiveMs = 0;
     a.pourTilt = 0;
     a.pourTarget = null;
+    a.drunk = 0;
+    a.bonusPours = 0;
     a.pulseCdMs = 0;
     a.resonatedCoils.clear();
     a.coilLinkTimers.clear();
@@ -307,6 +316,15 @@ function _aqAddCharge(state, amount, canSummon, playerX, playerY, canvasH) {
         return true;
     }
     return false;
+}
+
+// every few bullets the vessel drinks buys one extra pour
+function _aqDrink(a) {
+    a.drunk++;
+    if (a.drunk < AQ_DRINK_PER_POUR) return false;
+    a.drunk = 0;
+    a.bonusPours = Math.min(AQ_BONUS_POUR_MAX, a.bonusPours + 1);
+    return true;
 }
 
 function _aqExtendAmphoraFromOrb(state) {
@@ -495,9 +513,8 @@ function _aqFireAmphoraLash(a, atk) {
     const inRange = [];
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!_aqCanTargetLive(e)) continue;
-        const d = Math.hypot(e.x - a.x, e.y - a.y);
-        if (d <= a.radius + (e.size || 20) * 0.5) inRange.push({ e, d });
+        if (!_aqCanPourOn(e)) continue;
+        inRange.push({ e, d: Math.hypot(e.x - a.x, e.y - a.y) });
     }
     if (inRange.length === 0) return;
     inRange.sort((u, v) => u.d - v.d);
@@ -561,17 +578,23 @@ function _aqFireAmphoraPulse(a, atk, hasTwinPole) {
     const cap = typeof _stackCap === 'function' ? _stackCap('aquariusSurge') : AQ_SURGE_MAX_STACKS;
     for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        if (!_aqCanTargetLive(e)) continue;
-        const d = Math.hypot(e.x - a.x, e.y - a.y);
-        if (d > a.radius + (e.size || 20) * 0.5) continue;
+        if (!_aqCanPourOn(e)) continue;
         const dmg = AQ_PULSE_ATK * atk * _aqAmphoraDmgMult(e);
         _aqDealHit(e, dmg, AQ_STAT_AMPHORA, a.x, a.y);
         if (hasTwinPole && e.hp > 0 && !e._markedForDeath) {
             _aqApplyMark(_aqState, e, a.pole, atk, cap, false, _aqHandleBreak);
         }
     }
-    if (typeof _aqEmitPulseVfx === 'function') _aqEmitPulseVfx(a.x, a.y, a.radius, a.pole);
+    if (typeof _aqEmitPulseVfx === 'function') _aqEmitPulseVfx(a.x, a.y, typeof canvas !== 'undefined' ? Math.max(canvas.width, canvas.height) * 0.7 : a.radius, a.pole);
     _aqPlaySfx('pulse', 'tesla-coil-form', a.x, a.y, 400);
+}
+
+// with fewer enemies than strikes they take turns, up to a few strikes each
+function _aqSpreadStrikes(sorted, count, perTarget) {
+    const out = [];
+    const total = Math.min(count, sorted.length * perTarget);
+    for (let i = 0; i < total; i++) out.push(sorted[i % sorted.length]);
+    return out;
 }
 
 function _aqSelectFinaleTargets() {
@@ -583,7 +606,7 @@ function _aqSelectFinaleTargets() {
         list.push(e);
     }
     list.sort((u, v) => (v.hp || 0) - (u.hp || 0));
-    return list.slice(0, AQ_FINALE_MAX_TARGETS);
+    return _aqSpreadStrikes(list, AQ_FINALE_MAX_TARGETS, AQ_FINALE_STRIKES_PER_TARGET);
 }
 
 function _aqUpdateSkillGSynergy(a, deltaTime, atk) {
@@ -706,13 +729,21 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
         }
         a.poleBlend += (a.pole - a.poleBlend) * Math.min(1, deltaTime / 200);
 
-        // Slow enemies inside zone (CC-immune enemies ignore slow in movement loop).
+        // Slow enemies inside the zone and drink their bullets (CC-immune enemies ignore the slow in the movement loop).
         if (typeof enemies !== 'undefined') {
             for (let i = 0; i < enemies.length; i++) {
                 const e = enemies[i];
                 if (!e || e.hp <= 0 || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo') continue;
-                if (e.type && e.type.startsWith('enemy_bullet')) continue;
                 const d = Math.hypot(e.x - a.x, e.y - a.y);
+                if (e.type && e.type.startsWith('enemy_bullet')) {
+                    // Goliath's shots pass, as they do through Mountainfall
+                    if (d <= a.radius && !(typeof _capIsGoliath === 'function' && _capIsGoliath(e))) {
+                        e.hp = 0;
+                        _aqDrink(a);
+                        if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(e.x, e.y, a.x, a.y);
+                    }
+                    continue;
+                }
                 if (d <= a.radius + (e.size || 20) * 0.5) {
                     e._aqSlowEnd = _aqState.clock + 180;
                 }
@@ -749,10 +780,15 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
                 a.pourTilt *= Math.max(0, 1 - deltaTime / 160);
             }
             // a full vessel waits for a target instead of wasting the cycle
-            if (a.pourMs >= AQ_POUR_INTERVAL_MS - AQ_POUR_TELEGRAPH_MS) {
+            const regular = a.pourMs >= AQ_POUR_INTERVAL_MS - AQ_POUR_TELEGRAPH_MS;
+            if (regular || (a.bonusPours > 0 && a.pourActiveMs <= 0)) {
                 a.pourTarget = null;
                 if (_aqTrackPourTarget(a)) {
-                    a.pourMs = 0;
+                    if (regular) a.pourMs = 0;
+                    else {
+                        a.bonusPours--;
+                        a.pourMs += AQ_POUR_TELEGRAPH_MS; // an extra pour never delays the regular one
+                    }
                     a.pourTelegraphMs = AQ_POUR_TELEGRAPH_MS;
                 }
             }
@@ -991,6 +1027,6 @@ if (typeof module !== 'undefined' && module.exports) {
         _aqDistToSegment, _aqStepPolarity, _aqAddSurgeStack, _aqStepSurge,
         _aqComputeSurgeMult, _aqComputeOverkillCharge, _aqComputeZoneRadius,
         _aqStartAmphoraSummon, _aqAddCharge, _aqExtendAmphoraFromOrb,
-        _aqApplyMark, _aqScanPairs,
+        _aqApplyMark, _aqScanPairs, _aqDrink, _aqSpreadStrikes,
     };
 }
