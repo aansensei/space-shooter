@@ -421,7 +421,7 @@ Element: **Air**, with **+9% ATK**.
 
 * **Zone:** radius **240px** (**+25%** while Skill G is active, capped on phones). Enemies and enemy bullets inside move **35%** slower. CC immune enemies ignore the slow but take **15%** more damage from every amphora attack.
 * **Lash:** every 400ms, up to **6** of the nearest enemies in the zone take **0.40x ATK + 0.15% Max HP**.
-* **Pour:** every 2s, after a 350ms tilt, a 90px column falls from its mouth to the bottom of the screen for **1.50x ATK + 1% Max HP** and leaves the amphora's pole mark.
+* **Pour:** every 2s it picks the enemy on screen with the most HP, tilts toward it for 350ms, then pours a stream of lightning that arches over and falls onto its head: everything within **80px** of it takes **1.50x ATK + 1% Max HP** and gets the amphora's pole mark. Enemies behind a Uriel barrier are never picked, and with nothing to pour on, the full vessel waits.
 * **Pole Pulse:** the amphora follows the ship's pole, and a switch bursts through the zone for **0.80x ATK** and marks everything hit (1.2s cooldown).
 * **Skill G resonance:** a Tesla Coil entering the zone gets full stacks once per amphora, and the line from the amphora to each coil in the zone deals **0.50x ATK** every 300ms. Unpaired Energy Orbs in the zone are absorbed for **+0.5s** each, up to **+4s**.
 * **Finale:** it cracks for 600ms, shows the Aquarius constellation for 700ms, then strikes up to **10** of the highest HP enemies, 60ms apart, for **3.00x ATK + 3% Max HP** each.
