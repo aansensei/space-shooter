@@ -57,6 +57,10 @@ let _aqFlipAnimPole = -1;
 let _aqSurgeAnimMs = 0;
 let _aqSurgeAnimExpired = false;
 let _aqExtendFlashMs = 0;
+// motes flying from a kill or Break into the little jar beside the ship, and the smoothed fill the jar shows
+const _aqChargeMotes = [];
+let _aqMeterFlashAt = -9999;
+let _aqMeterShown = 0;
 let _aqBonusPourFlashMs = 0;
 let _aqMouthGulpMs = 0;
 let _aqShatterNebulaMs = 0;
@@ -215,6 +219,8 @@ function _aqResetVfx() {
     _aqSurgeAnimMs = 0;
     _aqSurgeAnimExpired = false;
     _aqExtendFlashMs = 0;
+    _aqChargeMotes.length = 0;
+    _aqMeterShown = 0;
     _aqBonusPourFlashMs = 0;
     _aqMouthGulpMs = 0;
     _aqShatterNebulaMs = 0;
@@ -1067,6 +1073,12 @@ function _aqEmitSummonStartVfx(x, y, radius) {
     }
 }
 
+function _aqEmitChargeVfx(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (_aqChargeMotes.length >= 14) _aqChargeMotes.shift();
+    _aqChargeMotes.push({ x: x, y: y, t0: _aqNow(), side: Math.random() < 0.5 ? -1 : 1 });
+}
+
 function _aqEmitSummonBurstVfx(x, y, radius) {
     _aqSprites(2);
     _aqSpawnBurst(x, y, 26, radius, 540, 5, 0);
@@ -1717,7 +1729,10 @@ function _aqDrawShipOverlay(c, S, now, hasTwinPole, hasLibation) {
     // Mini starry amphora charge meter floating cleanly beside ship tail.
     if (hasLibation && _aqState.amphora.phase === 'idle') {
         const maxCh = typeof AQ_AMPHORA_CHARGE_MAX !== 'undefined' ? AQ_AMPHORA_CHARGE_MAX : 12;
-        const fill = Math.max(0, Math.min(1, (_aqState.charge || 0) / maxCh));
+        const target = Math.max(0, Math.min(1, (_aqState.charge || 0) / maxCh));
+        _aqMeterShown += (target - _aqMeterShown) * 0.14;
+        if (Math.abs(target - _aqMeterShown) < 0.002) _aqMeterShown = target;
+        const fill = _aqMeterShown;
         const bob = reduced ? 0 : Math.sin(now * 0.004) * 2.5;
         // the last stretch of the meter warns that the vessel is about to drop: the jar shakes harder and the rings come faster
         const isFull = fill >= 0.85;
@@ -1725,7 +1740,81 @@ function _aqDrawShipOverlay(c, S, now, hasTwinPole, hasLibation) {
         const vib = isFull && !reduced ? Math.sin(now * 0.05) * (0.6 + 1.6 * urgency) : 0;
         const mx = player.x + pw * (isPhone ? 0.68 : 0.78) + vib;
         const my = player.y + ph * 0.34 + bob;
-        const sz = isPhone ? 34 : 40;
+        const sz = isPhone ? 42 : 50;
+        const flash = Math.max(0, 1 - (now - _aqMeterFlashAt) / 420);
+
+        // Fill ring around the jar: a dim track plus a bright arc that grows with the meter, so the level reads at a glance.
+        c.save();
+        c.lineCap = 'round';
+        c.lineWidth = 2.4;
+        c.globalAlpha = 0.28;
+        c.strokeStyle = '#378ADD';
+        c.beginPath();
+        c.arc(mx, my, sz * 0.62, 0, Math.PI * 2);
+        c.stroke();
+        if (fill > 0.004) {
+            c.globalCompositeOperation = 'lighter';
+            c.strokeStyle = fill >= 0.85 ? '#FFFFFF' : (fill >= 0.5 ? '#5CFFC9' : '#7FE7FF');
+            c.globalAlpha = (0.78 + 0.22 * flash) * Math.min(1, bright);
+            c.lineWidth = 2.8 + 1.6 * flash;
+            c.beginPath();
+            c.arc(mx, my, sz * 0.62, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * fill);
+            c.stroke();
+        }
+        c.restore();
+
+        // Glow flash each time a mote lands in the jar.
+        if (flash > 0.02) {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            c.globalAlpha = 0.8 * flash * bright;
+            c.drawImage(S.glowMint, mx - sz * 0.9, my - sz * 0.9, sz * 1.8, sz * 1.8);
+            c.restore();
+        }
+
+        // Motes from kills and Breaks curve into the jar.
+        for (let i = _aqChargeMotes.length - 1; i >= 0; i--) {
+            const m = _aqChargeMotes[i];
+            const p = (now - m.t0) / 520;
+            if (p >= 1) {
+                _aqChargeMotes.splice(i, 1);
+                _aqMeterFlashAt = now;
+                continue;
+            }
+            if (p < 0) continue;
+            const e = p * p * (3 - 2 * p);
+            const arc = Math.sin(p * Math.PI) * 38 * m.side;
+            const px = m.x + (mx - m.x) * e + arc;
+            const py = m.y + (my - m.y) * e - Math.sin(p * Math.PI) * 26;
+            const r = 13 + 8 * (1 - p);
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            // pop at the spot of the kill, then a fading tail behind the mote
+            if (p < 0.3) {
+                c.globalAlpha = (1 - p / 0.3) * 0.8 * Math.min(1, bright);
+                c.strokeStyle = '#5CFFC9';
+                c.lineWidth = 2;
+                c.beginPath();
+                c.arc(m.x, m.y, 6 + p / 0.3 * 22, 0, Math.PI * 2);
+                c.stroke();
+            }
+            for (let k = 1; k <= 3; k++) {
+                const pt = Math.max(0, p - k * 0.05);
+                const et = pt * pt * (3 - 2 * pt);
+                const tx = m.x + (mx - m.x) * et + Math.sin(pt * Math.PI) * 38 * m.side;
+                const ty = m.y + (my - m.y) * et - Math.sin(pt * Math.PI) * 26;
+                c.globalAlpha = (0.5 - k * 0.12) * Math.min(1, bright);
+                c.drawImage(S.glowMint, tx - r * 0.7, ty - r * 0.7, r * 1.4, r * 1.4);
+            }
+            c.globalAlpha = (0.7 + 0.3 * p) * Math.min(1, bright);
+            c.drawImage(S.glowMint, px - r, py - r, r * 2, r * 2);
+            c.globalAlpha = 1;
+            c.fillStyle = '#FFFFFF';
+            c.beginPath();
+            c.arc(px, py, 2.8, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+        }
 
         // Shimmering chime rings when full.
         if (isFull && tier < 4) {
@@ -1797,6 +1886,9 @@ function _aqDrawShipOverlay(c, S, now, hasTwinPole, hasLibation) {
             c.drawImage(S.starMint, mx + sz * 0.16 - 7, my - sz * 0.36 - 7, 14, 14);
             c.restore();
         }
+    } else if (_aqChargeMotes.length || _aqMeterShown) {
+        _aqChargeMotes.length = 0;
+        _aqMeterShown = 0;
     }
 }
 
@@ -3124,7 +3216,7 @@ if (typeof module !== 'undefined' && module.exports) {
         AQ_CONSTELLATION_STARS, AQ_CONSTELLATION_EDGES,
         _aqSprites, _aqResetVfx,
         _aqEmitPoleFlipVfx, _aqEmitSurgeVfx, _aqEmitMarkExpireVfx,
-        _aqEmitBreakVfx, _aqEmitSummonStartVfx, _aqEmitSummonBurstVfx,
+        _aqEmitBreakVfx, _aqEmitChargeVfx, _aqEmitSummonStartVfx, _aqEmitSummonBurstVfx,
         _aqEmitLashVfx, _aqEmitPourVfx, _aqEmitPulseVfx,
         _aqEmitCoilResonanceVfx, _aqEmitOrbSiphonVfx, _aqEmitBonusPourReadyVfx,
         _aqEmitExtendVfx, _aqEmitCrackStartVfx, _aqEmitShatterVfx, _aqEmitFinaleStrikeVfx,
