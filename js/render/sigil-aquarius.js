@@ -1719,22 +1719,24 @@ function _aqDrawShipOverlay(c, S, now, hasTwinPole, hasLibation) {
         const maxCh = typeof AQ_AMPHORA_CHARGE_MAX !== 'undefined' ? AQ_AMPHORA_CHARGE_MAX : 12;
         const fill = Math.max(0, Math.min(1, (_aqState.charge || 0) / maxCh));
         const bob = reduced ? 0 : Math.sin(now * 0.004) * 2.5;
-        const isFull = fill >= 0.99;
-        const vib = isFull && !reduced ? Math.sin(now * 0.05) * 1.8 : 0;
+        // the last stretch of the meter warns that the vessel is about to drop: the jar shakes harder and the rings come faster
+        const isFull = fill >= 0.85;
+        const urgency = isFull ? Math.min(1, (fill - 0.85) / 0.15) : 0;
+        const vib = isFull && !reduced ? Math.sin(now * 0.05) * (0.6 + 1.6 * urgency) : 0;
         const mx = player.x + pw * (isPhone ? 0.68 : 0.78) + vib;
         const my = player.y + ph * 0.34 + bob;
         const sz = isPhone ? 34 : 40;
 
         // Shimmering chime rings when full.
         if (isFull && tier < 4) {
-            const chimeT = (now * 0.0016) % 1;
+            const chimeT = (now * (0.0016 + 0.0034 * urgency)) % 1;
             c.save();
             c.globalCompositeOperation = 'lighter';
             c.strokeStyle = '#5CFFC9';
             c.lineWidth = 1.6;
-            c.globalAlpha = (1 - chimeT) * 0.78 * bright;
+            c.globalAlpha = (1 - chimeT) * (0.5 + 0.4 * urgency) * bright;
             c.beginPath();
-            c.arc(mx, my, 16 + chimeT * 18, 0, Math.PI * 2);
+            c.arc(mx, my, 16 + chimeT * (18 + 10 * urgency), 0, Math.PI * 2);
             c.stroke();
             if (glowOn && tier < 3) {
                 c.globalAlpha = (0.35 + (reduced ? 0 : 0.2 * Math.sin(now * 0.012))) * bright;
@@ -1842,6 +1844,23 @@ function _aqDrawAmphoraEntity(c, S, now) {
         c.stroke();
         c.setLineDash([]);
         c.restore();
+
+        // drop cue: two mint rings spread out of the ship the moment the vessel is released
+        if (typeof player !== 'undefined') {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            c.strokeStyle = '#5CFFC9';
+            for (let k = 0; k < 2; k++) {
+                const rt = Math.max(0, Math.min(1, t * 1.25 - k * 0.22));
+                if (rt <= 0 || rt >= 1) continue;
+                c.globalAlpha = (1 - rt) * 0.7 * Math.min(1, bright);
+                c.lineWidth = 3.2 * (1 - rt) + 0.8;
+                c.beginPath();
+                c.arc(player.x, player.y, 26 + (1 - Math.pow(1 - rt, 2)) * 90, 0, Math.PI * 2);
+                c.stroke();
+            }
+            c.restore();
+        }
     }
 
     // Active / Cracking 320px zone of influence ring + readable remaining duration arc.
