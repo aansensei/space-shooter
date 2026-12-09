@@ -493,6 +493,7 @@ const AQ_TRUE_HIT = { isTrueDamage: true };
 
 function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
     _aqSyncPlayerAtk();
+    if (typeof _aqEmitSurgeVfx === 'function' && typeof player !== 'undefined') _aqEmitSurgeVfx(player.x, player.y, _aqState.surgeStacks, false);
     if (kind === 'single') {
         _aqDealHit(a, dmgA, AQ_STAT_BREAK, a.x, a.y, AQ_TRUE_HIT);
         if (typeof _aqEmitBreakVfx === 'function') _aqEmitBreakVfx(a.x, a.y, a.x, a.y, true);
@@ -669,8 +670,9 @@ function _aqUpdateSkillGSynergy(a, deltaTime, atk) {
             if (!orb || orb.linkedTo || orb.isMerging) continue;
             const d = Math.hypot(orb.x - a.x, orb.y - a.y);
             if (d <= a.radius + (orb.size || 12)) {
-                _aqExtendAmphoraFromOrb(_aqState);
-                if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(orb.x, orb.y, a.x, a.y);
+                const addedMs = _aqExtendAmphoraFromOrb(_aqState);
+                if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(orb.x, orb.y, a.x, a.y, 0, a.drunk);
+                if (addedMs > 0 && typeof _aqEmitExtendVfx === 'function') _aqEmitExtendVfx(a.x, a.y, addedMs);
                 _aqPlaySfx('orb', 'tesla-coil-form', orb.x, orb.y, 180);
                 energyOrbs.splice(i, 1);
             }
@@ -757,8 +759,9 @@ function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
                     // Goliath's shots pass, as they do through Mountainfall
                     if (d <= a.radius && !(typeof _capIsGoliath === 'function' && _capIsGoliath(e))) {
                         e.hp = 0;
-                        _aqDrink(a);
-                        if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(e.x, e.y, a.x, a.y);
+                        const earnedPour = _aqDrink(a);
+                        if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(e.x, e.y, a.x, a.y, 1, a.drunk);
+                        if (earnedPour && typeof _aqEmitBonusPourReadyVfx === 'function') _aqEmitBonusPourReadyVfx(a.x, a.y, a.bonusPours, a.pole);
                     }
                     continue;
                 }
@@ -897,14 +900,27 @@ function _aqUpdate(deltaTime) {
     _aqState.clock += deltaTime;
 
     if (typeof player !== 'undefined') {
-        _aqStepPolarity(_aqState, player.x, deltaTime);
+        if (_aqStepPolarity(_aqState, player.x, deltaTime) && typeof _aqEmitPoleFlipVfx === 'function') {
+            _aqEmitPoleFlipVfx(player.x, player.y, _aqState.pole);
+        }
     }
 
     if (_aqStepSurge(_aqState, deltaTime)) {
         _aqSyncPlayerAtk();
+        if (typeof _aqEmitSurgeVfx === 'function' && typeof player !== 'undefined') _aqEmitSurgeVfx(player.x, player.y, 0, true);
     }
 
     if (hasTwinPole && typeof enemies !== 'undefined' && typeof player !== 'undefined') {
+        if (typeof _aqEmitMarkExpireVfx === 'function') {
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (!e || e.hp <= 0 || !e._aqPole || !e._aqPoleEnd) continue;
+                if (_aqState.clock >= e._aqPoleEnd && e._aqExpireVfxAt !== e._aqPoleEnd) {
+                    e._aqExpireVfxAt = e._aqPoleEnd;
+                    _aqEmitMarkExpireVfx(e.x, e.y, e._aqPole);
+                }
+            }
+        }
         _aqState.pairScanMs += deltaTime;
         if (_aqState.pairScanMs >= AQ_BREAK_SCAN_MS) {
             _aqState.pairScanMs -= AQ_BREAK_SCAN_MS;
@@ -948,13 +964,18 @@ function _aqOnEnemyKill(enemy) {
     if (typeof _hasBuff !== 'function' || !_hasBuff('thien_ha_quan_dinh')) return;
     if (!_aqIsChargeEnemy(enemy)) return;
     const a = _aqState.amphora;
-    if (a.phase === 'active' && _aqInZone(a, enemy) && _aqExtendAmphora(_aqState, AQ_AMPHORA_KILL_EXTEND_MS) > 0) {
-        if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(enemy.x, enemy.y, a.x, a.y);
+    if (a.phase === 'active' && _aqInZone(a, enemy)) {
+        const killExt = _aqExtendAmphora(_aqState, AQ_AMPHORA_KILL_EXTEND_MS);
+        if (killExt > 0) {
+            if (typeof _aqEmitOrbSiphonVfx === 'function') _aqEmitOrbSiphonVfx(enemy.x, enemy.y, a.x, a.y, 2, a.drunk);
+            if (typeof _aqEmitExtendVfx === 'function') _aqEmitExtendVfx(a.x, a.y, killExt);
+        }
     }
     const px = typeof player !== 'undefined' ? player.x : 0;
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
     if (_aqAddCharge(_aqState, AQ_AMPHORA_KILL_CHARGE, true, px, py, ch)) {
+        if (typeof _aqEmitSummonStartVfx === 'function') _aqEmitSummonStartVfx(px, py, _aqState.amphora.radius);
         _aqPlaySfx('summon', 'aquarius-summon', px, py, 500);
     }
 }
@@ -969,6 +990,7 @@ function _aqOnOverkill(enemy, overkill) {
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
     if (_aqAddCharge(_aqState, gain, true, px, py, ch)) {
+        if (typeof _aqEmitSummonStartVfx === 'function') _aqEmitSummonStartVfx(px, py, _aqState.amphora.radius);
         _aqPlaySfx('summon', 'aquarius-summon', px, py, 500);
     }
 }
