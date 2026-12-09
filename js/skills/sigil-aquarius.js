@@ -26,6 +26,7 @@ const AQ_SURGE_DURATION_MS = 6000;
 
 const AQ_AMPHORA_CHARGE_MAX = 80;
 const AQ_AMPHORA_KILL_CHARGE = 1;
+const AQ_AMPHORA_PASSIVE_PER_SEC = 1.5;
 const AQ_AMPHORA_OVERKILL_MAX = 1;
 const AQ_AMPHORA_BREAK_CHARGE = 1;
 const AQ_AMPHORA_TELEGRAPH_MS = 800;
@@ -320,6 +321,13 @@ function _aqAddCharge(state, amount, canSummon, playerX, playerY, canvasH) {
     return false;
 }
 
+// the meter also fills on its own while no amphora is out, a steady trickle on top of kills and Breaks
+function _aqPassiveCharge(state, deltaTime) {
+    if (typeof window !== 'undefined' && window._runGameMode === 'showdown') return;
+    if (state.amphora.phase !== 'idle') return;
+    state.charge = Math.min(AQ_AMPHORA_CHARGE_MAX, state.charge + AQ_AMPHORA_PASSIVE_PER_SEC * deltaTime / 1000);
+}
+
 // every few bullets the vessel drinks buys one extra pour
 function _aqDrink(a) {
     a.drunk++;
@@ -494,6 +502,10 @@ const AQ_TRUE_HIT = { isTrueDamage: true };
 function _aqHandleBreak(kind, a, b, dmgA, dmgB, lineHits, lineDmg) {
     _aqSyncPlayerAtk();
     if (typeof _aqEmitSurgeVfx === 'function' && typeof player !== 'undefined') _aqEmitSurgeVfx(player.x, player.y, _aqState.surgeStacks, false);
+    if (typeof _aqEmitChargeVfx === 'function' && _aqState.amphora.phase === 'idle' && typeof _hasBuff === 'function' && _hasBuff('thien_ha_quan_dinh')) {
+        _aqEmitChargeVfx(a.x, a.y);
+        if (kind !== 'single' && b) _aqEmitChargeVfx(b.x, b.y);
+    }
     if (kind === 'single') {
         _aqDealHit(a, dmgA, AQ_STAT_BREAK, a.x, a.y, AQ_TRUE_HIT);
         if (typeof _aqEmitBreakVfx === 'function') _aqEmitBreakVfx(a.x, a.y, a.x, a.y, true);
@@ -683,6 +695,7 @@ function _aqUpdateSkillGSynergy(a, deltaTime, atk) {
 function _aqUpdateAmphora(deltaTime, hasTwinPole, hasLibation) {
     const a = _aqState.amphora;
     if (a.phase === 'idle') {
+        if (hasLibation) _aqPassiveCharge(_aqState, deltaTime);
         if (hasLibation && _aqState.charge >= AQ_AMPHORA_CHARGE_MAX && typeof player !== 'undefined') {
             const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
             _aqStartAmphoraSummon(_aqState, player.x, player.y, ch);
@@ -974,6 +987,7 @@ function _aqOnEnemyKill(enemy) {
     const px = typeof player !== 'undefined' ? player.x : 0;
     const py = typeof player !== 'undefined' ? player.y : 0;
     const ch = typeof canvas !== 'undefined' ? canvas.height : 900;
+    if (a.phase === 'idle' && typeof _aqEmitChargeVfx === 'function') _aqEmitChargeVfx(enemy.x, enemy.y);
     if (_aqAddCharge(_aqState, AQ_AMPHORA_KILL_CHARGE, true, px, py, ch)) {
         if (typeof _aqEmitSummonStartVfx === 'function') _aqEmitSummonStartVfx(px, py, _aqState.amphora.radius);
         _aqPlaySfx('summon', 'aquarius-summon', px, py, 500);
@@ -1069,7 +1083,7 @@ if (typeof module !== 'undefined' && module.exports) {
         AQ_BREAK_BEAM_HALF_W, AQ_BREAK_END_ATK, AQ_BREAK_END_HP_PCT, AQ_BREAK_LINE_ATK,
         AQ_BREAK_ENEMY_CD_MS, AQ_SHIP_BULLET_SLOW_RADIUS, AQ_SHIP_BULLET_SLOW_MULT,
         AQ_SURGE_ATK_PER_STACK, AQ_SURGE_MAX_STACKS, AQ_SURGE_DURATION_MS,
-        AQ_AMPHORA_CHARGE_MAX, AQ_AMPHORA_KILL_CHARGE, AQ_AMPHORA_OVERKILL_MAX,
+        AQ_AMPHORA_CHARGE_MAX, AQ_AMPHORA_KILL_CHARGE, AQ_AMPHORA_PASSIVE_PER_SEC, _aqPassiveCharge, AQ_AMPHORA_OVERKILL_MAX,
         AQ_AMPHORA_BREAK_CHARGE, AQ_AMPHORA_TELEGRAPH_MS, AQ_AMPHORA_START_OFFSET_Y,
         AQ_AMPHORA_TARGET_Y_FRAC, AQ_AMPHORA_DURATION_MS, AQ_AMPHORA_ORB_EXTEND_MS,
         AQ_AMPHORA_ORB_EXTEND_MAX_MS, AQ_AMPHORA_KILL_EXTEND_MS, AQ_AMPHORA_RADIUS, AQ_AMPHORA_PHONE_MAX_WIDTH_FRAC,
