@@ -163,6 +163,8 @@
         'assets/images/game/effects/yog-sothoth-starry-night.jpg',
         'assets/images/game/effects/skill-g-crest.png',
         'assets/images/game/effects/aquarius-amphora.png',
+        'assets/images/game/effects/aquarius-astrolabe.png',
+        'assets/images/game/effects/aquarius-nebula.png',
         'assets/images/game/icons/walpurgis-icon.png',
         'assets/images/game/timeline-distortion/timeline-distortion-player.png',
         'assets/images/game/timeline-distortion/timeline-distortion-enemy.png',

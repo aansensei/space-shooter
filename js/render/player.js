@@ -301,6 +301,7 @@ function drawBullet(b) {
     if (window._usePixi) {
         const _ps = _getBulletSprite(b.type || 'player_auto', b.size, _gfxLevel);
         ctx.drawImage(_ps, b.x - _ps.width / 2, b.y - _ps.height / 2);
+        if (b._aqPole && typeof _aqDrawBulletOverlay === 'function') _aqDrawBulletOverlay(b);
         ctx.restore();
         return;
     }
