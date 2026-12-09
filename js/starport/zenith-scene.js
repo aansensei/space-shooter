@@ -511,7 +511,7 @@
 
                 // Understructure stabilizer fins
                 g.fillStyle = '#0c0821';
-                g.strokeStyle = 'rgba(176, 174, 224, 0.34)';
+                g.strokeStyle = 'rgba(176, 190, 255, 0.62)';
                 g.lineWidth = 1.3 * sc;
 
                 g.beginPath();
@@ -590,6 +590,36 @@
                 g.fill();
                 g.strokeStyle = 'rgba(226, 228, 255, 0.26)';
                 g.lineWidth = 1.15 * sc;
+                g.stroke();
+
+                // armor shading: the side facing the gate and core catches light, the outer edge falls away
+                g.save();
+                g.beginPath();
+                g.moveTo(56 * sc, -188 * sc);
+                g.lineTo(136 * sc, -174 * sc);
+                g.bezierCurveTo(258 * sc, -140 * sc, 308 * sc, -18 * sc, 268 * sc, 120 * sc);
+                g.lineTo(206 * sc, 182 * sc);
+                g.lineTo(146 * sc, 156 * sc);
+                g.lineTo(188 * sc, 96 * sc);
+                g.bezierCurveTo(212 * sc, 2 * sc, 178 * sc, -88 * sc, 102 * sc, -118 * sc);
+                g.lineTo(54 * sc, -134 * sc);
+                g.closePath();
+                g.clip();
+                const innerLight = g.createRadialGradient(0, -10 * sc, 70 * sc, 0, -10 * sc, 310 * sc);
+                innerLight.addColorStop(0, 'rgba(70, 230, 232, 0.26)');
+                innerLight.addColorStop(0.45, 'rgba(120, 110, 238, 0.10)');
+                innerLight.addColorStop(1, 'rgba(0, 0, 8, 0.34)');
+                g.fillStyle = innerLight;
+                g.fillRect(-20 * sc, -230 * sc, 380 * sc, 460 * sc);
+                g.restore();
+
+                // thin highlight along the outer edge separates the hull from the starfield
+                g.beginPath();
+                g.moveTo(136 * sc, -174 * sc);
+                g.bezierCurveTo(258 * sc, -140 * sc, 308 * sc, -18 * sc, 268 * sc, 120 * sc);
+                g.lineTo(206 * sc, 182 * sc);
+                g.strokeStyle = 'rgba(150, 190, 255, 0.55)';
+                g.lineWidth = 1.2 * sc;
                 g.stroke();
 
                 // Recessed cooling louver hatches (tiers 0..3)
@@ -683,10 +713,52 @@
                 g.strokeStyle = 'rgba(255, 232, 163, 0.85)';
                 g.lineWidth = 1.3 * sc;
                 g.stroke();
+                // white pink core line down the crystal
+                g.strokeStyle = 'rgba(255, 244, 252, 0.92)';
+                g.lineWidth = 1.7 * sc;
+                g.beginPath();
+                g.moveTo(1 * sc, -16 * sc);
+                g.lineTo(2 * sc, 14 * sc);
+                g.stroke();
+                g.restore();
+                // violet bloom around it, drawn additive so it reads as emitted light
+                g.save();
+                g.globalCompositeOperation = 'lighter';
+                const capBloom = g.createRadialGradient(285 * sc, -18 * sc, 0, 285 * sc, -18 * sc, 54 * sc);
+                capBloom.addColorStop(0, 'rgba(255, 150, 220, 0.46)');
+                capBloom.addColorStop(0.4, 'rgba(180, 90, 255, 0.20)');
+                capBloom.addColorStop(1, 'rgba(120, 40, 200, 0)');
+                g.fillStyle = capBloom;
+                g.beginPath();
+                g.arc(285 * sc, -18 * sc, 54 * sc, 0, Math.PI * 2);
+                g.fill();
                 g.restore();
 
                 g.restore();
             }
+
+            // Bounce light from the gate on the pillars and plates around it, and soft occlusion under each pedestal.
+            // source-atop keeps both on the hull itself and off the empty sky.
+            g.save();
+            g.globalCompositeOperation = 'source-atop';
+            const gateWash = g.createRadialGradient(ox, oy - 178 * sc, 8 * sc, ox, oy - 178 * sc, 170 * sc);
+            gateWash.addColorStop(0, 'rgba(110, 255, 240, 0.62)');
+            gateWash.addColorStop(0.5, 'rgba(60, 200, 232, 0.24)');
+            gateWash.addColorStop(1, 'rgba(47, 243, 216, 0)');
+            g.fillStyle = gateWash;
+            g.fillRect(0, 0, c.width, c.height);
+            for (let i = 0; i < 4; i++) {
+                const px = ox + (layout.pedestals[i].x - layout.cx) + 3 * sc;
+                const py = oy + (layout.pedestals[i].y - layout.cy) + 10 * sc;
+                const ao = g.createRadialGradient(px, py, 6 * sc, px, py, 52 * sc);
+                ao.addColorStop(0, 'rgba(2, 0, 10, 0.62)');
+                ao.addColorStop(1, 'rgba(2, 0, 10, 0)');
+                g.fillStyle = ao;
+                g.beginPath();
+                g.arc(px, py, 52 * sc, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.restore();
 
             // Central core static metallic outer ring + 8 anchor pads
             g.save();
@@ -778,8 +850,10 @@
 
             // Pre-baked glow halo (no shadowBlur!)
             const glow = getGlowSprite(color);
+            ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = 0.72 * _fxBright();
-            ctx.drawImage(glow, -r * 2.4, -r * 2.4, r * 4.8, r * 4.8);
+            ctx.drawImage(glow, -r * 3.1, -r * 3.1, r * 6.2, r * 6.2);
+            ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
 
             // Left facet
@@ -821,6 +895,13 @@
             ctx.lineTo(r * spin, -r * 0.08);
             ctx.lineTo(0, r * 1.18);
             ctx.stroke();
+
+            // white hot core: the dark glyph sits on it instead of on a facet of the same brightness
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.8;
+            ctx.drawImage(getGlowSprite('#ffffff'), -r * 1.05, -r * 1.1, r * 2.1, r * 2.1);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
 
             // Real zodiac glyph from game's js/sigils/core.js if available
             if (sigilId && typeof _getTintedZodiacGlyph === 'function') {
@@ -1008,20 +1089,97 @@
                 ctx.drawImage(hc.canvas, cx - hc.ox, cy - hc.oy);
 
                 // Arrival approach lane chevrons
-                const arrBoost = st.phase === 'port_approach' ? 1.0 : (st.phase === 'port_jump_out' ? 0.2 : 0.45);
+                const arrBoost = st.phase === 'port_approach' ? 1.0 : (st.phase === 'port_jump_out' ? 0.2 : 0.8);
+                ctx.globalCompositeOperation = 'lighter';
                 for (let i = 0; i < 5; i++) {
                     const cyv = coreY + (112 + i * 31) * sc;
-                    const wave = 0.35 + 0.65 * Math.max(0, Math.sin(t * 4.5 + i * 0.85));
+                    const wave = Math.pow(Math.max(0, Math.sin(t * 4.5 + i * 0.85)), 2);
+                    const a = st.stationAlpha * (0.16 + 0.7 * wave * arrBoost);
                     ctx.strokeStyle = '#2ff3d8';
-                    ctx.globalAlpha = st.stationAlpha * (0.16 + 0.48 * wave * arrBoost);
-                    ctx.lineWidth = 2.1 * sc;
+                    ctx.globalAlpha = a * 0.4;
+                    ctx.lineWidth = 6.5 * sc;
                     ctx.beginPath();
                     ctx.moveTo(cx - 28 * sc, cyv + 10 * sc);
                     ctx.lineTo(cx, cyv - 6 * sc);
                     ctx.lineTo(cx + 28 * sc, cyv + 10 * sc);
                     ctx.stroke();
+                    ctx.strokeStyle = wave > 0.5 ? '#d8fffa' : '#2ff3d8';
+                    ctx.globalAlpha = a;
+                    ctx.lineWidth = 2.3 * sc;
+                    ctx.stroke();
                 }
+                ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = st.stationAlpha;
+
+                // Soft light shaft from the gate to the core with dust motes drifting down it
+                {
+                    const shaftA = st.stationAlpha * _clamp(0.15 + 0.2 * st.gateEnergy, 0, 0.42) * _fxBright();
+                    const shaft = ctx.createLinearGradient(0, gateY, 0, coreY);
+                    shaft.addColorStop(0, 'rgba(150, 255, 244, ' + shaftA + ')');
+                    shaft.addColorStop(1, 'rgba(60, 220, 232, 0)');
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.fillStyle = shaft;
+                    ctx.beginPath();
+                    ctx.moveTo(gateX - 26 * sc, gateY + gateR * 0.6);
+                    ctx.lineTo(gateX + 26 * sc, gateY + gateR * 0.6);
+                    ctx.lineTo(coreX + 88 * sc, coreY);
+                    ctx.lineTo(coreX - 88 * sc, coreY);
+                    ctx.closePath();
+                    ctx.fill();
+                    // thin god rays fanning out of the gate
+                    for (let k = 0; k < 5; k++) {
+                        const sway = red ? 0 : Math.sin(t * 0.7 + k * 1.9) * 12 * sc;
+                        const tx = coreX + (k - 2) * 52 * sc + sway;
+                        const ray = ctx.createLinearGradient(0, gateY, 0, coreY + 40 * sc);
+                        ray.addColorStop(0, 'rgba(170, 255, 246, ' + (shaftA * 0.9) + ')');
+                        ray.addColorStop(1, 'rgba(60, 220, 232, 0)');
+                        ctx.fillStyle = ray;
+                        ctx.beginPath();
+                        ctx.moveTo(gateX + (k - 2) * 7 * sc - 3 * sc, gateY + gateR * 0.7);
+                        ctx.lineTo(gateX + (k - 2) * 7 * sc + 3 * sc, gateY + gateR * 0.7);
+                        ctx.lineTo(tx + 9 * sc, coreY + 40 * sc);
+                        ctx.lineTo(tx - 9 * sc, coreY + 40 * sc);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    if (!red) {
+                        const moteSprite = getGlowSprite('#bffcf4');
+                        for (let k = 0; k < 16; k++) {
+                            const prog = (t * 0.2 + k / 16) % 1;
+                            const lateral = Math.sin(k * 7.3 + t * 0.6) * 46 * sc * prog;
+                            const mx = _lerp(gateX, coreX, prog) + lateral;
+                            const my = _lerp(gateY + gateR * 0.7, coreY - 6 * sc, prog);
+                            const mr = (3.2 + (k % 3)) * sc;
+                            ctx.globalAlpha = st.stationAlpha * Math.sin(prog * Math.PI) * 0.7;
+                            ctx.drawImage(moteSprite, mx - mr, my - mr, mr * 2, mr * 2);
+                        }
+                    }
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = st.stationAlpha;
+                }
+
+                // Wing capacitor crystals pulse and the fin tips carry slow blinking navigation lights
+                {
+                    const capSprite = getGlowSprite('#ff73c6');
+                    const navCyan = getGlowSprite('#7affec');
+                    const navRose = getGlowSprite('#ff9bd6');
+                    ctx.globalCompositeOperation = 'lighter';
+                    for (let d = -1; d <= 1; d += 2) {
+                        const capPulse = red ? 0.4 : 0.34 + 0.2 * Math.sin(t * 2.2 + (d > 0 ? 1.4 : 0));
+                        ctx.globalAlpha = st.stationAlpha * capPulse * _fxBright();
+                        const cr = 40 * sc;
+                        ctx.drawImage(capSprite, cx + d * 285 * sc - cr, cy - 18 * sc - cr, cr * 2, cr * 2);
+                        const tips = [[256, -174], [324, -44], [272, 174]];
+                        for (let k = 0; k < tips.length; k++) {
+                            const blink = red ? 0.5 : Math.pow(Math.max(0, Math.sin(t * 2.6 + k * 2.1 + (d > 0 ? 1.1 : 0))), 3);
+                            ctx.globalAlpha = st.stationAlpha * (0.12 + 0.88 * blink);
+                            const nr = 6.5 * sc;
+                            ctx.drawImage(k === 1 ? navRose : navCyan, cx + d * tips[k][0] * sc - nr, cy + tips[k][1] * sc - nr, nr * 2, nr * 2);
+                        }
+                    }
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = st.stationAlpha;
+                }
 
                 // Animated Aquamarine Conduits + Inner Rim Lights + Dynamic Pedestal Rim Bounce
                 for (let d = -1; d <= 1; d += 2) {
@@ -1300,6 +1458,21 @@
 
                     ctx.fillStyle = '#2ff3d8';
                     ctx.fillRect(gateR * 0.98, -18 * sc, 5.5 * sc, 38 * sc);
+
+                    // the gate lights the inner face of each pylon and the armor next to it
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = '#9dfff2';
+                    ctx.globalAlpha = st.stationAlpha * _clamp(0.55 + 0.45 * st.gateEnergy, 0, 1);
+                    ctx.lineWidth = 2.2 * sc;
+                    ctx.beginPath();
+                    ctx.moveTo(gateR * 0.88, -36 * sc);
+                    ctx.lineTo(gateR * 0.84, 28 * sc);
+                    ctx.stroke();
+                    ctx.globalAlpha = st.stationAlpha * _clamp(0.28 + 0.4 * st.gateEnergy, 0, 0.7) * _fxBright();
+                    const pylonGlow = getGlowSprite('#5ff5e4');
+                    ctx.drawImage(pylonGlow, gateR * 0.9 - 56 * sc, -4 * sc - 70 * sc, 130 * sc, 140 * sc);
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = st.stationAlpha;
                     ctx.restore();
                 }
 
@@ -1339,6 +1512,16 @@
                     ctx.lineWidth = 1.4 * sc;
                     ctx.stroke();
 
+                    // the crystal's light spills across the shrine base and its beveled rim
+                    if (opt && !claimed && pop > 0.02) {
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.globalAlpha = _clamp(0.5 + 0.4 * f, 0, 0.95) * _easeOutCubic(pop) * _fxBright();
+                        const bounceR = 62 * sc;
+                        ctx.drawImage(getGlowSprite(col), -bounceR, -bounceR * 0.8, bounceR * 2, bounceR * 1.6);
+                        ctx.restore();
+                    }
+
                     // Rotating gold focus brackets
                     if (f > 0.08 && st.phase === 'port_pick') {
                         const r = (40 + (1 - f) * 6 + Math.sin(t * 4.2) * 2.0) * sc;
@@ -1374,7 +1557,9 @@
                     ctx.fillStyle = f > 0.4 ? 'rgba(26, 18, 56, 0.96)' : 'rgba(10, 6, 26, 0.92)';
                     ctx.fill();
                     ctx.lineWidth = (1.1 + 0.7 * f) * sc;
-                    ctx.strokeStyle = f > 0.4 ? '#f2c96b' : 'rgba(196, 202, 240, 0.48)';
+                    if (f > 0.4) ctx.strokeStyle = '#f2c96b';
+                    else if (opt && pop > 0.5) { const rgb = _hexToRgb(col); ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.72)'; }
+                    else ctx.strokeStyle = 'rgba(196, 202, 240, 0.48)';
                     ctx.stroke();
                     ctx.fillStyle = f > 0.4 ? '#ffe8a3' : '#e0e4ff';
                     ctx.font = '700 ' + Math.max(10, Math.round(10.5 * sc)) + 'px Inter, Arial, sans-serif';
