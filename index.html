@@ -5365,6 +5365,8 @@
                     if (_skipNextSample) _skipNextSample = false;
                     else { _fps1sSum += dt; _fps1sCount++; }
                 }
+                // the starport scene is heavy on its own, so its frames never count against the battle graphics tier
+                if (window._zenithActive) { _fps1sSum = 0; _fps1sCount = 0; _lastTierCheck = now; }
                 if (now - _lastTierCheck >= 1000 && _fps1sCount > 0 && window._smartQuality !== false && !window._shiftActive) {
                     _lastTierCheck = now;
                     const avgDt = _fps1sSum / _fps1sCount;
@@ -5475,8 +5477,8 @@
     <script src="js/config.js?v=20261208-aq1"></script>
     <script src="js/timeline-distortion.js?v=20261208-aq1"></script>
     <script src="js/sigils/core.js?v=20261209-zenith1"></script>
-    <script src="js/starport/zenith-scene.js?v=20261209-zenith1"></script>
-    <script src="js/starport/zenith-flow.js?v=20261209-zenith1"></script>
+    <script src="js/starport/zenith-scene.js?v=20261209-zenith2"></script>
+    <script src="js/starport/zenith-flow.js?v=20261209-zenith2"></script>
     <script src="js/sigils/aries.js?v=20261106a"></script>
     <script src="js/sigils/taurus.js?v=20261106a"></script>
     <script src="js/sigils/gemini.js?v=20261106a"></script>

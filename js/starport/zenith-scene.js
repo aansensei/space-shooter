@@ -434,7 +434,8 @@
 
             let sc;
             if (portrait) {
-                sc = Math.min(w / 490, h / 820) * 0.96;
+                // narrow enough that both station arms stay on screen
+                sc = Math.min(w / 650, h / 900) * 0.98;
             } else if (landscapePhone) {
                 sc = Math.min(w / 780, h / 430) * 0.92;
             } else {
