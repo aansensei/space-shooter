@@ -190,7 +190,7 @@ function drawSigilPicker() {
         const panelEase = Math.min(1, elapsed / 250);
         if (elapsed >= totalDur) {
             p.phase = 'choosing_sigil'; p.startTime = now;
-            const isMob = typeof _platform !== 'undefined' && _platform === 'mobile';
+            const isMob = _pickerIsMob();
             if (isMob) {
                 p.selectedSigil = p.options[p.mobileIndex] || null;
                 if (p.zenithMode && window.Zenith) window.Zenith.setFocusIndex(p.mobileIndex);
@@ -218,8 +218,13 @@ function drawSigilPicker() {
     }
 }
 
+// the one card at a time layout is also used on any screen too narrow for four cards side by side
+function _pickerIsMob() {
+    return (typeof _platform !== 'undefined' && _platform === 'mobile') || canvas.width < 640;
+}
+
 function _pickerLayout() {
-    const isMob = typeof _platform !== 'undefined' && _platform === 'mobile';
+    const isMob = _pickerIsMob();
     if (isMob) {
         // One big card at a time (swipe/arrows to browse) instead of a
         // cramped 2x2 grid - the card is wide enough that both buffs wrap
@@ -425,7 +430,9 @@ function _mobileBottomRowRects(L, yOff) {
     const y = L.panelY + yOff + L.panelH - h - 14;
     const arrowR = 15, gap = 10;
     const rerollW = 74, rerollH = 32;
-    const confirmW = Math.max(110, Math.min(160, L.panelW - 32 - (arrowR * 2 + gap) * 2 - rerollW - gap));
+    // CONFIRM is centered, so on a narrow panel the reroll button on its right is what limits its width
+    const confirmFit = L.panelW - 20 - 2 * (2 * gap + arrowR * 2 + rerollW);
+    const confirmW = Math.max(84, Math.min(160, confirmFit, L.panelW - 32 - (arrowR * 2 + gap) * 2 - rerollW - gap));
     // CONFIRM's own center is pinned to the panel's true center - reroll
     // trailing off to one side would otherwise pull a "center the whole
     // group" layout off-center, and CONFIRM staying dead-center matters
