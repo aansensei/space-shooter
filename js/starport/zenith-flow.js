@@ -1,7 +1,7 @@
 /* ============================================================================
    Starport: Zenith - Flow Controller & Game Integration State Machine
    Manages Endless Voyage run-start arrival, mid-run wave 5/10 return gate,
-   single-grant visitId guard, battlefield cleanup, Skip button, audio cues,
+   single-grant visitId guard, battlefield cleanup, audio cues,
    and pixel-perfect handoff to the real combat ship and HUD.
    ============================================================================ */
 (function () {
@@ -201,7 +201,7 @@
         }
     }
 
-    // ---- Audio handle tracking (cancels cleanly on Skip, Pause, Reset) ----
+    // ---- Audio handle tracking (cancels cleanly on Pause, Reset) ----
     const sfx = {
         ambience: null,
         gateIdle: null,
@@ -266,69 +266,6 @@
         _stopOneShots();
         _stopAmbience(0.08);
         _stopGateIdle(0.08);
-    }
-
-    // ---- Minimal Skip button DOM (only shown during skippable cinematics) ----
-    let skipBtn = null;
-
-    function _ensureSkipBtn() {
-        if (skipBtn) return skipBtn;
-        const btn = document.createElement('button');
-        btn.id = 'zenith-skip-btn';
-        btn.type = 'button';
-        btn.style.cssText = [
-            'position:fixed',
-            'right:max(18px, env(safe-area-inset-right, 18px))',
-            'bottom:max(18px, env(safe-area-inset-bottom, 18px))',
-            'z-index:12000',
-            'padding:9px 16px',
-            'min-width:92px',
-            'min-height:40px',
-            'border-radius:999px',
-            'border:1px solid rgba(47,243,216,0.45)',
-            'background:rgba(13,8,34,0.72)',
-            'color:#e6f7ff',
-            'font-family:"Orbitron",system-ui,sans-serif',
-            'font-size:12px',
-            'font-weight:700',
-            'letter-spacing:0.08em',
-            'text-transform:uppercase',
-            'cursor:pointer',
-            'backdrop-filter:blur(6px)',
-            'box-shadow:0 0 14px rgba(47,243,216,0.22)',
-            'display:none',
-            'touch-action:manipulation',
-            'user-select:none'
-        ].join(';');
-        btn.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            skipCurrentCinematic();
-        });
-        document.body.appendChild(btn);
-        skipBtn = btn;
-        return btn;
-    }
-
-    function _updateSkipBtnVisibility() {
-        const phone = typeof _platform !== 'undefined' && _platform === 'mobile';
-        const canSkip = active && !phone &&
-            phase !== 'idle' &&
-            phase !== 'port_pick' &&
-            phase !== 'port_hud_online';
-        if (!canSkip) {
-            if (skipBtn) skipBtn.style.display = 'none';
-            return;
-        }
-        const btn = _ensureSkipBtn();
-        const isVi = window._lang === 'vi';
-        btn.textContent = isVi ? 'Bỏ qua [Space]' : 'Skip [Space]';
-        btn.style.display = 'block';
-    }
-
-    function _removeSkipBtn() {
-        if (skipBtn && skipBtn.parentNode) skipBtn.parentNode.removeChild(skipBtn);
-        skipBtn = null;
     }
 
     // ---- State Machine ----
@@ -502,7 +439,6 @@
             _playCue('port-hud-online', false);
         }
 
-        _updateSkipBtnVisibility();
     }
 
     function _startCombatBgmIfNeeded() {
@@ -523,7 +459,6 @@
         const wasPreview = visit ? visit.isPreview : false;
 
         _stopAllSfx();
-        _removeSkipBtn();
         _setPickerLayer(false);
         _setCombatFade(1);
         if (scene) scene.unmount();
@@ -716,46 +651,6 @@
         return true;
     }
 
-    function skipCurrentCinematic() {
-        if (!active || !visit) return false;
-        if (phase === 'idle' || phase === 'port_pick' || phase === 'port_hud_online') return false;
-
-        _stopOneShots();
-        if (phase === 'return_gate' || phase === 'jump_home' || phase === 'port_approach' || phase === 'port_crystals') {
-            _stopGateIdle(0.05);
-            _startAmbience();
-            st.bgAlpha = 1;
-            st.stationAlpha = 1;
-            st.stationScale = 1;
-            st.stationOffsetY = 0;
-            st.warpAmount = 0;
-            st.returnEnergy = 0;
-            st.gateEnergy = 0.55;
-            st.gateCharge = 0;
-            st.clampLock = 1;
-            for (let i = 0; i < 4; i++) st.crystalPop[i] = 1;
-            _setPhase('port_pick');
-            return true;
-        }
-        if (phase === 'port_absorb' || phase === 'port_jump_out' || phase === 'port_emerge') {
-            _stopAmbience(0.08);
-            st.stationAlpha = 0;
-            st.bgAlpha = 0;
-            st.warpAmount = 0;
-            st.absorbCrystal = null;
-            if (visit.isEntry && !visit.isPreview) _startCombatBgmIfNeeded();
-            const realPos = _getRealShipScreenPos();
-            st.ship.x = realPos.x;
-            st.ship.y = realPos.y;
-            st.ship.scale = realPos.scale;
-            st.ship.alpha = 1;
-            st.ship.stretchY = 1;
-            _setPhase('port_hud_online');
-            return true;
-        }
-        return false;
-    }
-
     // ---- Pause, Tab-Hide, Resize, Reset ----
 
     function onPause() {
@@ -764,7 +659,6 @@
         // Stop looping Starport SFX so nothing plays in background while paused
         if (sfx.ambience) { _cancelHandle(sfx.ambience, 0.12); sfx.ambience = null; }
         if (sfx.gateIdle) { _cancelHandle(sfx.gateIdle, 0.12); sfx.gateIdle = null; }
-        if (skipBtn) skipBtn.style.display = 'none';
     }
 
     function onResume() {
@@ -773,7 +667,6 @@
         lastTickMs = _uiNowMs();
         if (sfx.ambienceWanted && !sfx.ambience) sfx.ambience = _playCue('port-ambience', true);
         if (sfx.gateIdleWanted && !sfx.gateIdle) sfx.gateIdle = _playCue('port-gate-idle', true);
-        _updateSkipBtnVisibility();
     }
 
     function handleResize() {
@@ -782,7 +675,6 @@
 
     function reset() {
         _stopAllSfx();
-        _removeSkipBtn();
         _setPickerLayer(false);
         _setCombatFade(1);
         if (scene) scene.unmount();
@@ -1082,21 +974,13 @@
         sc.render(st, dt);
     }
 
-    // ---- Global listeners (Space to skip, resize, tab visibility) ----
+    // ---- Global listeners (resize, tab visibility) ----
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
     document.addEventListener('visibilitychange', function () {
         if (!active) return;
         if (document.hidden) onPause();
         else if (typeof gamePaused === 'undefined' || !gamePaused) onResume();
-    });
-    window.addEventListener('keydown', function (e) {
-        if (!active) return;
-        if (typeof gamePaused !== 'undefined' && gamePaused) return;
-        if (e.code === 'Space' && phase !== 'port_pick' && phase !== 'port_hud_online' && phase !== 'idle') {
-            e.preventDefault();
-            skipCurrentCinematic();
-        }
     });
 
     window.Zenith = {
@@ -1113,7 +997,6 @@
         setFocusIndex: setFocusIndex,
         onReroll: onReroll,
         onPickerConfirmed: onPickerConfirmed,
-        skip: skipCurrentCinematic,
         onPause: onPause,
         onResume: onResume,
         handleResize: handleResize,
