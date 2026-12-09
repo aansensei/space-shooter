@@ -390,6 +390,7 @@ function _endRun(quit) {
         window.AudioMgr?.playTutorialSfx('tut-exit');
         return;
     }
+    if (window.Zenith) window.Zenith.reset();
     _ammitReset();
     _resetMarchosiasEffects();
     if (typeof _runFxPoolResets === 'function') _runFxPoolResets();
@@ -3533,8 +3534,15 @@ function _updateWaveSystem(deltaTime, now) {
                 _waveRestTimer = 0;
                 _waveForceEndTimer = 0;
             } else if ((_waveNumber === 5 || _waveNumber === 10) && (window._playerSigils || []).length < 3 && (window._sigilPool || []).length > 0) {
-                _wavePhase = 'sigil_pick';
-                _triggerSigilPicker();
+                // If player died on the same frame as the boss, defeat/recap wins and no gate opens.
+                if (lives > 0 && gameState === 'playing') {
+                    _wavePhase = 'sigil_pick';
+                    if (window.Zenith && window.Zenith.isEndlessMode()) {
+                        if (!window.Zenith.startMidRunReturn()) _triggerSigilPicker();
+                    } else {
+                        _triggerSigilPicker();
+                    }
+                }
             } else {
                 _wavePhase = 'rest';
                 _waveRestTimer = 5000;
@@ -3605,8 +3613,11 @@ function gameLoop(timeStamp) {
     // silent during normal play.
     const _profOn = true;
     const _t0 = _profOn ? _realNow() : 0;
-    if (!gamePaused && !loading && !window._sigilPicker && !window._kanadeCutscene && !(window._hitStopUntil > performance.now())) {
+    if (!gamePaused && !loading && !window._sigilPicker && !window._kanadeCutscene && !window._zenithActive && !(window._hitStopUntil > performance.now())) {
         update(Math.max(0, Math.min(deltaTime, 50)) * _debugSpeed);
+    }
+    if (window.Zenith && window.Zenith.isActive()) {
+        window.Zenith.update();
     }
     const _t1 = _profOn ? _realNow() : 0;
     // Only advance while unpaused - see its declaration in config.js. Frozen
@@ -3793,12 +3804,17 @@ function startGame() {
     window._lastTimelineDistortionId = null;
     _tidalSurgeEffects = [];
     _oceanHunterBites = [];
+    if (window.Zenith) window.Zenith.reset();
     window._playerSigils = [];
     window._sigilPicker = null;
     window._sigilRerollsLeft = 2;
     if (typeof _triggerSigilPicker === 'function' && (window._sigilPool || []).length > 0 && !window._debugSkipSigilPick && !window._tutorialActive && window._runGameMode !== 'showdown') {
         _wavePhase = 'sigil_pick';
-        _triggerSigilPicker(true);
+        if (window.Zenith && window.Zenith.isEndlessMode()) {
+            if (!window.Zenith.startEntry()) _triggerSigilPicker(true);
+        } else {
+            _triggerSigilPicker(true);
+        }
     }
     window._yuushaSquad = [];
     window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaParticles = [];

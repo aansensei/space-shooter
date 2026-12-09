@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (mainMenuBtn) {
         const _goToMenu = () => {
+            if (window.Zenith) window.Zenith.reset();
             _resetMarchosiasEffects();
             if (typeof _muiReset === 'function' && window._muiWindupFx) _muiReset();
             gameState = "start";
@@ -193,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // the game is silent until the player resumes (the reboot animation
         // completes) or leaves for the menu.
         window._tutorialPause?.();
+        if (window.Zenith) window.Zenith.onPause();
         if (window.AudioMgr) {
             window.AudioMgr.pauseAll(!window._tutorialActive);
             if (window._tutorialActive && !document.hidden) window.AudioMgr.playTutorialSfx('tut-pause');
@@ -231,6 +233,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 gamePaused = false;
                 window._bgPaused = false;
                 lastTimeStamp = _realNow(); // reset or pause duration becomes a giant deltaTime spike next frame
+                _syncGameClock();
+                if (window.Zenith) window.Zenith.onResume();
                 window._tutorialResume?.();
             }
         }
@@ -282,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // resolve instantly, if the overlay sat open longer than the charge
         // time) before the player ever saw the game resume.
         const isPlaying = (gameState === "playing") || (window._runGameMode === 'showdown' && window._duelSession && (window._duelSession.state === 'playing' || window._duelSession.state === 'spell_transition'));
-        if (!isPlaying || gamePaused || window._sigilPicker || window._kanadeCutscene) return;
+        if (!isPlaying || gamePaused || window._sigilPicker || window._kanadeCutscene || window._zenithActive) return;
 
         // Skill Shift: Yog-Sothoth
         if (e.code === "ShiftLeft" || e.code === "ShiftRight") {

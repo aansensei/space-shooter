@@ -64,11 +64,16 @@ function _hasBuff(id)  {
 
 // entry is true only for the pick that opens a run: confirming it flies the
 // ship in from below the screen instead of playing the mid-run fly_in.
-function _triggerSigilPicker(entry) {
-    const shuffled = _shuffleArray(window._sigilPool || []);
-    const options = shuffled.slice(0, Math.min(4, shuffled.length));
+function _triggerSigilPicker(entry, opts) {
+    const useOpts = opts && Array.isArray(opts.options) && opts.options.length > 0;
+    const options = useOpts
+        ? opts.options.slice()
+        : _shuffleArray(window._sigilPool || []).slice(0, Math.min(4, (window._sigilPool || []).length));
     window._sigilPicker = {
         entry: !!entry,
+        zenithMode: !!(opts && opts.zenithMode),
+        visitId: (opts && opts.visitId) || 0,
+        confirmed: false,
         entryOrb: null,
         phase: 'deal',
         startTime: _uiNow(),
@@ -93,13 +98,19 @@ function _triggerSigilPicker(entry) {
     _syncGameClock();
 }
 
-function _completeSigilPicker(sigilId) {
+// Split sigil grant out so Starport: Zenith can grant once during crystal absorption
+// while leaving old picker flows (Tutorial, Showdown, Custom Voyage) unchanged.
+function _grantSigilOnly(sigilId) {
     if (window.AudioMgr && window.AudioMgr.prepareSigil) window.AudioMgr.prepareSigil(sigilId);
     window._playerSigils = window._playerSigils || [];
     window._playerSigils.push({ sigilId, atWave: typeof _waveNumber === 'number' ? _waveNumber : 0 });
     window._sigilPool = (window._sigilPool || []).filter(id => id !== sigilId);
     const def = SIGIL_DEFS[sigilId];
     if (def) def.buffs.forEach(b => _onSigilApplied(sigilId, b.id));
+}
+
+function _completeSigilPicker(sigilId) {
+    _grantSigilOnly(sigilId);
     window._sigilPicker = null;
     _wavePhase = 'rest';
     _waveRestTimer = 3000;
@@ -180,7 +191,10 @@ function drawSigilPicker() {
         if (elapsed >= totalDur) {
             p.phase = 'choosing_sigil'; p.startTime = now;
             const isMob = typeof _platform !== 'undefined' && _platform === 'mobile';
-            if (isMob) p.selectedSigil = p.options[p.mobileIndex] || null;
+            if (isMob) {
+                p.selectedSigil = p.options[p.mobileIndex] || null;
+                if (p.zenithMode && window.Zenith) window.Zenith.setFocusIndex(p.mobileIndex);
+            }
         }
         _drawPickerCards(p, panelEase, elapsed);
         return;
@@ -435,15 +449,28 @@ function _drawPickerCards(p, slideEase, dealElapsed) {
     _beginScreenHud(canvas.width / 2, canvas.height / 2);
     ctx.save();
 
-    ctx.globalAlpha = slideEase * 0.94;
-    ctx.fillStyle = 'rgba(0,2,14,0.94)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (p.zenithMode) {
+        // Translucent veil so the live Starport scene and glowing crystals stay visible behind the cards.
+        ctx.globalAlpha = slideEase * 0.52;
+        ctx.fillStyle = 'rgba(8,4,22,0.52)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.globalAlpha = slideEase;
-    ctx.fillStyle = 'rgba(4,12,34,0.98)';
-    _drawRoundRect(panelX, panelY + yOff, panelW, panelH, 12);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(80,140,255,0.65)';
+        ctx.globalAlpha = slideEase;
+        ctx.fillStyle = 'rgba(11,7,30,0.84)';
+        _drawRoundRect(panelX, panelY + yOff, panelW, panelH, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(47,243,216,0.58)';
+    } else {
+        ctx.globalAlpha = slideEase * 0.94;
+        ctx.fillStyle = 'rgba(0,2,14,0.94)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.globalAlpha = slideEase;
+        ctx.fillStyle = 'rgba(4,12,34,0.98)';
+        _drawRoundRect(panelX, panelY + yOff, panelW, panelH, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(80,140,255,0.65)';
+    }
     ctx.lineWidth = 1.5;
     _drawRoundRect(panelX, panelY + yOff, panelW, panelH, 12);
     ctx.stroke();
@@ -1300,6 +1327,7 @@ function _drawZodiacGlyph(id, cx, cy, r, color) {
 }
 
 function drawSigilHUD() {
+    if (window._hudHidden) return;
     const sigils = window._playerSigils || [];
     const now = performance.now();
 
@@ -1475,6 +1503,7 @@ function _mobileGoTo(p, newIndex) {
     p.mobileTransStart = _uiNow();
     p.mobileIndex = newIndex;
     p.selectedSigil = p.options[newIndex];
+    if (p.zenithMode && window.Zenith) window.Zenith.setFocusIndex(newIndex);
     _sigilPickerCue('select', 'hover');
     if (p.selectedSigil === 'mui' && typeof _muiOnSigilCardSelect === 'function') {
         const L = _pickerLayout();
@@ -1508,6 +1537,7 @@ function _handleSigilPickerClick(ex, ey) {
         if (idx >= 0 && idx < p.options.length) {
             p.hoveredSigil = p.options[idx];
             p.selectedSigil = p.options[idx];
+            if (p.zenithMode && window.Zenith) window.Zenith.setFocusIndex(idx);
             _sigilPickerCue('select', 'click');
             if (p.selectedSigil === 'mui' && typeof _muiOnSigilCardSelect === 'function') {
                 const cardCx = L.startX + idx * (L.cardW + L.gapX) + L.cardW / 2;
@@ -1527,6 +1557,10 @@ function _handleSigilPickerClick(ex, ey) {
             p.selectedSigil = L.isMob ? (p.options[0] || null) : null;
             p.hoveredSigil = null;
             p.rerollFlash = _uiNow();
+            if (p.zenithMode && window.Zenith) {
+                window.Zenith.onReroll(p.options);
+                if (L.isMob) window.Zenith.setFocusIndex(0);
+            }
             _sigilPickerCue('reroll', 'sigil-confirm');
             return;
         }
@@ -1535,6 +1569,19 @@ function _handleSigilPickerClick(ex, ey) {
     if (p.selectedSigil) {
         const btn = _sigilConfirmRect(L, 0);
         if (ex >= btn.x && ex <= btn.x + btn.w && ey >= btn.y && ey <= btn.y + btn.h) {
+            if (p.zenithMode && window.Zenith) {
+                if (p.confirmed) return;
+                p.confirmed = true;
+                const chosenId = p.selectedSigil;
+                const chosenIdx = p.options.indexOf(chosenId);
+                const vid = p.visitId;
+                window._sigilPicker = null;
+                const ov = document.getElementById('sigil-pick-overlay');
+                if (ov) ov.style.display = 'none';
+                _sigilPickerCue('confirm', 'sigil-confirm');
+                window.Zenith.onPickerConfirmed(chosenId, chosenIdx, vid);
+                return;
+            }
             p.phase = 'fly_in';
             p.flyStart = _uiNow();
             p.flyParticles = [];
@@ -1570,6 +1617,12 @@ function _handleSigilPickerMouseMove(ex, ey) {
     const sigilChanged   = p.hoveredSigil   && p.hoveredSigil   !== prevSigil;
     const confirmEntered = p.hoveredConfirm && !prevConfirm;
     const rerollEntered  = p.hoveredReroll  && !prevReroll;
+    if (p.zenithMode && window.Zenith) {
+        const focusIdx = idx >= 0 && idx < p.options.length
+            ? idx
+            : (p.selectedSigil ? p.options.indexOf(p.selectedSigil) : -1);
+        window.Zenith.setFocusIndex(focusIdx);
+    }
     if ((sigilChanged || confirmEntered || rerollEntered) && window.AudioMgr) {
         _sigilPickerCue('hover', 'hover');
     }
