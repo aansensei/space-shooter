@@ -311,7 +311,8 @@
     }
 
     function _updateSkipBtnVisibility() {
-        const canSkip = active &&
+        const phone = typeof _platform !== 'undefined' && _platform === 'mobile';
+        const canSkip = active && !phone &&
             phase !== 'idle' &&
             phase !== 'port_pick' &&
             phase !== 'port_hud_online';
