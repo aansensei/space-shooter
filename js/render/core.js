@@ -95,7 +95,7 @@ function _endScreenHud() {
 let _vfxClock = performance.now();
 function _fxNow() { return _vfxClock; }
 function _advanceVfxClock(deltaTime) {
-    if (gamePaused || loading || window._sigilPicker || window._kanadeCutscene || window._hitStopUntil > performance.now()) return;
+    if (gamePaused || loading || window._sigilPicker || window._kanadeCutscene || window._zenithActive || window._hitStopUntil > performance.now()) return;
     _vfxClock += Math.max(0, deltaTime);
 }
 const _fxPoolResets = [];
@@ -2489,6 +2489,19 @@ function draw(deltaTime) {
         return;
     }
     if (!window._kanadeCutscene && _freezeSnap) _freezeSnap._filled = false;
+    // While the Starport scene fully covers the screen the battlefield underneath is not drawn at all.
+    if (window.Zenith && window.Zenith.coversBattlefield() && !(window._sigilPicker && window._sigilPicker.zenithMode)) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+    }
+    // When Starport: Zenith displays the sigil picker, draw only the picker cards on a clear gameCanvas above the live Starport.
+    if (window._zenithActive && window._sigilPicker && window._sigilPicker.zenithMode) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (typeof drawSigilPicker === 'function') drawSigilPicker();
+        return;
+    }
 
     ctx.save();
     if (screenShake.duration > 0 && _gfxLevel < 1 && window._screenShakeEnabled !== false && gameState !== 'gameover' && !window._sigilPicker) {
@@ -2665,8 +2678,10 @@ function draw(deltaTime) {
             ctx.scale(_entryS, _entryS);
             ctx.translate(-player.x, -player.y);
         }
-        drawPlayer();
-        if (typeof drawSigilShipUpgrades === 'function') drawSigilShipUpgrades();
+        if (!(window.Zenith && window.Zenith.hidesCombatPlayer())) {
+            drawPlayer();
+            if (typeof drawSigilShipUpgrades === 'function') drawSigilShipUpgrades();
+        }
         _capReserveRingSpace();
         _tyReserveRingSpace();
         if (typeof _drawTidalSurgeMeter === 'function') _drawTidalSurgeMeter();
@@ -2893,7 +2908,7 @@ function draw(deltaTime) {
             }
         }
 
-        if (window._runGameMode !== 'showdown') {
+        if (window._runGameMode !== 'showdown' && !window._hudHidden) {
             if (typeof _platform === 'undefined' || _platform !== 'mobile') drawSkillButtons();
             if (typeof drawSigilHUD === 'function') drawSigilHUD();
             if (typeof _drawGreatSageReleasePrompt === 'function') _drawGreatSageReleasePrompt();
@@ -3029,7 +3044,7 @@ function draw(deltaTime) {
         }
 
         // Rest-phase countdown banner
-        if (_wavePhase === 'rest' && _waveRestTimer > 0) {
+        if (_wavePhase === 'rest' && _waveRestTimer > 0 && !window._hudHidden) {
             const _restSec = Math.ceil(_waveRestTimer / 1000);
             const _isClear = _waveRestTimer <= 3100;
             const _age = (_isClear ? 3000 : (typeof WAVE_REST_DURATION !== 'undefined' ? WAVE_REST_DURATION : 5000)) - _waveRestTimer;
@@ -3056,7 +3071,7 @@ function draw(deltaTime) {
         }
 
         // HUD panel (top right)
-        if (window._runGameMode !== 'showdown') {
+        if (window._runGameMode !== 'showdown' && !window._hudHidden) {
         _beginScreenHud(canvas.width, 0);
         ctx.save();
         const _hMob = _isMobile;

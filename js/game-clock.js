@@ -36,7 +36,7 @@
         const playing = typeof gameState !== 'undefined' && gameState === 'playing';
         const paused = playing && (gamePaused || document.hidden);
         ui.hold(paused);
-        game.hold(paused || (playing && !!(window._sigilPicker || window._kanadeCutscene)));
+        game.hold(paused || (playing && !!(window._sigilPicker || window._kanadeCutscene || window._zenithActive)));
     };
 
     // No frames run in a hidden tab, so the hold has to start from the event itself.

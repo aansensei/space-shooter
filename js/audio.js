@@ -120,7 +120,7 @@
     // costs nodes. Non-positional cues (wave, game over) are never capped.
     const MAX_SFX_VOICES = 24;
     let _liveVoices = 0;
-    function _playVoice(src, gainValue, bypass, capped, optional = false, panX = null) {
+    function _playVoice(src, gainValue, bypass, capped, optional = false, panX = null, loop = false) {
         // ship voices are rare and carry the defeat and low health calls, so a busy fight never drops them
         capped = (capped || _duelActive) && !src.includes('/voice/');
         if (!actx || gainValue <= 0) return { cancel() {} };
@@ -150,6 +150,7 @@
             if (isVoice) _duelDuck('voice', buf.duration);
             const node = actx.createBufferSource();
             node.buffer = buf;
+            if (loop) node.loop = true;
             node.connect(g);
             if (capped) _liveVoices++;
             node.onended = () => {
@@ -589,6 +590,18 @@
     };
     const TUTORIAL_KANADE = ['kanade-gate-open', 'kanade-emerge', 'kanade-depart', 'kanade-summon'];
     const SFX_BASE = {
+        'port-ambience': 0.5,
+        'port-approach': 1,
+        'port-crystals': 1,
+        'port-drone': 0.6,
+        'port-absorb': 1,
+        'port-jump-out': 1,
+        'port-emerge': 1,
+        'port-hud-online': 1,
+        'port-gate-open': 1,
+        'port-gate-idle': 0.55,
+        'port-jump-home': 1,
+        'port-breach': 1,
         'tut-type-a': 0.45,
         'tut-type-b': 0.45,
         'tut-type-c': 0.45,
@@ -886,6 +899,7 @@
     // Sound effects sit in folders by owner. sfxSrc() turns a bare file name into its path, so a name built at
     // run time lands in the right folder. The first rule that matches wins, and a new file needs a rule here.
     const SFX_FOLDERS = [
+        ['starport', /^port-/],
         ['ui', /^(click|hover|overlay|ui-|sigil-(open|confirm)|skill-(ready|unlocked))/],
         ['ambience', /^(menu-space|ingame)/],
         ['player', /^(autoshot|engine|charg|laser|shift-|yog-|maou-haki)/],
@@ -927,8 +941,8 @@
         }).catch(() => {});
     }
 
-    function _makePool(key, src, size = 3, bypass = false, optional = false) {
-        state.pool[key] = { src, bypass, optional };
+    function _makePool(key, src, size = 3, bypass = false, optional = false, loop = false) {
+        state.pool[key] = { src, bypass, optional, loop };
         if (/^(click|hover|overlay|sigil-|new-wave|enemy-hit|enemy-death|autoshot|shield-hit|life-lost|skill-ready|dargruel-chain-launch|goliath-spawn)/.test(key)) _decodeBuffer(src);
     }
 
@@ -1446,7 +1460,7 @@
         const g = sfxGain(key);
         if (g <= 0) return;
         if (key.startsWith('ammit-')) return _playAmmitCue(p.src, g, p.bypass, true);
-        return _playVoice(p.src, g, p.bypass, false, !!p.optional);
+        return _playVoice(p.src, g, p.bypass, false, !!p.optional, null, !!p.loop);
     }
 
     const tutorialLast = new Map();
@@ -2270,6 +2284,19 @@
         _makePool('dau-needle-hit',  'assets/audio/sfx/sigils/dau-needle-hit.mp3',  6);
         _makePool('dau-star-strike', 'assets/audio/sfx/sigils/dau-star-strike.mp3', 4);
         _makePool('dau-reflect',     'assets/audio/sfx/sigils/dau-reflect.mp3',     3);
+        // Starport: Zenith optional cues (silent until real audio files are added)
+        _makePool('port-ambience',   sfxSrc('port-ambience.mp3'),   1, true, true, true);
+        _makePool('port-approach',   sfxSrc('port-approach.mp3'),   1, true, true);
+        _makePool('port-crystals',   sfxSrc('port-crystals.mp3'),   1, true, true);
+        _makePool('port-drone',      sfxSrc('port-drone.mp3'),      1, true, true);
+        _makePool('port-absorb',     sfxSrc('port-absorb.mp3'),     1, true, true);
+        _makePool('port-jump-out',   sfxSrc('port-jump-out.mp3'),   1, true, true);
+        _makePool('port-emerge',     sfxSrc('port-emerge.mp3'),     1, true, true);
+        _makePool('port-hud-online', sfxSrc('port-hud-online.mp3'), 1, true, true);
+        _makePool('port-gate-open',  sfxSrc('port-gate-open.mp3'),  1, true, true);
+        _makePool('port-gate-idle',  sfxSrc('port-gate-idle.mp3'),  1, true, true, true);
+        _makePool('port-jump-home',  sfxSrc('port-jump-home.mp3'),  1, true, true);
+        _makePool('port-breach',     sfxSrc('port-breach.mp3'),     1, true, true);
 
         state.ambientEl = _makeAmbientStream();
         // Bypass-routed, same as the ten one-shots above it. On the duck chain

@@ -606,6 +606,10 @@ window.debugSetYuukiBonus = function () {
         Autoplay (moves and spams skills)
       </label>
       <div class="dbg-row">
+        <button class="dbg-btn" onclick="closeDebugConsole(); window.Zenith && window.Zenith.openDebugPreview()">Starport: new run entry</button>
+        <button class="dbg-btn" onclick="closeDebugConsole(); window.Zenith && window.Zenith.openDebugReturn()">Starport: after boss gate</button>
+      </div>
+      <div class="dbg-row">
         <button class="dbg-btn danger" onclick="debugExitSession()">Exit Debug Mode (to Main Menu)</button>
       </div>
     </div>
@@ -1283,6 +1287,7 @@ window.debugSetYuukiBonus = function () {
     };
 
     window.debugRestartRun = function () {
+        if (window.Zenith) window.Zenith.reset();
         window.debugStartSession();
     };
 

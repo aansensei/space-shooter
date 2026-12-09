@@ -338,6 +338,8 @@ Activates Glory for Justice immediately. Spawns Energy Orbs at enemy kill locati
 
 Every wave 5 and wave 10, a sigil-pick screen offers 4 random choices from the full pool; picking one grants **both** of its buffs permanently for the rest of the run, and that sigil cannot be offered again. Twelve entries in the pool are tied to the Western zodiac signs (Aries through Pisces). **Great Sage**, **Dawn Herald** and **Umbral Serpent** are the first entries of a separate, growing "Vietnamese Zodiac" (12 con giáp) set, drawn from their own pool alongside the zodiac signs rather than replacing any of them. Element: Earth (its 72 Transformations map to the 72 Earthly Fiends of Chinese numerology, not to any metal).
 
+**Starport: Zenith (Endless Voyage only):** the sigil pick happens inside a starport. At the start of a run the ship docks after the hyperjump, four crystals appear for the four offered sigils, the picked crystal is absorbed and the ship jumps through the gate to its start spot. The shield, frame and HUD fade in only after the ship has landed. After the wave 5 and wave 10 bosses a return gate opens, the ship flies back to the starport for the pick, then jumps back to the same spot. Cooldowns, buffs, HP, lives and Spirits are kept, enemy fire is cleared, and the game clock stands still for the whole visit. From wave 15 on the usual 5 second rest applies. Tutorial, Showdown and Custom Voyage keep the plain picker.
+
 ### Dawn Herald: Mão Nhật Tinh Quan
 
 The second Vietnamese Zodiac sigil is **Dậu**, element **Metal (Kim)**, color **#FFD23F**, with **+5% ATK**.

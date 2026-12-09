@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v774';
+const CACHE_VERSION = 'v775';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -217,6 +217,18 @@ const CORE_FILES = [
     'assets/images/game/effects/aquarius-amphora.png',
     'assets/images/game/effects/aquarius-astrolabe.png',
     'assets/images/game/effects/aquarius-nebula.png',
+    'assets/audio/sfx/starport/port-ambience.mp3',
+    'assets/audio/sfx/starport/port-approach.mp3',
+    'assets/audio/sfx/starport/port-crystals.mp3',
+    'assets/audio/sfx/starport/port-drone.mp3',
+    'assets/audio/sfx/starport/port-absorb.mp3',
+    'assets/audio/sfx/starport/port-jump-out.mp3',
+    'assets/audio/sfx/starport/port-emerge.mp3',
+    'assets/audio/sfx/starport/port-hud-online.mp3',
+    'assets/audio/sfx/starport/port-gate-open.mp3',
+    'assets/audio/sfx/starport/port-gate-idle.mp3',
+    'assets/audio/sfx/starport/port-jump-home.mp3',
+    'assets/audio/sfx/starport/port-breach.mp3',
     'assets/images/game/icons/walpurgis-icon.png',
     'assets/images/game/timeline-distortion/timeline-distortion-player.png',
     'assets/images/game/timeline-distortion/timeline-distortion-enemy.png',
@@ -405,6 +417,8 @@ const CORE_FILES = [
     'assets/images/game/tutorial/tut-yog.png',
     'js/pixi-renderer.js',
     'js/sigils/core.js',
+    'js/starport/zenith-scene.js',
+    'js/starport/zenith-flow.js',
     'js/sigils/aries.js',
     'js/sigils/taurus.js',
     'js/sigils/gemini.js',
