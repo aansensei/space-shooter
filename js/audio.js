@@ -73,7 +73,7 @@
     // Music is big, so it queues behind every short cue and only one runs at a time.
     function _decodePriority(src) {
         if (/\/bgm\/(?!egregor-opening)|ingame\.mp3/.test(src)) return 0;
-        return /\/(click|hover|overlay|sigil-|new-wave|autoshot|enemy-|shield-hit|life-lost|skill-ready)/.test(src) ? 2 : 1;
+        return /\/(click|hover|overlay|sigil-|new-wave|autoshot|enemy-|shield-hit|life-lost|skill-ready|port-)/.test(src) ? 2 : 1;
     }
     function _queueDecode(load, priority = 1) {
         return new Promise(resolve => {
@@ -120,13 +120,16 @@
     // costs nodes. Non-positional cues (wave, game over) are never capped.
     const MAX_SFX_VOICES = 24;
     let _liveVoices = 0;
-    function _playVoice(src, gainValue, bypass, capped, optional = false, panX = null, loop = false) {
+    function _playVoice(src, gainValue, bypass, capped, optional = false, panX = null, loop = false, offset = 0) {
         // ship voices are rare and carry the defeat and low health calls, so a busy fight never drops them
         capped = (capped || _duelActive) && !src.includes('/voice/');
         if (!actx || gainValue <= 0) return { cancel() {} };
         let cancelled = false, liveNode = null, liveGain = null, livePan = null;
+        // a Starport one shot belongs to one beat of the scene, so it is dropped rather than played after that beat has gone by
+        const askedAt = !loop && src.includes('/starport/') ? _realNow() : 0;
         const start = buf => {
             if (!buf || cancelled || (capped && _liveVoices >= MAX_SFX_VOICES)) return;
+            if (askedAt && _realNow() - askedAt > 350) return;
             const g = actx.createGain();
             liveGain = g;
             g.gain.value = gainValue;
@@ -158,7 +161,12 @@
                 try { g.disconnect(); } catch (_) {}
                 if (livePan) { try { livePan.disconnect(); } catch (_) {} }
             };
-            node.start(0);
+            const skip = offset > 0 ? Math.min(offset, Math.max(0, buf.duration - 0.05)) : 0;
+            if (skip > 0) {
+                g.gain.setValueAtTime(0, actx.currentTime);
+                g.gain.linearRampToValueAtTime(gainValue, actx.currentTime + 0.04);
+                node.start(0, skip);
+            } else node.start(0);
             liveNode = node;
         };
         const ready = _decodedBuffers[src];
@@ -966,7 +974,8 @@
         if (state.menuSpaceIdx < 0) state.menuSpaceIdx = Math.floor(Math.random() * MENU_SPACE_SRC.length);
         const jobs = [_decodeBuffer(MENU_SPACE_SRC[state.menuSpaceIdx])];
         if (menu) jobs.push(_decodeBuffer(menu.src));
-        for (const key of Object.keys(state.pool)) if (/^(click|hover|overlay)/.test(key)) jobs.push(_decodeBuffer(state.pool[key].src));
+        // a run opens straight into the Starport, so its cues are decoded here with the menu's own
+        for (const key of Object.keys(state.pool)) if (/^(click|hover|overlay|port-)/.test(key)) jobs.push(_decodeBuffer(state.pool[key].src, !!state.pool[key].optional));
         const total = jobs.length;
         let done = 0;
         if (onProgress) onProgress(0, total);
@@ -1449,7 +1458,8 @@
             rounds: { ..._duelRound }, groups: { ..._duelGroupVolumes } };
     }
 
-    function playSfx(key) {
+    // opts.offset starts a clip part way in, for a scene that runs shorter than the sound was cut for
+    function playSfx(key, opts) {
         if (_duelSounds[key] || _duelFamilies[key]) return playDuelSfx(key);
         if (key.startsWith('tut-')) return playTutorialSfx(key);
         if (key === 'evolve-reveal') key = 'egregor-tempest-portal';
@@ -1460,7 +1470,7 @@
         const g = sfxGain(key);
         if (g <= 0) return;
         if (key.startsWith('ammit-')) return _playAmmitCue(p.src, g, p.bypass, true);
-        return _playVoice(p.src, g, p.bypass, false, !!p.optional, null, !!p.loop);
+        return _playVoice(p.src, g, p.bypass, false, !!p.optional, null, !!p.loop, (opts && opts.offset) || 0);
     }
 
     const tutorialLast = new Map();

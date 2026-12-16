@@ -19,6 +19,9 @@
         port_hud_online: { norm: 0.45, low: 0.30, red: 0.20 }
     };
 
+    // share of the jump out phase at which the gate tears open and the ship launches
+    const JUMP_PEAK = 0.54;
+
     function _clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function _lerp(a, b, t) { return a + (b - a) * t; }
     function _easeOutCubic(t) { t = _clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
@@ -206,14 +209,15 @@
         ambience: null,
         gateIdle: null,
         activeOneShots: [],
+        phaseCue: null,
         ambienceWanted: false,
         gateIdleWanted: false
     };
 
-    function _playCue(key, isLoop) {
+    function _playCue(key, isLoop, offset) {
         if (!window.AudioMgr || typeof window.AudioMgr.playSfx !== 'function') return null;
         try {
-            const h = window.AudioMgr.playSfx(key);
+            const h = window.AudioMgr.playSfx(key, offset > 0 ? { offset: offset } : undefined);
             if (!isLoop && h) sfx.activeOneShots.push(h);
             return h;
         } catch (_) {
@@ -229,11 +233,17 @@
         } catch (_) {}
     }
 
+    // seconds the running phase is cut short by the low tier or Reduced Motion
+    function _phaseCut(name) {
+        return DUR[name] ? Math.max(0, DUR[name].norm - _phaseDur(name)) : 0;
+    }
+
     function _stopOneShots() {
         for (let i = 0; i < sfx.activeOneShots.length; i++) {
             _cancelHandle(sfx.activeOneShots[i], 0.06);
         }
         sfx.activeOneShots.length = 0;
+        sfx.phaseCue = null;
     }
 
     function _startAmbience() {
@@ -341,6 +351,9 @@
     }
 
     function _setPhase(nextPhase) {
+        // a shortened phase leaves its sound still running, so it fades before the next beat speaks
+        if (sfx.phaseCue && _phaseCut(phase) > 0) _cancelHandle(sfx.phaseCue, 0.2);
+        sfx.phaseCue = null;
         phase = nextPhase;
         st.phase = nextPhase;
         phaseStartMs = _uiNowMs();
@@ -359,10 +372,11 @@
             st.returnEnergy = 0;
             st.ship.alpha = 1;
             if (sc) sc.clearTrail();
-            _playCue('port-gate-open', false);
+            // skipping into the clip keeps its swell landing just before the jump
+            sfx.phaseCue = _playCue('port-gate-open', false, _phaseCut('return_gate'));
         } else if (nextPhase === 'jump_home') {
             _stopGateIdle(0.12);
-            _playCue('port-jump-home', false);
+            sfx.phaseCue = _playCue('port-jump-home', false);
             if (sc) {
                 sc.spawnShockRing(L.returnX, L.returnY, 210 * L.scale, '#ff73c6', 0.65);
                 sc.spawnParticles(L.returnX, L.returnY, 28, '#2ff3d8', 220, 0.7);
@@ -385,7 +399,7 @@
             for (let i = 0; i < 4; i++) { st.crystalPop[i] = 0; st.pedFocus[i] = 0; }
             if (sc) sc.clearTrail();
             _startAmbience();
-            _playCue('port-approach', false);
+            sfx.phaseCue = _playCue('port-approach', false);
         } else if (nextPhase === 'port_crystals') {
             st.clampLock = 1;
             st.ship.x = L.coreX;
@@ -394,7 +408,7 @@
             st.ship.alpha = 1;
             st.ship.stretchY = 1;
             st.ship.thruster = 0.35;
-            _playCue('port-crystals', false);
+            sfx.phaseCue = _playCue('port-crystals', false);
         } else if (nextPhase === 'port_pick') {
             for (let i = 0; i < 4; i++) st.crystalPop[i] = 1;
             st.clampLock = 1;
@@ -414,13 +428,13 @@
                 });
             }
         } else if (nextPhase === 'port_absorb') {
-            _playCue('port-absorb', false);
+            sfx.phaseCue = _playCue('port-absorb', false);
             st.dronePeel = 0;
         } else if (nextPhase === 'port_jump_out') {
             st.absorbCrystal = null;
             st.fusionPulse = 0;
             if (sc) sc.clearTrail();
-            _playCue('port-jump-out', false);
+            _playCue('port-jump-out', false, _phaseCut('port_jump_out') * JUMP_PEAK);
         } else if (nextPhase === 'port_emerge') {
             _stopAmbience(0.15);
             st.stationAlpha = 0;
@@ -871,8 +885,8 @@
             const red = _isReducedMotion();
 
             // 0..0.54: gate charges & iris opens; 0.54: peak slam; 0.54..1.0: ship launches through gate
-            if (p < 0.54) {
-                const cp = p / 0.54;
+            if (p < JUMP_PEAK) {
+                const cp = p / JUMP_PEAK;
                 st.gateCharge = _easeInOutCubic(cp);
                 st.gateEnergy = 0.65 + st.gateCharge * 0.95;
                 st.gateSpin = cp * 2.2;
@@ -895,7 +909,7 @@
                     st.shakeY = (Math.random() - 0.5) * mag;
                 }
             } else {
-                const jp = (p - 0.54) / 0.46;
+                const jp = (p - JUMP_PEAK) / (1 - JUMP_PEAK);
                 if (!milestone.jumpPeakFired) {
                     milestone.jumpPeakFired = true;
                     _stopAmbience(0.2);
