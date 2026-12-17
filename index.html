@@ -1117,6 +1117,14 @@
             pointer-events: none;
         }
 
+        /* Starport arrival: nothing sits over the battlefield until the ship has landed */
+        body.zen-arrival #mute-btn,
+        body.zen-arrival #debug-fps,
+        body.zen-arrival #fps-tip {
+            opacity: 0 !important;
+            pointer-events: none;
+        }
+
         /* --- FPS CHIP (chỉ hiện trong game) --- */
         #debug-fps {
             display: none;
@@ -1133,6 +1141,7 @@
             padding: 3px 8px;
             pointer-events: none;
             user-select: none;
+            transition: opacity 0.3s;
             text-shadow: 0 1px 4px rgba(0, 0, 0, 1);
         }
 
@@ -5483,7 +5492,7 @@
     <script src="js/timeline-distortion.js?v=20261208-aq1"></script>
     <script src="js/sigils/core.js?v=20261209-zenith3"></script>
     <script src="js/starport/zenith-scene.js?v=20261209-zenith3"></script>
-    <script src="js/starport/zenith-flow.js?v=20261216-portaudio1"></script>
+    <script src="js/starport/zenith-flow.js?v=20261216-arrival1"></script>
     <script src="js/sigils/aries.js?v=20261106a"></script>
     <script src="js/sigils/taurus.js?v=20261106a"></script>
     <script src="js/sigils/gemini.js?v=20261106a"></script>
