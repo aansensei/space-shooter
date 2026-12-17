@@ -16,7 +16,7 @@
         port_absorb:     { norm: 0.85, low: 0.52, red: 0.35 },
         port_jump_out:   { norm: 2.35, low: 1.30, red: 0.65 },
         port_emerge:     { norm: 0.95, low: 0.55, red: 0.35 },
-        port_hud_online: { norm: 0.45, low: 0.30, red: 0.20 }
+        port_hud_online: { norm: 0.60, low: 0.40, red: 0.20 }
     };
 
     // share of the jump out phase at which the gate tears open and the ship launches
@@ -66,7 +66,8 @@
     function _syncMobileHud() {
         const mc = document.getElementById('mc');
         if (!mc) return;
-        const hide = !!(window._sigilPicker || window._hudHidden || window._zenithActive);
+        // the touch controls come in with the HUD once the ship has landed, not when the whole visit ends
+        const hide = !!(window._sigilPicker || window._hudHidden || (window._zenithActive && phase !== 'port_hud_online'));
         if (hide) {
             mc.style.display = 'none';
         } else if (typeof gameState !== 'undefined' && gameState === 'playing' && !gamePaused) {
@@ -97,9 +98,41 @@
     // opacity of the combat canvas while the HUD comes online, 1 hands it back to the game
     function _setCombatFade(v) {
         const o = v >= 0.999 ? '' : String(v);
+        combatHidden = v <= 0.001;
         if (typeof canvas !== 'undefined' && canvas) canvas.style.opacity = o;
+        const pixi = document.getElementById('pixiCanvas');
+        if (pixi) pixi.style.opacity = o;
         const mc = document.getElementById('mc');
         if (mc) mc.style.opacity = o;
+    }
+
+    // mute button and FPS chip step aside from the jump until the ship has landed
+    function _setArrivalChrome(hidden) {
+        if (document.body) document.body.classList.toggle('zen-arrival', !!hidden);
+    }
+
+    // one full battlefield frame while the station still covers it, so sprite and HUD caches are built before the arrival
+    function _warmCombatFrame() {
+        if (typeof draw !== 'function') return;
+        // the pick screen repaints right after in the same frame, so this draw is never presented
+        const hud = window._hudHidden, picker = window._sigilPicker;
+        window._hudHidden = false;
+        window._sigilPicker = null;
+        warming = true;
+        try { draw(0); } catch (_) {}
+        warming = false;
+        window._sigilPicker = picker;
+        window._hudHidden = hud;
+    }
+
+    // the battle music waits for the ship to settle, and for a pause to end
+    function _queueCombatBgm(ms) {
+        clearTimeout(bgmTimer);
+        bgmTimer = setTimeout(function () {
+            if (typeof gameState === 'undefined' || gameState !== 'playing') return;
+            if ((typeof gamePaused !== 'undefined' && gamePaused) || document.hidden) { _queueCombatBgm(300); return; }
+            _startCombatBgmIfNeeded();
+        }, ms);
     }
 
     // Build 4 real sigil options from window._sigilPool matching js/sigils/core.js
@@ -281,6 +314,9 @@
     // ---- State Machine ----
     let scene = null;
     let active = false;
+    let combatHidden = false;
+    let warming = false;
+    let bgmTimer = 0;
     let phase = 'idle';
     let phaseStartMs = 0;
     let lastTickMs = 0;
@@ -328,7 +364,8 @@
         droneFired: false,
         gateIdleFired: false,
         jumpPeakFired: false,
-        absorbImpactFired: false
+        absorbImpactFired: false,
+        warmed: false
     };
 
     function _resetMilestones() {
@@ -341,6 +378,7 @@
         milestone.gateIdleFired = false;
         milestone.jumpPeakFired = false;
         milestone.absorbImpactFired = false;
+        milestone.warmed = false;
     }
 
     function _ensureScene() {
@@ -382,6 +420,7 @@
                 sc.spawnParticles(L.returnX, L.returnY, 28, '#2ff3d8', 220, 0.7);
             }
         } else if (nextPhase === 'port_approach') {
+            _setCombatFade(1);
             st.bgAlpha = 1;
             st.stationAlpha = 1;
             st.stationScale = 1;
@@ -443,14 +482,18 @@
             st.returnEnergy = 0;
             if (sc) sc.clearTrail();
             _playCue('port-emerge', false);
-            // Start combat music when jumping out from run-start Starport
-            if (visit && visit.isEntry && !visit.isPreview) _startCombatBgmIfNeeded();
         } else if (nextPhase === 'port_hud_online') {
             // Reveal HUD and mobile controls cleanly
             window._hudHidden = false;
             _setCombatFade(0);
+            _setArrivalChrome(false);
             _syncMobileHud();
             _playCue('port-hud-online', false);
+            // a ring opens around the landed ship as its shield comes up
+            if (sc) {
+                const at = _getRealShipScreenPos();
+                sc.spawnShockRing(at.x, at.y, '#2ff3d8', 92 * L.scale, 0.45);
+            }
         }
 
     }
@@ -475,6 +518,7 @@
         _stopAllSfx();
         _setPickerLayer(false);
         _setCombatFade(1);
+        _setArrivalChrome(false);
         if (scene) scene.unmount();
 
         active = false;
@@ -492,6 +536,7 @@
             _wavePhase = 'rest';
             _waveRestTimer = wasEntry ? 2200 : 3000;
         }
+        if (wasEntry && !wasPreview) _queueCombatBgm(500);
     }
 
     // ---- Public entry points ----
@@ -670,6 +715,7 @@
     function onPause() {
         if (!active) return;
         paused = true;
+        _setArrivalChrome(false);
         // Stop looping Starport SFX so nothing plays in background while paused
         if (sfx.ambience) { _cancelHandle(sfx.ambience, 0.12); sfx.ambience = null; }
         if (sfx.gateIdle) { _cancelHandle(sfx.gateIdle, 0.12); sfx.gateIdle = null; }
@@ -679,6 +725,7 @@
         if (!active) return;
         paused = false;
         lastTickMs = _uiNowMs();
+        if (phase === 'port_emerge' || (phase === 'port_jump_out' && milestone.jumpPeakFired)) _setArrivalChrome(true);
         if (sfx.ambienceWanted && !sfx.ambience) sfx.ambience = _playCue('port-ambience', true);
         if (sfx.gateIdleWanted && !sfx.gateIdle) sfx.gateIdle = _playCue('port-gate-idle', true);
     }
@@ -688,9 +735,11 @@
     }
 
     function reset() {
+        clearTimeout(bgmTimer);
         _stopAllSfx();
         _setPickerLayer(false);
         _setCombatFade(1);
+        _setArrivalChrome(false);
         if (scene) scene.unmount();
         active = false;
         paused = false;
@@ -710,7 +759,7 @@
 
     // true while the Starport scene is opaque, so the combat world behind it can skip drawing
     function coversBattlefield() {
-        return active && phase !== 'idle' && st.bgAlpha >= 0.99;
+        return active && !warming && phase !== 'idle' && (st.bgAlpha >= 0.99 || combatHidden);
     }
 
     function hidesCombatPlayer() {
@@ -750,6 +799,7 @@
 
         if (phase === 'return_gate') {
             const startPos = visit.startShipPos;
+            _setCombatFade(1 - _clamp(elapsed / 0.35, 0, 1));
             st.returnEnergy = _easeOutCubic(Math.min(1, p * 1.6));
             if (p > 0.32 && !milestone.gateIdleFired) {
                 milestone.gateIdleFired = true;
@@ -834,6 +884,10 @@
             if (p >= 1) _setPhase('port_pick');
 
         } else if (phase === 'port_pick') {
+            if (!milestone.warmed && elapsed > 0.9) {
+                milestone.warmed = true;
+                _warmCombatFrame();
+            }
             st.bgAlpha = 1;
             st.stationAlpha = 1;
             st.stationScale = 1;
@@ -912,6 +966,8 @@
                 const jp = (p - JUMP_PEAK) / (1 - JUMP_PEAK);
                 if (!milestone.jumpPeakFired) {
                     milestone.jumpPeakFired = true;
+                    _setCombatFade(0);
+                    _setArrivalChrome(true);
                     _stopAmbience(0.2);
                     // supernova blast as the jump gate tears open
                     _playCue('port-breach', false);
@@ -973,12 +1029,11 @@
             st.bgAlpha = 0;
             st.stationAlpha = 0;
             // The combat canvas (ship, shield, frame, every HUD element) fades in over the landed ship once it has arrived.
-            const hp = _easeInOutCubic(p);
             const rp = _getRealShipScreenPos();
             st.ship.x = rp.x; st.ship.y = rp.y; st.ship.scale = rp.scale;
             st.ship.stretchY = 1; st.ship.thruster = 0.4;
-            st.ship.alpha = 1 - hp;
-            _setCombatFade(hp);
+            st.ship.alpha = 1 - _clamp((p - 0.62) / 0.38, 0, 1);
+            _setCombatFade(_easeInOutCubic(_clamp(p / 0.66, 0, 1)));
             if (p >= 1) {
                 _finishStarportVisit();
                 return;
