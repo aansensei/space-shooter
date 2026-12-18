@@ -495,6 +495,7 @@
     'assets/images/game/tutorial/tut-yog.webp',
     'js/pixi-renderer.js',
     'js/sigils/core.js',
+    'js/starport/zenith-fx.js',
     'js/starport/zenith-scene.js',
     'js/starport/zenith-flow.js',
     'js/sigils/aries.js',
@@ -739,7 +740,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v785';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v786';
     }
 
     async function getStatus(which) {
