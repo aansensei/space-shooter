@@ -612,6 +612,7 @@
         'port-rift-crack': 1.5,
         'port-rift-tear': 1,
         'port-rift-close': 1.2,
+        'port-rift-motes': 1,
         'tut-type-a': 0.45,
         'tut-type-b': 0.45,
         'tut-type-c': 0.45,
@@ -2343,6 +2344,7 @@
         _makePool('port-rift-crack', sfxSrc('port-rift-crack.mp3'), 1, true, true);
         _makePool('port-rift-tear', sfxSrc('port-rift-tear.mp3'), 1, true, true);
         _makePool('port-rift-close', sfxSrc('port-rift-close.mp3'), 1, true, true);
+        _makePool('port-rift-motes', sfxSrc('port-rift-motes.mp3'), 1, true, true);
 
         state.ambientEl = _makeAmbientStream();
         // Bypass-routed, same as the ten one-shots above it. On the duck chain
