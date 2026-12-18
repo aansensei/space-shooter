@@ -7,9 +7,9 @@
 // (window._urielHolySwords / _urielBarriers). Loads after enemy-common.js.
 
 const _urielCoreImg = new Image();
-_urielCoreImg.src = 'assets/images/game/enemies/uriel/uriel-divine-core.png';
+_urielCoreImg.src = 'assets/images/game/enemies/uriel/uriel-divine-core.webp';
 const _urielSwordImg = new Image();
-_urielSwordImg.src = 'assets/images/game/enemies/uriel/uriel-holy-sword.png';
+_urielSwordImg.src = 'assets/images/game/enemies/uriel/uriel-holy-sword.webp';
 
 const URIEL_GOLD = '#ffd76b', URIEL_WHITE = '#fffaf0', URIEL_BLUE = '#7aa8ff';
 

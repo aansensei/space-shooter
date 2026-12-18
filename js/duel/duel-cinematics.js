@@ -247,7 +247,7 @@
     }
 
     // The picture seen through the portal. A painted PNG replaces the generated fallback once it has loaded.
-    const DIMENSION_SRC = 'assets/images/duel/egregor/opening-dimension.png';
+    const DIMENSION_SRC = 'assets/images/duel/egregor/opening-dimension.webp';
     const dimensionArt = { state: 'idle', image: null };
     function dimensionImage() {
         if (dimensionArt.state === 'idle' && typeof Image !== 'undefined') {

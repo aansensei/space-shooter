@@ -884,7 +884,7 @@ function _drawThaelis(enemy) {
 }
 
 const _thaelisCocoonImg = new Image();
-_thaelisCocoonImg.src = 'assets/images/game/enemies/thaelis/thaelis-cocoon.png';
+_thaelisCocoonImg.src = 'assets/images/game/enemies/thaelis/thaelis-cocoon.webp';
 _thaelisCocoonImg.decode().catch(() => {});
 
 function _drawThaelisCocoon(enemy) {

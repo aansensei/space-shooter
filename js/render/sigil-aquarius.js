@@ -242,21 +242,21 @@ function _aqLoadImages() {
         const img = new Image();
         img.onload = function () { _aqAmphoraImgReady = true; };
         img.onerror = function () { _aqAmphoraImgFailed = true; };
-        img.src = 'assets/images/game/effects/aquarius-amphora.png';
+        img.src = 'assets/images/game/effects/aquarius-amphora.webp';
         _aqAmphoraImg = img;
     }
     if (!_aqAstrolabeImg && !_aqAstrolabeImgFailed) {
         const img = new Image();
         img.onload = function () { _aqAstrolabeImgReady = true; };
         img.onerror = function () { _aqAstrolabeImgFailed = true; };
-        img.src = 'assets/images/game/effects/aquarius-astrolabe.png';
+        img.src = 'assets/images/game/effects/aquarius-astrolabe.webp';
         _aqAstrolabeImg = img;
     }
     if (!_aqNebulaImg && !_aqNebulaImgFailed) {
         const img = new Image();
         img.onload = function () { _aqNebulaImgReady = true; };
         img.onerror = function () { _aqNebulaImgFailed = true; };
-        img.src = 'assets/images/game/effects/aquarius-nebula.png';
+        img.src = 'assets/images/game/effects/aquarius-nebula.webp';
         _aqNebulaImg = img;
     }
 }

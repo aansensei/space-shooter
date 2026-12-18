@@ -4,9 +4,9 @@
 // buried enemies and the faint shan shui backdrop. Every brush texture is
 // baked once per graphics tier; the per frame draw is drawImage only.
 const _capMountainImg = new Image();
-_capMountainImg.src = 'assets/images/game/sigils/capricorn-mountain.png';
+_capMountainImg.src = 'assets/images/game/sigils/capricorn-mountain.webp';
 const _capFrameImg = new Image();
-_capFrameImg.src = 'assets/images/game/sigils/capricorn-meter-frame.png';
+_capFrameImg.src = 'assets/images/game/sigils/capricorn-meter-frame.webp';
 const CAP_METER_W = 110;
 const CAP_METER_ASPECT = 768 / 1376;
 const CAP_METER_HOLE = { x0: 0.112, x1: 0.888, y0: 0.527, y1: 0.656 };

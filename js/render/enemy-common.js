@@ -8,12 +8,12 @@
 // Soul Reaver debuff badge, shown above an afflicted enemy next to the
 // Vulnerability icon. Falls back to a plain drawn cross until it loads.
 const _soulReaverIconImg = new Image();
-_soulReaverIconImg.src = 'assets/images/game/icons/soul-reaver-debuff.png';
+_soulReaverIconImg.src = 'assets/images/game/icons/soul-reaver-debuff.webp';
 // One retry if a stale service worker cache misses the file on first load.
 _soulReaverIconImg.onerror = () => {
     if (_soulReaverIconImg._retried) return;
     _soulReaverIconImg._retried = true;
-    setTimeout(() => { _soulReaverIconImg.src = 'assets/images/game/icons/soul-reaver-debuff.png?r=1'; }, 1500);
+    setTimeout(() => { _soulReaverIconImg.src = 'assets/images/game/icons/soul-reaver-debuff.webp?r=1'; }, 1500);
 };
 
 function _drawDebugDummy(e, now) {

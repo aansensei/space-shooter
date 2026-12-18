@@ -6,10 +6,10 @@
 // (silence-only) get visually distinct badges over the ship - same asset-
 // loading pattern as the Photokrystos boomerang sprite in skill-s-spirit.js.
 const _dargruelSilenceImg = new Image();
-_dargruelSilenceImg.src = 'assets/images/game/icons/dargruel-root-silence-debuff.png';
+_dargruelSilenceImg.src = 'assets/images/game/icons/dargruel-root-silence-debuff.webp';
 _dargruelSilenceImg.decode().catch(() => {});
 const _goliathSilenceImg = new Image();
-_goliathSilenceImg.src = 'assets/images/game/icons/goliath-silence-debuff.png';
+_goliathSilenceImg.src = 'assets/images/game/icons/goliath-silence-debuff.webp';
 _goliathSilenceImg.decode().catch(() => {});
 
 // Blood Arrow (Libra) stack icon - hovers above the ship while 1+ stacks are
@@ -17,7 +17,7 @@ _goliathSilenceImg.decode().catch(() => {});
 // Falls back to a plain drawn arrow-in-a-circle until the commissioned art
 // lands at this path.
 const _bloodArrowIconImg = new Image();
-_bloodArrowIconImg.src = 'assets/images/game/icons/blood-arrow-stack.png';
+_bloodArrowIconImg.src = 'assets/images/game/icons/blood-arrow-stack.webp';
 _bloodArrowIconImg.decode().catch(() => {});
 
 // Converts a positive integer into a Roman numeral string - stacks can pile
@@ -37,7 +37,7 @@ function _toRomanNumeral(n) {
 // radius measured directly off the source PNG (1264x848) so the 3 gem
 // dots line up exactly regardless of the on-screen display size chosen.
 const _greatSageGemFrameImg = new Image();
-_greatSageGemFrameImg.src = 'assets/images/game/sigils/great-sage-gem-frame.png';
+_greatSageGemFrameImg.src = 'assets/images/game/sigils/great-sage-gem-frame.webp';
 _greatSageGemFrameImg.decode().catch(() => {});
 const GREAT_SAGE_GEM_FRAME_HOLE_FRAC = { offsetX: 294 / 1264, r: 115.5 / 1264 };
 
@@ -2428,9 +2428,9 @@ function _ariesHQ() { return !_mobPerf && _gfxLevel === 0; }
 // lands on the local origin so the weapon rotates around its grip like the
 // vector art it replaced, not around its visual center.
 const _ariesWeaponImgs = [new Image(), new Image(), new Image()];
-_ariesWeaponImgs[0].src = 'assets/images/game/weapons/1-longsword.png';
-_ariesWeaponImgs[1].src = 'assets/images/game/weapons/2-spear.png';
-_ariesWeaponImgs[2].src = 'assets/images/game/weapons/3-halberd.png';
+_ariesWeaponImgs[0].src = 'assets/images/game/weapons/1-longsword.webp';
+_ariesWeaponImgs[1].src = 'assets/images/game/weapons/2-spear.webp';
+_ariesWeaponImgs[2].src = 'assets/images/game/weapons/3-halberd.webp';
 for (const img of _ariesWeaponImgs) img.decode().catch(() => {}); // force async decode now, not on first draw
 const _ARIES_WEAPON_CFG = [
     { img: 0, length: 50, pivot: 0.28 }, // Longsword
@@ -2438,7 +2438,7 @@ const _ARIES_WEAPON_CFG = [
     { img: 2, length: 50, pivot: 0.45 }, // Halberd
 ];
 const _enumaSpearImg = new Image();
-_enumaSpearImg.src = 'assets/images/game/weapons/5-enuma-spear.png';
+_enumaSpearImg.src = 'assets/images/game/weapons/5-enuma-spear.webp';
 _enumaSpearImg.decode().catch(() => {});
 
 function _drawDivineWeapon(x, y, angle, type, alpha, scale) {

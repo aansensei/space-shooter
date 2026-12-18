@@ -2122,7 +2122,7 @@ function drawPrimevalSummonEffect(eff) {
 }
 
 const _photoBrangImg = new Image();
-_photoBrangImg.src = 'assets/images/game/effects/photokrystos-boomerang.png';
+_photoBrangImg.src = 'assets/images/game/effects/photokrystos-boomerang.webp';
 _photoBrangImg.decode().catch(() => {});
 
 function drawPhotoBrang(b) {

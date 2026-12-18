@@ -123,7 +123,7 @@
   };
   _tdArtCache.stack_overflow.stand = _tdArtCache.stack_overflow.ready;
   const _kanadeHaloImg = new Image();
-  _kanadeHaloImg.src = 'assets/images/game/kanade/kanade-halo.png';
+  _kanadeHaloImg.src = 'assets/images/game/kanade/kanade-halo.webp';
   // The derelict citadel hanging in the void behind the stopped arena. The
   // footage is the real backdrop; the still is what gets drawn when it cannot
   // be (decode not finished, format refused, or a graphics tier where paying
@@ -134,7 +134,7 @@
   // down a wire tunnel. Replacing this file changes it; nothing else needs
   // to know.
   const _gateWorldImg = new Image();
-  _gateWorldImg.src = 'assets/images/game/kanade/kanade-gate-world.png';
+  _gateWorldImg.src = 'assets/images/game/kanade/kanade-gate-world.webp';
   // Muted and inline so it is allowed to autoplay without a gesture. It is
   // only ever running while the cutscene is on screen: a decoding video is
   // real work and there is no reason to pay for it the rest of the run.
@@ -149,7 +149,7 @@
   _frozenRealmVid.playsInline = true;
   _frozenRealmVid.setAttribute('playsinline', '');
   _frozenRealmVid.setAttribute('muted', '');
-  _frozenRealmVid.preload = 'auto';
+  _frozenRealmVid.preload = 'none';
   _frozenRealmVid.addEventListener('error', () => { _realmVidFailed = true; });
   _frozenRealmVid.src = 'assets/video/frozen-realm.mp4';
   // WebKit pauses muted video that is not in the page or not visible, so it

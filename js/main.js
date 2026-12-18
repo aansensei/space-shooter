@@ -3068,6 +3068,14 @@ function _getWaveTemplate(waveNum) {
 }
 
 function _buildWaveQueue(waveNum) {
+    // Warm the next roster during the preceding wave.
+    if (window.AudioMgr) {
+        const next = _getWaveTemplate(waveNum + 1);
+        if (next.abnormals) ['marchosias', 'veilshroud', 'uriel'].forEach(AudioMgr.prepareEnemy);
+        if (next.elites) ['thaelis', 'raphael', 'egregor', 'ammit'].forEach(AudioMgr.prepareEnemy);
+        if (next.dominators) ['dargruel', 'leviathan'].forEach(AudioMgr.prepareEnemy);
+        if ((waveNum + 1) % 5 === 0) ['goliath', 'kanade'].forEach(AudioMgr.prepareEnemy);
+    }
     const tmpl = _getWaveTemplate(waveNum);
     // Wave 1 is Apostles only (no abnormals/elites/dominators) - no reason
     // to stretch that across the full window, so it crams into 15s instead.
@@ -3568,6 +3576,12 @@ function _updateWaveSystem(deltaTime, now) {
 }
 
 function gameLoop(timeStamp) {
+    // The title card owns the visible frame until the first gesture.
+    if (window._titleDismissed === false) {
+        lastTimeStamp = timeStamp;
+        requestAnimationFrame(gameLoop);
+        return;
+    }
     if (!lastTimeStamp) lastTimeStamp = timeStamp;
     let deltaTime = timeStamp - lastTimeStamp;
 

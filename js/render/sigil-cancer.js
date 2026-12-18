@@ -13,7 +13,7 @@
 // Great Sage's GREAT_SAGE_GEM_FRAME_HOLE_FRAC), so the fill bar drawn
 // underneath lines up exactly with the opening instead of guessing.
 const _tidalMeterFrameImg = new Image();
-_tidalMeterFrameImg.src = 'assets/images/game/sigils/tidal-meter-frame.png';
+_tidalMeterFrameImg.src = 'assets/images/game/sigils/tidal-meter-frame.webp';
 const TIDAL_METER_FRAME_ASPECT = 768 / 1376;
 const TIDAL_METER_HOLE_FRAC = { x0: 0.1294, x1: 0.8700, y0: 0.4206, y1: 0.5781 };
 
@@ -23,7 +23,7 @@ const TIDAL_METER_HOLE_FRAC = { x0: 0.1294, x1: 0.8700, y0: 0.4206, y1: 0.5781 }
 // no extra clip is needed here; just drawn centered and rotated with the
 // whirlpool's own spin.
 const _whirlpoolFloorImg = new Image();
-_whirlpoolFloorImg.src = 'assets/images/game/sigils/cancer-whirlpool-oceanfloor.png';
+_whirlpoolFloorImg.src = 'assets/images/game/sigils/cancer-whirlpool-oceanfloor.webp';
 
 // Stationary horizontal bar above the player ship - only shown once Tidal
 // Flow is actually equipped, so players without it see no change. Stacks

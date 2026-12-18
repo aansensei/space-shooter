@@ -43,9 +43,9 @@ function _stackCap(id) {
 const TIMELINE_DISTORTION_ART = {
     stack_overflow: {
         accent: '#a052ff',
-        banner: 'assets/images/game/timeline-distortion/timeline-distortion-banner.png',
-        playerIcon: 'assets/images/game/timeline-distortion/timeline-distortion-player.png',
-        enemyIcon: 'assets/images/game/timeline-distortion/timeline-distortion-enemy.png',
+        banner: 'assets/images/game/timeline-distortion/timeline-distortion-banner.webp',
+        playerIcon: 'assets/images/game/timeline-distortion/timeline-distortion-player.webp',
+        enemyIcon: 'assets/images/game/timeline-distortion/timeline-distortion-enemy.webp',
     },
 };
 for (const [id, accent] of Object.entries({
@@ -53,9 +53,9 @@ for (const [id, accent] of Object.entries({
 })) {
     TIMELINE_DISTORTION_ART[id] = {
         accent,
-        banner: 'assets/images/game/timeline-distortion/timeline-distortion-banner-' + id + '.png',
-        playerIcon: 'assets/images/game/timeline-distortion/timeline-distortion-player-' + id + '.png',
-        enemyIcon: 'assets/images/game/timeline-distortion/timeline-distortion-enemy-' + id + '.png',
+        banner: 'assets/images/game/timeline-distortion/timeline-distortion-banner-' + id + '.webp',
+        playerIcon: 'assets/images/game/timeline-distortion/timeline-distortion-player-' + id + '.webp',
+        enemyIcon: 'assets/images/game/timeline-distortion/timeline-distortion-enemy-' + id + '.webp',
     };
 }
 

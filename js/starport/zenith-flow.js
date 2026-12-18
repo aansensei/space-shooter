@@ -145,6 +145,7 @@
             const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
         }
         const chosen = copy.slice(0, Math.min(4, copy.length));
+        if (window.AssetMgr) chosen.forEach(id => window.AssetMgr.prepareSigil(id));
         return chosen.map(function (id) {
             const def = (typeof SIGIL_DEFS !== 'undefined' && SIGIL_DEFS[id]) ? SIGIL_DEFS[id] : null;
             return {
@@ -674,6 +675,7 @@
         const mapped = _mapIdsToOptions(newOptionIds);
         visit.options = mapped;
         visit.focusIndex = -1;
+        if (window.AssetMgr) mapped.forEach(opt => window.AssetMgr.prepareSigil(opt.id));
         st.options = mapped;
         if (scene) {
             const L = scene.layout;
@@ -689,6 +691,18 @@
         // Strict visitId & single-grant guard (blocks double-click / held Enter)
         if (visitId != null && visitId !== visit.id) return false;
         if (visit.granted) return false;
+        if (window.AssetMgr && !visit.artReady) {
+            if (visit.preparing) return false;
+            visit.preparing = true;
+            const pendingVisit = visit;
+            // a slow line never holds the pick for long, the art simply appears when it lands
+            Promise.race([window.AssetMgr.prepareSigil(sigilId), new Promise(resolve => setTimeout(resolve, 1200))]).then(() => {
+                if (!active || visit !== pendingVisit) return;
+                visit.artReady = true;
+                onPickerConfirmed(sigilId, optionIndex, visitId);
+            });
+            return true;
+        }
 
         visit.granted = true;
         visit.chosenSigilId = sigilId;

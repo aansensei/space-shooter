@@ -8,11 +8,11 @@ const MUI_COLOR_DARK = '#0B3B3A';
 const MUI_COLOR_PURPLE = '#4B2A6B';
 
 const _MUI_WEAPON_CFG = [
-    { src: 'assets/images/game/weapons/6-duong-dao.png',     length: 150, pivot: 0.14 },
-    { src: 'assets/images/game/weapons/7-thuong.png',        length: 150, pivot: 0.37 },
-    { src: 'assets/images/game/weapons/8-qua.png',           length: 150, pivot: 0.35 },
-    { src: 'assets/images/game/weapons/9-quan-dao.png',      length: 150, pivot: 0.18 },
-    { src: 'assets/images/game/weapons/10-dong-son-kiem.png', length: 150, pivot: 0.13 },
+    { src: 'assets/images/game/weapons/6-duong-dao.webp',     length: 150, pivot: 0.14 },
+    { src: 'assets/images/game/weapons/7-thuong.webp',        length: 150, pivot: 0.37 },
+    { src: 'assets/images/game/weapons/8-qua.webp',           length: 150, pivot: 0.35 },
+    { src: 'assets/images/game/weapons/9-quan-dao.webp',      length: 150, pivot: 0.18 },
+    { src: 'assets/images/game/weapons/10-dong-son-kiem.webp', length: 150, pivot: 0.13 },
 ];
 
 const _muiWeaponImgs = _MUI_WEAPON_CFG.map(cfg => {
@@ -23,22 +23,22 @@ const _muiWeaponImgs = _MUI_WEAPON_CFG.map(cfg => {
 });
 
 const _muiDrumImg = new Image();
-_muiDrumImg.src = 'assets/images/game/sigils/mui/mui-array-drum.png';
+_muiDrumImg.src = 'assets/images/game/sigils/mui/mui-array-drum.webp';
 if (_muiDrumImg.decode) _muiDrumImg.decode().catch(() => {});
 
 const _muiFrameImg = new Image();
-_muiFrameImg.src = 'assets/images/game/sigils/mui/mui-meter-frame.png';
+_muiFrameImg.src = 'assets/images/game/sigils/mui/mui-meter-frame.webp';
 if (_muiFrameImg.decode) _muiFrameImg.decode().catch(() => {});
 
 const _muiGhostImg = new Image();
-_muiGhostImg.src = 'assets/images/game/sigils/mui/mui-ghost-soldier.png';
+_muiGhostImg.src = 'assets/images/game/sigils/mui/mui-ghost-soldier.webp';
 if (_muiGhostImg.decode) _muiGhostImg.decode().catch(() => {});
 
 // Optional effect art. Every slot falls back to canvas drawing when file is missing.
 const _muiFxImgs = {};
 for (const name of ['goat-skull', 'blade-trail', 'hit-slash', 'blade-portal', 'root-ring', 'call-sigil', 'iron-orb']) {
     const img = new Image();
-    img.src = 'assets/images/game/sigils/mui/mui-' + name + '.png';
+    img.src = 'assets/images/game/sigils/mui/mui-' + name + '.webp';
     if (img.decode) img.decode().catch(() => {});
     _muiFxImgs[name] = img;
 }

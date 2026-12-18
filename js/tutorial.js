@@ -73,11 +73,11 @@
         capYog: ['The Domain stops every attack while you hold it.', 'Lãnh Địa chặn mọi đòn tấn công khi bạn còn giữ nó.']
     };
     const TOASTS = {
-        hud: { img: 'assets/images/game/tutorial/tut-hud.png', cap: 'capHud' },
-        strip: { img: 'assets/images/game/tutorial/tut-strip.png', cap: 'capStrip' },
-        circle: { img: 'assets/images/game/tutorial/tut-circle.png', cap: 'capCircle' },
-        sector: { img: 'assets/images/game/tutorial/tut-sector.png', cap: 'capSector' },
-        yog: { img: 'assets/images/game/tutorial/tut-yog.png', cap: 'capYog' }
+        hud: { img: 'assets/images/game/tutorial/tut-hud.webp', cap: 'capHud' },
+        strip: { img: 'assets/images/game/tutorial/tut-strip.webp', cap: 'capStrip' },
+        circle: { img: 'assets/images/game/tutorial/tut-circle.webp', cap: 'capCircle' },
+        sector: { img: 'assets/images/game/tutorial/tut-sector.webp', cap: 'capSector' },
+        yog: { img: 'assets/images/game/tutorial/tut-yog.webp', cap: 'capYog' }
     };
 
     const mobile = () => window._platform === 'mobile';
@@ -1145,6 +1145,7 @@
         document.addEventListener('pointerdown', onPointer, true);
         window.addEventListener('blur', releaseControls);
         window.AudioMgr?.prepareTutorialSfx();
+        window.AssetMgr?.prepare(['kanade']); // her gate and halo art
         if (mobile()) { ensureToast(); updateMobile(0); }
         playSfx('tut-run-start');
         enterStep(0);

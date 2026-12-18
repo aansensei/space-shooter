@@ -61,7 +61,7 @@ function _sgGridPatternGet() {
 
 // Cached once; index.html declares #skillg-crest as a fixed, centered,
 // pointer-events:none, STATIC overlay (no rotation) with two stacked
-// <img> copies of assets/images/game/effects/skill-g-crest.png: a dim base
+// <img> copies of assets/images/game/effects/skill-g-crest.webp: a dim base
 // (always faint while active) and a brighter "lit" copy whose clip-path
 // this grows from the bottom edge upward as the skill's own 30s duration
 // (activateSkillG, skill-g.js) elapses - full duration = fully lit. A row

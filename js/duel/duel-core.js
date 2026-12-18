@@ -88,7 +88,7 @@
             this.preBattleDuration = 7.5;
             this.bossPhaseMorph = 0;
             if (UI && typeof UI.preloadWeaponAssets === 'function') UI.preloadWeaponAssets();
-            if (typeof window !== 'undefined' && typeof window.bakeDuelBossAssets === 'function') window.bakeDuelBossAssets();
+            if (typeof window !== 'undefined' && window._gameMode === 'showdown' && typeof window.bakeDuelBossAssets === 'function') window.bakeDuelBossAssets();
             this._openingAudioStep = 0;
             this.transitionElapsed = 0;
             this.transitionDuration = 1.5;

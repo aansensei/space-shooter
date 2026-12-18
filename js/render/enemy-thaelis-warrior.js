@@ -21,7 +21,7 @@ const _THAELIS_ART = {
     // the axe lies along +x, butt on the left, the blade on the right. pivot = grip, as a fraction of the width,
     // len = whole sprite width in r, head = where the blade meets the haft, as a fraction of the width,
     // bladeOff = how far the middle of the blade hangs off the haft, in r (0 for a blade mirrored about the haft)
-    axe: { src: 'assets/images/game/enemies/thaelis/thaelis-axe.png', len: 2.49, pivot: 0.17, head: 0.74, bladeOff: 0.5 },
+    axe: { src: 'assets/images/game/enemies/thaelis/thaelis-axe.webp', len: 2.49, pivot: 0.17, head: 0.74, bladeOff: 0.5 },
     // chest centre at the image centre, drawn additive (black is invisible). widthR = whole image width in r.
     // body only: the phantom's axe arm is drawn live so it can chop
     phantom: { src: 'assets/images/game/effects/thaelis-bakhi-phantom.png', widthR: 6.9 },

@@ -6,10 +6,10 @@
 // never replacing it. Authored pointing right with the tip at the sprite's
 // right edge, matching this file's local +X orientation exactly.
 const _solArrowPrimaryImg = new Image();
-_solArrowPrimaryImg.src = 'assets/images/game/effects/sol-arrow-primary.png';
+_solArrowPrimaryImg.src = 'assets/images/game/effects/sol-arrow-primary.webp';
 _solArrowPrimaryImg.decode().catch(() => {});
 const _solArrowSecondaryImg = new Image();
-_solArrowSecondaryImg.src = 'assets/images/game/effects/sol-arrow-secondary.png';
+_solArrowSecondaryImg.src = 'assets/images/game/effects/sol-arrow-secondary.webp';
 _solArrowSecondaryImg.decode().catch(() => {});
 
 // I use _fxNow when available so animations freeze cleanly during pause or cutscenes.

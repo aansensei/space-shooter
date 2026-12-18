@@ -1264,7 +1264,7 @@ const _zodiacGlyphImgs = {};
 const _zodiacTintCache = {};
 ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(id => {
     const img = new Image();
-    img.src = 'assets/images/game/zodiac/zodiac_' + id + '.png';
+    img.src = 'assets/images/game/zodiac/zodiac_' + id + '.webp';
     img.decode().catch(() => {});
     _zodiacGlyphImgs[id] = img;
 });
