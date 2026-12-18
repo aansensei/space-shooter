@@ -307,6 +307,9 @@
     'assets/audio/sfx/starport/port-gate-idle.mp3',
     'assets/audio/sfx/starport/port-jump-home.mp3',
     'assets/audio/sfx/starport/port-breach.mp3',
+    'assets/audio/sfx/starport/port-rift-crack.mp3',
+    'assets/audio/sfx/starport/port-rift-tear.mp3',
+    'assets/audio/sfx/starport/port-rift-close.mp3',
     'assets/images/game/icons/walpurgis-icon.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-player.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-enemy.webp',
@@ -695,7 +698,7 @@
         'assets/audio/sfx/skills/skill-f-charge.mp3', 'assets/audio/sfx/skills/skill-f-fire.mp3', 'assets/audio/sfx/skills/skill-g-activate.mp3', 'assets/audio/sfx/skills/skill-g-loop.mp3', 'assets/audio/sfx/ui/skill-ready.mp3',
         'assets/audio/sfx/skills/skill-s-summon.mp3',
         'assets/audio/sfx/sigils/aquarius-summon.mp3', 'assets/audio/sfx/sigils/aquarius-lash.mp3', 'assets/audio/sfx/sigils/aquarius-pour-tilt.mp3', 'assets/audio/sfx/sigils/aquarius-pour.mp3', 'assets/audio/sfx/sigils/aquarius-pole-pulse.mp3', 'assets/audio/sfx/sigils/aquarius-polarity-break.mp3', 'assets/audio/sfx/sigils/aquarius-shatter.mp3', 'assets/audio/sfx/sigils/aquarius-strike.mp3', 'assets/audio/sfx/sigils/aquarius-idle.mp3',
-        'assets/audio/sfx/starport/port-ambience.mp3', 'assets/audio/sfx/starport/port-approach.mp3', 'assets/audio/sfx/starport/port-crystals.mp3', 'assets/audio/sfx/starport/port-drone.mp3', 'assets/audio/sfx/starport/port-absorb.mp3', 'assets/audio/sfx/starport/port-jump-out.mp3', 'assets/audio/sfx/starport/port-emerge.mp3', 'assets/audio/sfx/starport/port-hud-online.mp3', 'assets/audio/sfx/starport/port-gate-open.mp3', 'assets/audio/sfx/starport/port-gate-idle.mp3', 'assets/audio/sfx/starport/port-jump-home.mp3', 'assets/audio/sfx/starport/port-breach.mp3',
+        'assets/audio/sfx/starport/port-ambience.mp3', 'assets/audio/sfx/starport/port-approach.mp3', 'assets/audio/sfx/starport/port-crystals.mp3', 'assets/audio/sfx/starport/port-drone.mp3', 'assets/audio/sfx/starport/port-absorb.mp3', 'assets/audio/sfx/starport/port-jump-out.mp3', 'assets/audio/sfx/starport/port-emerge.mp3', 'assets/audio/sfx/starport/port-hud-online.mp3', 'assets/audio/sfx/starport/port-gate-open.mp3', 'assets/audio/sfx/starport/port-gate-idle.mp3', 'assets/audio/sfx/starport/port-jump-home.mp3', 'assets/audio/sfx/starport/port-breach.mp3', 'assets/audio/sfx/starport/port-rift-crack.mp3', 'assets/audio/sfx/starport/port-rift-tear.mp3', 'assets/audio/sfx/starport/port-rift-close.mp3',
         'assets/audio/sfx/sigils/ty-array-burst.mp3', 'assets/audio/sfx/sigils/ty-array-open.mp3', 'assets/audio/sfx/sigils/ty-array-pull.mp3', 'assets/audio/sfx/sigils/ty-bite.mp3', 'assets/audio/sfx/sigils/ty-devour.mp3',
         'assets/audio/sfx/sigils/mui-array-open.mp3', 'assets/audio/sfx/sigils/mui-blade-hit.mp3', 'assets/audio/sfx/sigils/mui-blade-launch.mp3', 'assets/audio/sfx/sigils/mui-blade-summon.mp3', 'assets/audio/sfx/sigils/mui-iron-block.mp3', 'assets/audio/sfx/sigils/mui-legion-burst.mp3', 'assets/audio/sfx/sigils/mui-legion-call.mp3', 'assets/audio/sfx/sigils/mui-legion-end.mp3', 'assets/audio/sfx/sigils/mui-pool-echo.mp3', 'assets/audio/sfx/sigils/mui-qi-ready.mp3', 'assets/audio/sfx/sigils/mui-root-bind.mp3',
         'assets/audio/sfx/sigils/mui-warden-cry.mp3', 'assets/audio/sfx/sigils/ty-serpent-cry.mp3',
@@ -740,7 +743,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v786';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v787';
     }
 
     async function getStatus(which) {
