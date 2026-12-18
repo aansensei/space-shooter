@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v788';
+const CACHE_VERSION = 'v789';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -286,6 +286,7 @@ const CORE_FILES = [
     'assets/images/game/effects/sentinel-shell.webp',
     'assets/images/game/effects/sol-arrow-primary.webp',
     'assets/images/game/effects/sol-arrow-secondary.webp',
+    'assets/images/game/effects/starport-vista.webp',
     'assets/images/game/effects/rift-void.webp',
     'assets/images/game/effects/rift-blood-garden.webp',
     'assets/images/game/effects/yog-sothoth-starry-night.jpg',

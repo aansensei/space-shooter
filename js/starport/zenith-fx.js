@@ -84,6 +84,9 @@
         let bakeStep = 0;
         let riftVoidTex = null;
         let riftStarTex = null;
+        // the other dimension seen through the tear; its far core sits at the image center
+        const vistaImg = new Image();
+        vistaImg.src = 'assets/images/game/effects/starport-vista.webp';
         let steamPuffTex = null;
         let sparkGlowTex = null;
         let holoGlowTex = null;
@@ -408,6 +411,7 @@
                 getGlowSprite('#f2c96b');
                 getGlowSprite('#ff73c6');
                 getGlowSprite('#ff9bd6');
+                getGlowSprite('#b58cff');
             }
             bakeStep++;
         }
@@ -1401,18 +1405,70 @@
             drawEnhancedGateCore(ctx, layout.gateRadius, st.gateEnergy, st.gateCharge, st.gateSpin, st.time, sc, true, st.stationAlpha);
         }
 
+        // keeps what follows off the opening, so the view through the tear stays clear
+        function clipOutsideRift(ctx) {
+            if (!rift.active || rift.open <= 0.015) return;
+            computeRiftPoly();
+            traceRiftPath(ctx, 0, 0);
+            ctx.rect(-width, -height, width * 3, height * 3);
+            ctx.clip('evenodd');
+        }
+
         // Return Gate hook (called in screen space after existing return gate overlay)
         function drawReturnGateFx(ctx, st, dt) {
             if (st.returnEnergy <= 0.01) return;
             const sc = layout.scale || 1;
             const r = Math.min(width, height) * 0.17;
             ctx.save();
+            clipOutsideRift(ctx);
             ctx.translate(layout.returnX, layout.returnY);
             drawEnhancedGateCore(ctx, r, st.returnEnergy, st.phase === 'jump_home' ? 0.95 : 0.48, st.time * 1.4, st.time, sc, false, _clamp(st.returnEnergy, 0, 1));
             ctx.restore();
         }
 
         // Dimensional Rift back layer (drawn before ship so ship passes through it)
+        // a window into the far side: slow push toward the core, motes falling into it, a shadowed lip
+        function drawRiftVista(ctx, t, red, bright, sc) {
+            const h = Math.max(rift.ry * 2.75, rift.rx * 2.4);
+            const zoom = red ? 1.04 : 1.07 + 0.06 * Math.sin(t * 1.7);
+            const vh = h * zoom;
+            const vw = vh * vistaImg.naturalWidth / vistaImg.naturalHeight;
+            const cx = rift.x + (red ? 0 : Math.sin(t * 0.9) * 6 * sc);
+            const cy = rift.y + (red ? 0 : Math.cos(t * 0.7) * 9 * sc);
+            ctx.globalAlpha = _clamp(rift.voidAlpha * 1.12, 0, 1);
+            ctx.drawImage(vistaImg, cx - vw * 0.5, cy - vh * 0.5, vw, vh);
+            if (cfg.riftLayers === 0) return;
+
+            ctx.globalCompositeOperation = 'lighter';
+            const core = getGlowSprite('#b58cff');
+            const cr = h * (0.09 + (red ? 0 : 0.018 * Math.sin(t * 6.5)));
+            ctx.globalAlpha = 0.75 * bright;
+            ctx.drawImage(core, cx - cr, cy - cr, cr * 2, cr * 2);
+
+            const count = red ? 0 : (cfg.riftLayers >= 3 ? 18 : 10);
+            const mote = getGlowSprite('#7affec');
+            for (let i = 0; i < count; i++) {
+                const p = (t * 0.55 + i * 0.618) % 1;
+                const a = i * 2.399 + p * 1.9;
+                const d = Math.pow(1 - p, 1.5) * h * 0.42;
+                const r = (2.5 + 7 * (1 - p)) * sc;
+                ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85 * bright;
+                ctx.drawImage(mote, cx + Math.cos(a) * d * 0.6 - r, cy + Math.sin(a) * d - r, r * 2, r * 2);
+            }
+
+            // stroked on the clip edge, so only the inner half shows and the view reads as sunken
+            ctx.globalCompositeOperation = 'source-over';
+            const lip = Math.min(44 * sc, rift.rx * rift.open * 0.5);
+            ctx.strokeStyle = '#06010f';
+            ctx.lineJoin = 'round';
+            traceRiftPath(ctx, 0, 0);
+            for (let k = 0; k < 3; k++) {
+                ctx.globalAlpha = 0.22 + k * 0.1;
+                ctx.lineWidth = Math.max(2, lip * (1 - k * 0.3));
+                ctx.stroke();
+            }
+        }
+
         function drawRiftBack(ctx, st, dt) {
             if (!rift.active || rift.open <= 0.015) return;
             const t = st.time;
@@ -1429,14 +1485,18 @@
             ctx.clip();
 
             const span = Math.max(rift.rx, rift.ry) * 2.4;
+            const vista = vistaImg.complete && vistaImg.naturalWidth > 0;
+            if (vista) drawRiftVista(ctx, t, red, bright, sc);
             if (cfg.riftLayers === 0) {
+                if (!vista) {
                 // Tier 4 lightweight alternate void fill
                 ctx.globalAlpha = rift.voidAlpha * 0.85;
                 ctx.fillStyle = '#18042e';
                 ctx.fillRect(rift.x - span * 0.6, rift.y - span * 0.6, span * 1.2, span * 1.2);
+                }
             } else {
                 // Layer 1: deep crimson, gold, and indigo nebula texture
-                if (riftVoidTex) {
+                if (!vista && riftVoidTex) {
                     ctx.save();
                     ctx.globalAlpha = rift.voidAlpha;
                     ctx.translate(rift.x, rift.y);
@@ -1444,7 +1504,7 @@
                     const s1 = span * (1.12 + 0.06 * Math.sin(t * 2.4));
                     ctx.drawImage(riftVoidTex, -s1 * 0.5, -s1 * 0.5, s1, s1);
                     ctx.restore();
-                } else {
+                } else if (!vista) {
                     ctx.globalAlpha = rift.voidAlpha;
                     ctx.fillStyle = '#1a0430';
                     ctx.fillRect(rift.x - span * 0.6, rift.y - span * 0.6, span * 1.2, span * 1.2);
@@ -1457,7 +1517,7 @@
                     ctx.translate(rift.x + Math.sin(t * 1.3) * 10 * sc, rift.y + Math.cos(t * 1.1) * 10 * sc);
                     ctx.rotate(-t * (red ? 0.08 : 0.42));
                     const s2 = span * 0.95;
-                    ctx.globalAlpha = 0.85 * bright;
+                    ctx.globalAlpha = (vista ? 0.4 : 0.85) * bright;
                     ctx.drawImage(riftStarTex, -s2 * 0.5, -s2 * 0.5, s2, s2);
                     ctx.restore();
                 }
@@ -1471,7 +1531,7 @@
                         const dp = (t * (red ? 0.15 : 0.85) + k / 3) % 1;
                         const dr = (1 - dp) * Math.max(rift.rx, rift.ry) * 0.82;
                         ctx.strokeStyle = k % 2 === 0 ? '#ff73c6' : '#ffe8a3';
-                        ctx.globalAlpha = Math.sin(dp * Math.PI) * 0.65 * bright;
+                        ctx.globalAlpha = Math.sin(dp * Math.PI) * (vista ? 0.28 : 0.65) * bright;
                         ctx.lineWidth = Math.max(1.8, (2.2 + (1 - dp) * 2.4) * sc);
                         ctx.beginPath();
                         ctx.ellipse(0, 0, dr * 0.62 * rift.open, dr * 0.92, rift.angle, 0, Math.PI * 2);
@@ -1562,6 +1622,10 @@
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
+            // cracks run through the glass around the tear, never across the opening
+            ctx.save();
+            clipOutsideRift(ctx);
+
             // Radiating shattered glass cracks
             if (cfg.cracks > 0 && rift.crackGrow > 0.01 && rift.crackAlpha > 0.01) {
                 const cCount = cfg.cracks;
@@ -1615,6 +1679,8 @@
                     }
                 }
             }
+
+            ctx.restore(); // end crack clip
 
             // Flying rotating dimensional shards with glinting edges
             if (cfg.shards > 0 && !red && rift.shardProg >= 0 && rift.shardProg < 1) {

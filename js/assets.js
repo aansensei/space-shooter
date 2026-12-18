@@ -12,6 +12,7 @@
     "assets/images/game/effects/skill-g-crest.webp",
     "assets/images/game/effects/sol-arrow-primary.webp",
     "assets/images/game/effects/sol-arrow-secondary.webp",
+    "assets/images/game/effects/starport-vista.webp",
     "assets/images/game/enemies/ammit/ammit-pyramid.webp",
     "assets/images/game/enemies/ammit/sprites/0-aura-0.webp",
     "assets/images/game/enemies/ammit/sprites/0-aura-1.webp",
@@ -265,7 +266,7 @@
     }
 
     function group(path) {
-        if (/\/zodiac\//.test(path)) return 'title';
+        if (/\/zodiac\/|starport-vista/.test(path)) return 'title';
         if (/\/duel\//.test(path)) return 'duel';
         const enemy = /\/enemies\/([^/]+)\//.exec(path);
         if (enemy) return enemy[1];

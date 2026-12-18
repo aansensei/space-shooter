@@ -288,6 +288,7 @@
     'assets/images/game/effects/sentinel-shell.webp',
     'assets/images/game/effects/sol-arrow-primary.webp',
     'assets/images/game/effects/sol-arrow-secondary.webp',
+    'assets/images/game/effects/starport-vista.webp',
     'assets/images/game/effects/rift-void.webp',
     'assets/images/game/effects/rift-blood-garden.webp',
     'assets/images/game/effects/yog-sothoth-starry-night.jpg',
@@ -744,7 +745,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v788';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v789';
     }
 
     async function getStatus(which) {
