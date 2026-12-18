@@ -22,6 +22,15 @@
     // share of the jump out phase at which the gate tears open and the ship launches
     const JUMP_PEAK = 0.54;
 
+    // the dimensional tear speaks at these points of each phase, matching what zenith-fx draws
+    const RIFT_CUES = {
+        return_gate:   [['port-rift-crack', 0], ['port-rift-tear', 0.2]],
+        port_jump_out: [['port-rift-crack', 0.34], ['port-rift-tear', JUMP_PEAK], ['port-rift-close', JUMP_PEAK + 0.64 * (1 - JUMP_PEAK)]],
+        port_emerge:   [['port-rift-close', 0.46]],
+        jump_home:     [['port-rift-close', 0.56]],
+        port_approach: [['port-rift-close', 0.32]]
+    };
+
     function _clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function _lerp(a, b, t) { return a + (b - a) * t; }
     function _easeOutCubic(t) { t = _clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
@@ -368,7 +377,8 @@
         gateIdleFired: false,
         jumpPeakFired: false,
         absorbImpactFired: false,
-        warmed: false
+        warmed: false,
+        riftCue: 0
     };
 
     function _resetMilestones() {
@@ -382,6 +392,7 @@
         milestone.jumpPeakFired = false;
         milestone.absorbImpactFired = false;
         milestone.warmed = false;
+        milestone.riftCue = 0;
     }
 
     function _ensureScene() {
@@ -809,6 +820,10 @@
         const dur = _phaseDur(phase);
         const p = dur > 0 ? _clamp(elapsed / dur, 0, 1) : 1;
         st.phaseProgress = p;
+        const riftCues = RIFT_CUES[phase];
+        while (riftCues && milestone.riftCue < riftCues.length && p >= riftCues[milestone.riftCue][1]) {
+            _playCue(riftCues[milestone.riftCue++][0], false);
+        }
 
         st.shakeX = 0;
         st.shakeY = 0;
