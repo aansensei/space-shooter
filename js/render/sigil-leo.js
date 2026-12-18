@@ -3,7 +3,7 @@
 // aura, Burn and stone overlays on enemies, Wildfire sparks. Every gradient,
 // glow and the stone texture is baked once into cached canvases.
 const _leoMeterFrameImg = new Image();
-_leoMeterFrameImg.src = 'assets/images/game/sigils/leo-meter-frame.png';
+_leoMeterFrameImg.src = 'assets/images/game/sigils/leo-meter-frame.webp';
 const LEO_METER_FRAME_ASPECT = 768 / 1376;
 const LEO_METER_HOLE_FRAC = { x0: 193 / 1376, x1: 1183 / 1376, y0: 325 / 768, y1: 443 / 768 };
 let _leoRenderCache = null;

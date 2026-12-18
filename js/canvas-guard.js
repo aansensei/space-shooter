@@ -9,6 +9,13 @@
 // value lasts. Here the stop is cleaned up and retried once, and dropped if
 // it still won't parse, so the frame always finishes.
 (function () {
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+        if (source instanceof HTMLImageElement && (!source.complete || !source.naturalWidth)) return;
+        if (source instanceof HTMLVideoElement && source.readyState < 2) return;
+        if (source instanceof HTMLCanvasElement && (!source.width || !source.height)) return;
+        return drawImage.call(this, source, ...args);
+    };
     if (typeof CanvasGradient === 'undefined') return;
     const _addColorStop = CanvasGradient.prototype.addColorStop;
     let _warned = false;

@@ -498,7 +498,7 @@ function getGlyphSprite(id) {
     // The game's own zodiac art replaces the vector stand in once it loads.
     if (!SPRITE_CACHE.glyphImages[id] && window.location.protocol !== "blob:") {
       const img = new Image();
-      img.src = "assets/images/game/zodiac/zodiac_" + id + ".png";
+      img.src = "assets/images/game/zodiac/zodiac_" + id + ".webp";
       SPRITE_CACHE.glyphImages[id] = img;
     }
   }

@@ -372,7 +372,7 @@ function _drawPersianTile(tx, ty, tileSize, baseAlpha, hue) {
 // uses. Shows a torn-open window into another universe (starfield +
 // distant galaxy) instead of a flat dark gradient disc.
 const _riftVoidImg = new Image();
-_riftVoidImg.src = 'assets/images/game/effects/rift-void.png';
+_riftVoidImg.src = 'assets/images/game/effects/rift-void.webp';
 // Force async decode now instead of on first draw - this sprite is only
 // ever drawn once a rift actually spawns (a conditional Skill A proc that
 // might not happen until well into a run), so without this the browser
@@ -386,7 +386,7 @@ _riftVoidImg.decode().catch(() => {});
 // back to the procedural ink-wash pool alone (already implemented) until
 // this file actually exists on disk.
 const _riftGardenImg = new Image();
-_riftGardenImg.src = 'assets/images/game/effects/rift-blood-garden.png';
+_riftGardenImg.src = 'assets/images/game/effects/rift-blood-garden.webp';
 _riftGardenImg.decode().catch(() => {});
 
 // Libra (Blood Arrow) reskin of Dimensional Rift: instead of the sci-fi
@@ -1689,7 +1689,7 @@ function _drawVanguardThreads() {
 // neutral gunmetal gray with no baked-in color so the glowColor tint (ring
 // stroke + core gem, set below) keeps working unchanged on top of it.
 const _sentinelShellImg = new Image();
-_sentinelShellImg.src = 'assets/images/game/effects/sentinel-shell.png';
+_sentinelShellImg.src = 'assets/images/game/effects/sentinel-shell.webp';
 _sentinelShellImg.decode().catch(() => {}); // force async decode now, not on first draw
 
 // Spear impacts live in a fixed ring buffer so a volley allocates nothing.

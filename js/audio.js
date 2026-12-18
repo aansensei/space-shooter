@@ -85,7 +85,7 @@
         });
     }
     function _pumpDecodes() {
-        while (_decoding < 4 && _decodeQueue.length) {
+        while (_decoding < 2 && _decodeQueue.length) {
             const at = _decodeQueue.findIndex(j => j.priority > 0 || _decodingBig === 0);
             if (at < 0) return;
             const job = _decodeQueue.splice(at, 1)[0]; _decoding++;
@@ -415,8 +415,7 @@
                 playing = false; token++; stopNodes(); parts.clear();
             },
         };
-        // the 14MB bed waits until the menu cues have had the bandwidth; play() fetches it itself if needed sooner
-        if (actx) setTimeout(() => loop.prepare(), 6000);
+        // Gameplay prepares the ambient bed after the first gesture.
         return loop;
     }
 
@@ -939,49 +938,60 @@
     // supports unlimited overlapping instances natively) so it's unused now,
     // kept only so the many call sites below don't need touching.
     // bypass routes straight past the duck/filter chain (see shift-hold).
+    const _tyPreparers = [];
     function _makeTyPool(key, fallback) {
         const src = sfxSrc(key + '.mp3');
         _makePool(key, sfxSrc(fallback));
         if (!actx) return;
-        _queueDecode(() => fetch(src).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? actx.decodeAudioData(ab) : null)).then(buf => {
+        _tyPreparers.push(() => _queueDecode(() => fetch(src).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? actx.decodeAudioData(ab) : null)).then(buf => {
             if (!buf) return;
             _decodedBuffers[src] = buf; _bufferCache[src] = Promise.resolve(buf); state.pool[key].src = src;
-        }).catch(() => {});
+        }).catch(() => {}));
     }
 
     function _makePool(key, src, size = 3, bypass = false, optional = false, loop = false) {
         state.pool[key] = { src, bypass, optional, loop };
-        if (/^(click|hover|overlay|sigil-|new-wave|enemy-hit|enemy-death|autoshot|shield-hit|life-lost|skill-ready|dargruel-chain-launch|goliath-spawn)/.test(key)) _decodeBuffer(src);
     }
 
+    const _preparedEnemies = new Set();
     function prepareEnemy(type) {
+        if (_preparedEnemies.has(type)) return;
+        _preparedEnemies.add(type);
+        if (window.AssetMgr) window.AssetMgr.prepareEnemy(type);
         const prefixes = { ammit: /^ammit/, thaelis: /^thaelis/, egregor: /^(egregor|dimension)/, veilshroud: /^(veilshroud|phantom)/, goliath: /^(goliath|phantom|egregor-null|leviathan-perseverance)/, dargruel: /^dargruel/, leviathan: /^leviathan/, uriel: /^uriel/, raphael: /^raphael/, marchosias: /^(march-|metal-hit)/, kanade: /^(tut-|kanade|goliath-descend|stack-overflow|timeline-distortion)/ };
         const match = prefixes[type];
         if (!match) return;
-        for (const key of Object.keys(state.pool)) if (match.test(key)) _decodeBuffer(state.pool[key].src);
+        for (const key of Object.keys(state.pool)) if (match.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
         const refs = { ammit: ['ammitIdleEl'], thaelis: ['thaelisIdleEl', 'thaelisGearEl', 'thaelisWeaponEl'], egregor: ['crawlEl', 'nullSlashWindupEl'], goliath: ['goliathIdleEl', 'goliathVerdictChargeEl'], leviathan: ['leviathanIdleEl'], marchosias: ['marchIdleEl'], uriel: ['urielIdleEl', 'urielSwordHoverEl'], raphael: ['raphaelIdleEl'], kanade: ['kanadeAmbienceEl', 'kanadeCollapseEl', 'kanadeMusicEl'] };
         for (const ref of refs[type] || []) if (state[ref]) state[ref].prepare();
     }
+    let _gameplayPrepared = false;
     function prepareGameplay() {
+        if (window.AssetMgr) window.AssetMgr.prepareGameplay();
+        if (_gameplayPrepared) return;
+        _gameplayPrepared = true;
+        if (state.ambientEl) state.ambientEl.prepare();
         const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-|aquarius-)/;
         for (const key of Object.keys(state.pool)) if (!enemy.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src);
     }
-    // Decodes everything the title screen needs for its first seconds: the menu theme, the space bed that will play under it
-    // and the interface cues. Resolves when all of them are ready, so the start prompt can wait for a complete mix.
-    // onProgress(done, total) runs as each file finishes, decoded or not.
+    // Short menu and station cues are ready before the first gesture.
     function prepareMenu(onProgress) {
-        const menu = BGM_LIST.find(t => t.menuOnly);
         if (state.menuSpaceIdx < 0) state.menuSpaceIdx = Math.floor(Math.random() * MENU_SPACE_SRC.length);
-        const jobs = [_decodeBuffer(MENU_SPACE_SRC[state.menuSpaceIdx])];
-        if (menu) jobs.push(_decodeBuffer(menu.src));
+        const jobs = [];
         // a run opens straight into the Starport, so its cues are decoded here with the menu's own
-        for (const key of Object.keys(state.pool)) if (/^(click|hover|overlay|port-)/.test(key)) jobs.push(_decodeBuffer(state.pool[key].src, !!state.pool[key].optional));
+        for (const key of Object.keys(state.pool)) if (/^(click|hover|overlay|port-approach)$/.test(key)) jobs.push(_decodeBuffer(state.pool[key].src, !!state.pool[key].optional));
         const total = jobs.length;
         let done = 0;
         if (onProgress) onProgress(0, total);
         return Promise.all(jobs.map(job => job.then(() => { if (onProgress) onProgress(++done, total); })));
     }
+    // the rest of the station cues decode as soon as the title screen is usable, ahead of the first tap
+    window.addEventListener('pisces-title-ready', () => {
+        for (const key of Object.keys(state.pool)) if (key.startsWith('port-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
+    }, { once: true });
     function prepareSigil(id) {
+        if (window.AssetMgr) window.AssetMgr.prepareSigil(id);
+        if (id === 'ty') _tyPreparers.splice(0).forEach(prepare => prepare());
         if (id === 'aquarius' && state.aquariusIdleEl) state.aquariusIdleEl.prepare();
         if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
     }
@@ -1209,6 +1219,8 @@
         _duelPriority();
     }
     function prepareDuel() {
+        if (typeof window.bakeDuelBossAssets === 'function') window.bakeDuelBossAssets();
+        if (window.AssetMgr) window.AssetMgr.prepareDuel();
         if (!_duelPrepared) _duelPrepared = (async () => {
             _decodeBuffer(OPENING_MUSIC_SRC);
             const battleTheme = BGM_LIST.find(t => t.duelOnly);
@@ -1459,6 +1471,28 @@
     }
 
     // opts.offset starts a clip part way in, for a scene that runs shorter than the sound was cut for
+    // the pause screen keeps the main context suspended, so its buttons speak through a small context of their own
+    const PAUSE_UI = new Set(['click', 'hover', 'overlay']);
+    let _pauseUiCtx = null;
+    function _playPauseUi(src, gainValue) {
+        const buf = _decodedBuffers[src];
+        if (buf) {
+            try {
+                if (!_pauseUiCtx) _pauseUiCtx = new _AC();
+                if (_pauseUiCtx.state !== 'running') _pauseUiCtx.resume().catch(() => {});
+                const gain = _pauseUiCtx.createGain();
+                gain.gain.value = gainValue;
+                gain.connect(_pauseUiCtx.destination);
+                const node = _pauseUiCtx.createBufferSource();
+                node.buffer = buf;
+                node.connect(gain);
+                node.onended = () => gain.disconnect();
+                node.start(0);
+            } catch (_) {}
+        }
+        return { cancel() {} };
+    }
+
     function playSfx(key, opts) {
         if (_duelSounds[key] || _duelFamilies[key]) return playDuelSfx(key);
         if (key.startsWith('tut-')) return playTutorialSfx(key);
@@ -1470,6 +1504,7 @@
         const g = sfxGain(key);
         if (g <= 0) return;
         if (key.startsWith('ammit-')) return _playAmmitCue(p.src, g, p.bypass, true);
+        if (_hardPaused && PAUSE_UI.has(key)) return _playPauseUi(p.src, g);
         return _playVoice(p.src, g, p.bypass, false, !!p.optional, null, !!p.loop, (opts && opts.offset) || 0);
     }
 
@@ -2043,12 +2078,7 @@
     // Prepare common cues and register the remaining sounds for their encounters.
     function _boot() {
         state.bgmEl = _makeBufferLoop(false, _duelMusicBus); // src set per-track in _switchBgm
-        // Kick off the menu track's decode immediately on page load instead
-        // of waiting for the "click anywhere to start" gesture , decoding a
-        // multi-MB mp3 takes real time, and _decodeBuffer's cache means the
-        // later playMenuBgm() call just picks up the already-resolved buffer.
-        const _menuTrack = BGM_LIST.find(t => t.menuOnly);
-        if (_menuTrack) _decodeBuffer(_menuTrack.src);
+        // The first gesture starts the existing streaming bridge and background decode.
         _makePool('autoshot',     'assets/audio/sfx/player/autoshot.mp3',    4);
         _makePool('enemy-hit',    'assets/audio/sfx/game/enemy-hit.wav',   6);
         _makePool('enemy-death',  'assets/audio/sfx/game/enemy-death.mp3', 3);
@@ -2387,6 +2417,7 @@
     }
 
     _boot();
+    prepareMenu();
 
     window.AudioMgr = {
         prepareEnemy, prepareGameplay, prepareSigil, prepareDuel, prepareMenu,

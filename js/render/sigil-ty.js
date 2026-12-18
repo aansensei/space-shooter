@@ -14,7 +14,7 @@ _tyVortexImage.onload = function () {
     g.drawImage(_tyVortexImage, 0, 0, 384, 384);
     _tyVortexReady = true;
 };
-_tyVortexImage.src = 'assets/images/game/sigils/ty-vortex-abyss.png';
+_tyVortexImage.src = 'assets/images/game/sigils/ty-vortex-abyss.webp';
 const _tyVortexSpirals = new Path2D();
 // Positive dash phases carry the flow toward the core.
 for (let arm = 0; arm < 3; arm++) {
@@ -1465,7 +1465,7 @@ const _tyChaos = { width: 0, height: 0, band: 0, base: _tyMakeStamp(1), lit: _ty
 const _tyChaosCorner = new Image();
 let _tyChaosReady = false;
 _tyChaosCorner.onload = function () { _tyChaosReady = true; _tyChaos.width = 0; };
-_tyChaosCorner.src = 'assets/images/game/sigils/ty-chaos-corner.png';
+_tyChaosCorner.src = 'assets/images/game/sigils/ty-chaos-corner.webp';
 function _tyResetBiteHeat() {
     _tyBiteHeat.clock = -1; _tyBiteHeat.heat = 0; _tyBiteHeat.drive = 0; _tyBiteHeat.presence = 0; _tyBiteHeat.last = -10000;
     _tyBiteHeat.seen.fill(-1); _tyBiteHeat.phases.fill(-1);

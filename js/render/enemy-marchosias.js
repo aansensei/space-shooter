@@ -2,7 +2,7 @@
 // render/enemy-marchosias.js: Marchosias, minion, barrier, sword, rain, and world VFX.
 
 const _marchoHexArmorImg = new Image();
-_marchoHexArmorImg.src = 'assets/images/game/enemies/marchosias/marchosias-hexagon-armor.png';
+_marchoHexArmorImg.src = 'assets/images/game/enemies/marchosias/marchosias-hexagon-armor.webp';
 _marchoHexArmorImg.decode().catch(() => {});
 
 const _MARCH_PANEL_OFFSETS = [[-0.55, 0], [0.55, 0], [0, -0.55], [0, 0.55]];
@@ -187,7 +187,7 @@ const _marchSwordFiles = [
 let _marchSwordFlight = null;
 for (const name of _marchSwordFiles) {
     const art = _marchSwordArt[name] = { image: new Image(), sprite: null, ready: false };
-    art.image.src = _marchSwordPath + name + '.png';
+    art.image.src = _marchSwordPath + name + '.webp';
     art.image.decode().then(() => {
         const c = document.createElement('canvas');
         c.width = art.image.naturalWidth; c.height = art.image.naturalHeight;

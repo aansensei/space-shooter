@@ -18,8 +18,8 @@
             id: 'sword',
             skillA: {id:'sword',nameKey:'duel.relic.sword.name',descKey:'duel.relic.sword.desc',labelKey:'duel.relic.sword.label',cooldown:13},
             hasArt: true,
-            iconSrc: 'assets/images/duel/weapons/sword-icon.png',
-            bulletSrc: 'assets/images/duel/weapons/sword-bullet.png',
+            iconSrc: 'assets/images/duel/weapons/sword-icon.webp',
+            bulletSrc: 'assets/images/duel/weapons/sword-bullet.webp',
             nameKey: 'duel.weapon.sword.name',
             descKey: 'duel.weapon.sword.desc',
             roleKey: 'duel.weapon.sword.role',
@@ -36,8 +36,8 @@
             id: 'spear',
             skillA: {id:'spear',nameKey:'duel.relic.spear.name',descKey:'duel.relic.spear.desc',labelKey:'duel.relic.spear.label',cooldown:15},
             hasArt: true,
-            iconSrc: 'assets/images/duel/weapons/spear-icon.png',
-            bulletSrc: 'assets/images/duel/weapons/spear-bullet.png',
+            iconSrc: 'assets/images/duel/weapons/spear-icon.webp',
+            bulletSrc: 'assets/images/duel/weapons/spear-bullet.webp',
             nameKey: 'duel.weapon.spear.name',
             descKey: 'duel.weapon.spear.desc',
             roleKey: 'duel.weapon.spear.role',
@@ -54,8 +54,8 @@
             id: 'halberd',
             skillA: {id:'halberd',nameKey:'duel.relic.halberd.name',descKey:'duel.relic.halberd.desc',labelKey:'duel.relic.halberd.label',cooldown:15},
             hasArt: true,
-            iconSrc: 'assets/images/duel/weapons/halberd-icon.png',
-            bulletSrc: 'assets/images/duel/weapons/halberd-bullet.png',
+            iconSrc: 'assets/images/duel/weapons/halberd-icon.webp',
+            bulletSrc: 'assets/images/duel/weapons/halberd-bullet.webp',
             nameKey: 'duel.weapon.halberd.name',
             descKey: 'duel.weapon.halberd.desc',
             roleKey: 'duel.weapon.halberd.role',
@@ -72,8 +72,8 @@
             id: 'dagger_array',
             skillA: {id:'dagger_array',nameKey:'duel.relic.dagger_array.name',descKey:'duel.relic.dagger_array.desc',labelKey:'duel.relic.dagger_array.label',cooldown:14},
             hasArt: true,
-            iconSrc: 'assets/images/duel/weapons/dagger-icon.png',
-            bulletSrc: 'assets/images/duel/weapons/dagger-bullet.png',
+            iconSrc: 'assets/images/duel/weapons/dagger-icon.webp',
+            bulletSrc: 'assets/images/duel/weapons/dagger-bullet.webp',
             nameKey: 'duel.weapon.dagger_array.name',
             descKey: 'duel.weapon.dagger_array.desc',
             roleKey: 'duel.weapon.dagger_array.role',
@@ -90,8 +90,8 @@
             id: 'heavy_lance',
             skillA: {id:'heavy_lance',nameKey:'duel.relic.heavy_lance.name',descKey:'duel.relic.heavy_lance.desc',labelKey:'duel.relic.heavy_lance.label',cooldown:16},
             hasArt: true,
-            iconSrc: 'assets/images/duel/weapons/heavy-lance-icon.png',
-            bulletSrc: 'assets/images/duel/weapons/heavy-lance-bullet.png',
+            iconSrc: 'assets/images/duel/weapons/heavy-lance-icon.webp',
+            bulletSrc: 'assets/images/duel/weapons/heavy-lance-bullet.webp',
             nameKey: 'duel.weapon.heavy_lance.name',
             descKey: 'duel.weapon.heavy_lance.desc',
             roleKey: 'duel.weapon.heavy_lance.role',
@@ -640,7 +640,7 @@
     }
 
     const _opponentPortraits = {
-        splash: { src: 'assets/images/duel/opponents/egregor-splash.png', state: 'idle', image: null },
+        splash: { src: 'assets/images/duel/opponents/egregor-splash.webp', state: 'idle', image: null },
         sketch: { src: null, state: 'missing', image: null },
         forms: [null, null, null]
     };
@@ -1468,7 +1468,7 @@
             this.pressedElementId = null;
             this.openTime = 0;
             preloadWeaponAssets();
-            if (typeof window !== 'undefined' && typeof window.bakeDuelBossAssets === 'function') window.bakeDuelBossAssets();
+            if (typeof window !== 'undefined' && window._gameMode === 'showdown' && typeof window.bakeDuelBossAssets === 'function') window.bakeDuelBossAssets();
 
         }
 
