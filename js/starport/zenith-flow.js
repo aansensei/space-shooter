@@ -24,8 +24,8 @@
 
     // the dimensional tear speaks at these points of each phase, matching what zenith-fx draws
     const RIFT_CUES = {
-        return_gate:   [['port-rift-crack', 0], ['port-rift-tear', 0.2]],
-        port_jump_out: [['port-rift-crack', 0.34], ['port-rift-tear', JUMP_PEAK], ['port-rift-close', JUMP_PEAK + 0.64 * (1 - JUMP_PEAK)]],
+        return_gate:   [['port-rift-crack', 0], ['port-rift-tear', 0.2], ['port-rift-motes', 0.38]],
+        port_jump_out: [['port-rift-crack', 0.34], ['port-rift-tear', JUMP_PEAK], ['port-rift-motes', JUMP_PEAK + 0.12], ['port-rift-close', JUMP_PEAK + 0.64 * (1 - JUMP_PEAK)]],
         port_emerge:   [['port-rift-close', 0.46]],
         jump_home:     [['port-rift-close', 0.56]],
         port_approach: [['port-rift-close', 0.32]]

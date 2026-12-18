@@ -309,7 +309,8 @@
     'assets/audio/sfx/starport/port-breach.mp3',
     'assets/audio/sfx/starport/port-rift-crack.mp3',
     'assets/audio/sfx/starport/port-rift-tear.mp3',
-    'assets/audio/sfx/starport/port-rift-close.mp3',
+    'assets/audio/sfx/starport/port-rift-close.mp3', 'assets/audio/sfx/starport/port-rift-motes.mp3',
+    'assets/audio/sfx/starport/port-rift-motes.mp3',
     'assets/images/game/icons/walpurgis-icon.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-player.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-enemy.webp',
@@ -743,7 +744,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v787';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v788';
     }
 
     async function getStatus(which) {

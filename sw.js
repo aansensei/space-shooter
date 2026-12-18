@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v787';
+const CACHE_VERSION = 'v788';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -308,6 +308,7 @@ const CORE_FILES = [
     'assets/audio/sfx/starport/port-rift-crack.mp3',
     'assets/audio/sfx/starport/port-rift-tear.mp3',
     'assets/audio/sfx/starport/port-rift-close.mp3',
+    'assets/audio/sfx/starport/port-rift-motes.mp3',
     'assets/images/game/icons/walpurgis-icon.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-player.webp',
     'assets/images/game/timeline-distortion/timeline-distortion-enemy.webp',
