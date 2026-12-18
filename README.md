@@ -54,6 +54,14 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 
 *Back to Motherland: the Primordial Spirit takes the centre while the astral frame closes around the screen.*
 
+![The ship docked at Starport Zenith with four sigil crystals lit](assets/images/site/starport-arrival.jpg)
+
+*Starport Zenith: the ship jumps in and docks while four sigil crystals light up, then you make your pick.*
+
+![Showdown Voyage duel against Egregor in its last phase](assets/images/site/showdown-voyage.jpg)
+
+*Showdown Voyage: a one on one duel against Egregor. This is the last phase, under Voidword of the Final End.*
+
 ## How to Play
 
 | Input | Action |
