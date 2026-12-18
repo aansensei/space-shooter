@@ -328,6 +328,8 @@
     // Reusable render state object passed to zenith-scene.js (zero per-frame alloc)
     const st = {
         phase: 'idle',
+        phaseProgress: 0,
+        jumpPeak: JUMP_PEAK,
         time: 0,
         bgAlpha: 0,
         stationAlpha: 0,
@@ -395,6 +397,7 @@
         sfx.phaseCue = null;
         phase = nextPhase;
         st.phase = nextPhase;
+        st.phaseProgress = 0;
         phaseStartMs = _uiNowMs();
         _resetMilestones();
         _setPickerLayer(nextPhase === 'port_pick');
@@ -417,8 +420,8 @@
             _stopGateIdle(0.12);
             sfx.phaseCue = _playCue('port-jump-home', false);
             if (sc) {
-                sc.spawnShockRing(L.returnX, L.returnY, 210 * L.scale, '#ff73c6', 0.65);
-                sc.spawnParticles(L.returnX, L.returnY, 28, '#2ff3d8', 220, 0.7);
+                sc.spawnShockRing(L.returnX, L.returnY, '#ff73c6', 210 * L.scale, 0.65);
+                sc.spawnParticles(L.returnX, L.returnY, '#2ff3d8', 28, 220, 0.7);
             }
         } else if (nextPhase === 'port_approach') {
             _setCombatFade(1);
@@ -681,7 +684,7 @@
             const L = scene.layout;
             for (let i = 0; i < Math.min(4, mapped.length); i++) {
                 const p = L.pedestals[i];
-                scene.spawnParticles(p.x, p.y - 30 * L.scale, 12, mapped[i].color, 130, 0.55);
+                scene.spawnParticles(p.x, p.y - 30 * L.scale, mapped[i].color, 12, 130, 0.55);
             }
         }
     }
@@ -805,6 +808,7 @@
         const elapsed = Math.max(0, (now - phaseStartMs) / 1000);
         const dur = _phaseDur(phase);
         const p = dur > 0 ? _clamp(elapsed / dur, 0, 1) : 1;
+        st.phaseProgress = p;
 
         st.shakeX = 0;
         st.shakeY = 0;
@@ -862,8 +866,8 @@
 
             if (p >= 0.88 && !milestone.clampFired) {
                 milestone.clampFired = true;
-                sc.spawnShockRing(L.coreX, L.coreY, 120 * L.scale, '#2ff3d8', 0.55);
-                sc.spawnParticles(L.coreX, L.coreY, 18, '#7affec', 140, 0.55);
+                sc.spawnShockRing(L.coreX, L.coreY, '#2ff3d8', 120 * L.scale, 0.55);
+                sc.spawnParticles(L.coreX, L.coreY, '#7affec', 18, 140, 0.55);
             }
 
             if (p >= 1) _setPhase('port_crystals');
@@ -891,7 +895,7 @@
                     const ped = L.pedestals[i];
                     const opt = visit.options[i];
                     const col = opt ? opt.color : '#2ff3d8';
-                    sc.spawnParticles(ped.x, ped.y - 30 * L.scale, 14, col, 130, 0.55);
+                    sc.spawnParticles(ped.x, ped.y - 30 * L.scale, col, 14, 130, 0.55);
                 }
             }
 
@@ -937,9 +941,9 @@
 
             if (p >= 0.82 && !milestone.absorbImpactFired) {
                 milestone.absorbImpactFired = true;
-                sc.spawnShockRing(L.coreX, L.coreY, 175 * L.scale, opt.color, 0.6);
-                sc.spawnShockRing(L.coreX, L.coreY, 130 * L.scale, '#f2c96b', 0.45);
-                sc.spawnParticles(L.coreX, L.coreY, 30, opt.color, 210, 0.65);
+                sc.spawnShockRing(L.coreX, L.coreY, opt.color, 175 * L.scale, 0.6);
+                sc.spawnShockRing(L.coreX, L.coreY, '#f2c96b', 130 * L.scale, 0.45);
+                sc.spawnParticles(L.coreX, L.coreY, opt.color, 30, 210, 0.65);
             }
             if (p >= 0.78) {
                 st.fusionPulse = Math.sin(_clamp((p - 0.78) / 0.22, 0, 1) * Math.PI);
@@ -985,9 +989,9 @@
                     _stopAmbience(0.2);
                     // supernova blast as the jump gate tears open
                     _playCue('port-breach', false);
-                    sc.spawnShockRing(L.gateX, L.gateY, 260 * L.scale, '#2ff3d8', 0.65);
-                    sc.spawnShockRing(L.gateX, L.gateY, 200 * L.scale, '#ff73c6', 0.52);
-                    sc.spawnParticles(L.gateX, L.gateY, 34, '#7affec', 260, 0.72);
+                    sc.spawnShockRing(L.gateX, L.gateY, '#2ff3d8', 260 * L.scale, 0.65);
+                    sc.spawnShockRing(L.gateX, L.gateY, '#ff73c6', 200 * L.scale, 0.52);
+                    sc.spawnParticles(L.gateX, L.gateY, '#7affec', 34, 260, 0.72);
                 }
                 st.gateCharge = 1 - jp * 0.5;
                 st.gateEnergy = 1.6 * (1 - jp * 0.6);

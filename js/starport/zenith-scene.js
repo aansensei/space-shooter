@@ -17,6 +17,18 @@
         { webgl: false, dprCap: 0.75, particles: 20, dust: 0, gateMotes: 0, packets: 1, drones: 0, fbmOctaves: 0, warpTunnel: false }
     ];
 
+    // hull windows on one arm, in station units, mirrored for the other
+    const WINDOW_PTS = [
+        [124, -152], [148, -142], [172, -128], [194, -110], [214, -88], [230, -62], [242, -34], [248, -4],
+        [248, 26], [242, 56], [232, 84], [216, 110], [196, 132], [176, 146], [136, -130], [166, -108],
+        [192, -78], [212, -44], [222, -8], [222, 30], [212, 68], [194, 102]
+    ];
+    // shuttles crossing behind the station: start x, height, speed, size, colour
+    const TRAFFIC = [
+        [-520, -215, 34, 2.0, '#f2c96b'], [460, -130, -27, 1.6, '#7affec'], [-240, -250, 22, 1.3, '#ff9bd6'],
+        [120, 150, -38, 2.2, '#7affec'], [-430, 70, 29, 1.5, '#ff9bd6'], [380, 205, -24, 1.4, '#f2c96b']
+    ];
+
     function _clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function _lerp(a, b, t) { return a + (b - a) * t; }
     function _easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
@@ -179,6 +191,7 @@
         let u = null;
         let webglOk = false;
         let mounted = false;
+        let fx = null;
 
         let width = 0;
         let height = 0;
@@ -296,6 +309,7 @@
             for (let i = 0; i < MAX_PARTICLES; i++) particles[i].alive = false;
             for (let i = 0; i < MAX_RINGS; i++) rings[i].alive = false;
             trailLen = 0;
+            if (fx) fx.clear();
         }
 
         function pushTrail(x, y) {
@@ -402,11 +416,24 @@
             initWebGL();
             mounted = true;
             resize();
+            if (!fx && typeof window._createZenithFx === 'function') {
+                fx = window._createZenithFx({
+                    layout: layout,
+                    getGlowSprite: getGlowSprite,
+                    spawnParticles: spawnParticles,
+                    spawnShockRing: spawnShockRing,
+                    getTier: function () { return tierIdx; },
+                    isReducedMotion: _isReducedMotion,
+                    fxBright: _fxBright
+                });
+            }
+            if (fx) fx.mount(width, height, tierIdx);
         }
 
         function unmount() {
             if (!mounted) return;
             clearVfx();
+            if (fx) fx.unmount();
             if (glCanvas) glCanvas.removeEventListener('webglcontextlost', onContextLost, false);
             if (gl) {
                 try {
@@ -662,7 +689,8 @@
                 // Dark mechanical panel seams + catch-edge + twin rivets
                 const seams = [
                     [142, -170, 114, -120], [204, -136, 162, -96], [254, -76, 198, -54],
-                    [278, -6, 214, -6], [264, 62, 204, 52], [236, 122, 184, 104], [202, 166, 164, 142]
+                    [278, -6, 214, -6], [264, 62, 204, 52], [236, 122, 184, 104], [202, 166, 164, 142],
+                    [174, -154, 140, -108], [232, -108, 184, -76], [270, -40, 208, -30], [272, 28, 210, 24], [250, 94, 194, 78]
                 ];
                 for (let s = 0; s < seams.length; s++) {
                     const sm = seams[s];
@@ -684,6 +712,19 @@
                     g.arc(_lerp(sm[0], sm[2], 0.72) * sc, _lerp(sm[1], sm[3], 0.72) * sc, 1.2 * sc, 0, Math.PI * 2);
                     g.fill();
                 }
+
+                // docking cranes reaching into the inner bay
+                g.strokeStyle = 'rgba(242, 201, 107, 0.56)';
+                g.lineWidth = 1.4 * sc;
+                g.beginPath();
+                g.moveTo(192 * sc, 12 * sc); g.lineTo(148 * sc, 16 * sc); g.lineTo(192 * sc, 24 * sc);
+                g.moveTo(170 * sc, -68 * sc); g.lineTo(126 * sc, -48 * sc); g.lineTo(178 * sc, -56 * sc);
+                g.stroke();
+                g.fillStyle = '#2ff3d8';
+                g.beginPath();
+                g.arc(148 * sc, 16 * sc, 2.2 * sc, 0, Math.PI * 2);
+                g.arc(126 * sc, -48 * sc, 2.2 * sc, 0, Math.PI * 2);
+                g.fill();
 
                 // Gold celestial filigree dashed inlay
                 g.beginPath();
@@ -820,6 +861,7 @@
                 fxCanvas._dpr = fxDpr;
             }
             computeLayout();
+            if (fx) fx.resize(width, height, tierIdx);
         }
 
         // Fallback 2D cosmic backdrop if WebGL is unavailable or tier === 4
@@ -1075,6 +1117,7 @@
             if (!webglOk) drawFallbackBg(st);
 
             const t = st.time;
+            if (fx) fx.drawSpaceBackdrop(ctx, st, dt, width, height);
 
             // --- Station Back Architecture ---
             if (st.stationAlpha > 0.01) {
@@ -1085,8 +1128,42 @@
                 ctx.scale(sScale, sScale);
                 ctx.translate(-cx, -cy);
 
+                if (tierIdx <= 2 && !red) {
+                    const count = tierIdx <= 1 ? TRAFFIC.length : 3;
+                    ctx.lineCap = 'round';
+                    for (let i = 0; i < count; i++) {
+                        const tr = TRAFFIC[i];
+                        const x = cx + (((tr[0] + tr[2] * t + 600) % 1200 + 1200) % 1200 - 600) * sc;
+                        const y = cy + tr[1] * sc;
+                        ctx.strokeStyle = tr[4];
+                        ctx.globalAlpha = st.stationAlpha * 0.34;
+                        ctx.lineWidth = tr[3] * sc;
+                        ctx.beginPath();
+                        ctx.moveTo(x - tr[2] * 0.6 * sc, y);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.globalAlpha = st.stationAlpha * 0.75;
+                        ctx.fillRect(x - tr[3] * 0.6 * sc, y - tr[3] * 0.6 * sc, tr[3] * 1.2 * sc, tr[3] * 1.2 * sc);
+                    }
+                    ctx.globalAlpha = st.stationAlpha;
+                }
+
                 // Blit pre-baked citadel hull
                 ctx.drawImage(hc.canvas, cx - hc.ox, cy - hc.oy);
+
+                if (tierIdx <= 2) {
+                    const step = tierIdx <= 1 ? 1 : 2;
+                    for (let d = -1; d <= 1; d += 2) {
+                        for (let i = 0; i < WINDOW_PTS.length; i += step) {
+                            const blink = red ? 0.6 : 0.45 + 0.55 * Math.sin(t * 2.4 + i * 1.7 + (d > 0 ? 1.2 : 0));
+                            ctx.fillStyle = i % 3 === 0 ? '#ffe8a3' : '#9dfff2';
+                            ctx.globalAlpha = st.stationAlpha * (0.28 + 0.58 * blink);
+                            ctx.fillRect(cx + (d * WINDOW_PTS[i][0] - 2.2) * sc, cy + (WINDOW_PTS[i][1] - 1.4) * sc, 4.4 * sc, 2.8 * sc);
+                        }
+                    }
+                    ctx.globalAlpha = st.stationAlpha;
+                }
 
                 // Arrival approach lane chevrons
                 const arrBoost = st.phase === 'port_approach' ? 1.0 : (st.phase === 'port_jump_out' ? 0.2 : 0.8);
@@ -1338,6 +1415,8 @@
                 ctx.restore();
                 ctx.restore();
 
+                if (fx) fx.drawStationBack(ctx, st, dt);
+
                 // Jump Gate Back-Layer Arch, Sacred Geometry Matrix & Pylons
                 ctx.save();
                 ctx.translate(gateX, gateY);
@@ -1476,6 +1555,8 @@
                     ctx.restore();
                 }
 
+                if (fx) fx.drawGateBack(ctx, st, dt);
+
                 ctx.restore(); // end gate
 
                 // 4 Sigil Pedestals + Hexagonal Tags 01..04
@@ -1603,8 +1684,12 @@
                     }
                 }
 
+                if (fx) fx.drawStationFront(ctx, st, dt);
+
                 ctx.restore(); // end station transform
             }
+
+            if (fx) fx.drawRiftBack(ctx, st, dt);
 
             // Return Gate Geometric Ring Overlay (mid-run return on battlefield)
             if (st.returnEnergy > 0.01) {
@@ -1625,6 +1710,8 @@
                 }
                 ctx.restore();
             }
+
+            if (fx) fx.drawReturnGateFx(ctx, st, dt);
 
             // Real Player Ship
             drawRealShip(st, t);
@@ -1672,6 +1759,8 @@
                 ctx.closePath(); ctx.fill();
                 ctx.restore();
             }
+
+            if (fx) fx.drawRiftFront(ctx, st, dt);
 
             // Ambient Drifting Cosmic Dust (matched violet/aqua/gold)
             if (!red && tier.dust > 0) {
