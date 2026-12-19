@@ -796,8 +796,8 @@
         return 1 - t * (1 - POS_MIN_GAIN);
     }
 
-    // 21 in-game BGM tracks + the menu-only track ("Pisces" = soundtrack1.mp3).
-    // Menu track is excluded from the in-game random pool.
+    // 22 in-game BGM tracks, plus the menu-only "Pisces" and the duel-only Egregor theme.
+    // Those two are left out of the in-game random pool.
     const BGM_LIST = [
         { id: 'pisces',                 title: 'Pisces (Menu Theme)',            src: 'assets/audio/bgm/pisces.mp3',                           menuOnly: true },
         { id: 'ascension',              title: 'Ascension of the Void Shrine',   src: 'assets/audio/bgm/ascension-of-the-void-shrine.mp3' },
@@ -821,6 +821,7 @@
         { id: 'resurrection',           title: 'Resurrection',                  src: 'assets/audio/bgm/resurrection.mp3' },
         { id: 'blue-sky',               title: 'Blue Sky',                      src: 'assets/audio/bgm/blue-sky.mp3' },
         { id: 'sousei-no-hi',           title: 'Sousei no Hi',                  src: 'assets/audio/bgm/sousei-no-hi.mp3' },
+        { id: 'behind-the-mask',        title: 'Behind the Mask',                src: 'assets/audio/bgm/behind-the-mask.mp3' },
         { id: 'egregor-theme',          title: 'Ruler of the Violet Domain',    src: 'assets/audio/bgm/egregor-theme.mp3',                    duelOnly: true },
     ];
 
