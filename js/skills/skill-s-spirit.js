@@ -6,8 +6,10 @@
 
 function activateSkillS() {
     const currentTime = performance.now();
-    if (typeof player !== "undefined" && player._silenced) return;
     if (gameState !== "playing" || window._sigilPicker || window._kanadeCutscene) return;
+    // A full constellation fuses even out of a silence, which the union lifts
+    if (_sagTryUnion()) return;
+    if (typeof player !== "undefined" && player._silenced) return;
 
     // Primeval Creation: transform normal spirit → Phōtokrystos
     const normalSpirit = spirits.find(sp => !sp.isFinishing && !sp.isPhotokrystos);
@@ -65,6 +67,14 @@ function updateSpirits(deltaTime) {
     for (let i = spirits.length - 1; i >= 0; i--) {
         const spirit = spirits[i];
 
+        // Fused into the ship: the Spirit holds its place and its own clocks wait
+        if (_sagUnionActive()) {
+            spirit.x = player.x; spirit.y = player.y;
+            spirit.spawnGameTime += deltaTime;
+            if (spirit._combatStartTime) spirit._combatStartTime += deltaTime;
+            continue;
+        }
+
         // Phōtokrystos branch
         if (spirit.isPhotokrystos) {
             updatePhotokrystos(spirit, deltaTime);
@@ -96,7 +106,6 @@ function updateSpirits(deltaTime) {
         spirit.shootTimer -= deltaTime;
         let spiritFireRate = 54.2;
         if (gloryForJusticeActive) spiritFireRate /= 1.20;
-        if (_hasBuff('cuc_han')) spiritFireRate /= 1.20; // Arctic Chill: +20% fire rate (docs/combat-scaling-rebalance.md Part 5)
 
         if (spirit.shootTimer <= 0) {
             spirit.shootTimer = spiritFireRate;
@@ -141,13 +150,6 @@ function updateSpirits(deltaTime) {
                     spawnAt: performance.now() + 15,
                     data: { x: spirit.x + px, y: spirit.y + py, vx: Math.cos(baseAngle) * speed, vy: Math.sin(baseAngle) * speed, radius: 150, damage: baseDmg, percentDamage: 0.015, hitEnemies: [], isSpirit: true, isPiercing: true, _barrierPiercing: true }
                 });
-                // Third blade: 25% chance, fires straight down the middle 30ms later
-                if (Math.random() < 0.25) {
-                    window._pendingBlades.push({
-                        spawnAt: performance.now() + 30,
-                        data: { x: spirit.x, y: spirit.y, vx: Math.cos(baseAngle) * speed, vy: Math.sin(baseAngle) * speed, radius: 150, damage: baseDmg, percentDamage: 0.015, hitEnemies: [], isSpirit: true, isPiercing: true, _barrierPiercing: true }
-                    });
-                }
                 if (window.AudioMgr) window.AudioMgr.playSfxAt('spirit-arc-slash', spirit.x, spirit.y);
             } else {
                 player._empowerFlashStart = performance.now(); player._empowerFlashEnd = player._empowerFlashStart + 320;
@@ -411,7 +413,6 @@ function updatePhotokrystos(spirit, deltaTime) {
     spirit.shootTimer -= deltaTime;
     let photoFireRate = 42; // fire rate
     if (gloryForJusticeActive) photoFireRate /= 1.20;
-    if (_hasBuff('cuc_han')) photoFireRate /= 1.20; // Arctic Chill: +20% fire rate (docs/combat-scaling-rebalance.md Part 5)
     if (spirit.shootTimer <= 0) {
         spirit.shootTimer = photoFireRate;
         const targets = [];
@@ -462,12 +463,7 @@ function updatePhotokrystos(spirit, deltaTime) {
     // Boomerang every 6 volleys
     if (spirit.volleyCount >= 6) {
         spirit.volleyCount = 0;
-        let brangCount = 2;
-        if (_hasBuff('song_luoi')) {
-            // docs/combat-scaling-rebalance.md Part 5
-            if (Math.random() < 0.30) brangCount += 2;
-            if (Math.random() < 0.30) brangCount += 2;
-        }
+        const brangCount = _hasBuff('song_luoi') ? 3 : 2;
         spawnPhotoBrangs(spirit.x, spirit.y, brangCount, _hasBuff('song_luoi'));
     }
 
@@ -639,22 +635,11 @@ function updatePhotoBrangs(deltaTime) {
                     };
                     if (!checkMarchosiasArcBarrier(tgt, brangSrc, b.x, b.y)) {
                         dealDamage(tgt, brangSrc);
-                        if (_hasBuff('cuc_han') && Math.random() < 0.75) {
+                        if (_hasBuff('song_luoi')) {
                             tgt._slowEnd = Math.max(tgt._slowEnd || 0, now_b + 2000);
                             tgt._slowFactor = Math.max(tgt._slowFactor || 1, 1 / 0.70);
-                            const _cucCCImmune = tgt.type === 'goliath' || tgt.type === 'egregor' || tgt.type === 'dargruel' || tgt.type === 'leviathan' || tgt.type === 'uriel' || tgt.type === 'ammit'
-                                || tgt.type === 'thaelis_cocoon' || tgt.type === 'thaelis_guard'
-                                || (tgt.type === 'marchosias' && tgt.arcBarrier && tgt.arcBarrier.hp > 0)
-                                || (tgt.type === 'raphael' && tgt.raphaelInvulnerable)
-                                || tgt._urielCCImmune;
-                            // CC-immune targets are never pulled - absolute, no exceptions.
-                            if (!_cucCCImmune) {
-                                const _cdx = b.x - tgt.x, _cdy = b.y - tgt.y;
-                                const _cd = Math.hypot(_cdx, _cdy) || 1;
-                                tgt.x += (_cdx / _cd) * 38;
-                                tgt.y += (_cdy / _cd) * 38;
-                            }
                         }
+                        _sagCharge(tgt);
                         if (tgt.hp <= 0 && !tgt._spiritKillCounted) {
                             tgt._spiritKillCounted = true;
                             if (_hasBuff('dong_chay_luan_hoi') && primevalEnergy < 100) _piscesChargeBoost('S');
@@ -793,22 +778,11 @@ function updateBladeArcProjectiles(deltaTime) {
                 // Đánh dấu cho hiệu ứng "vết chém" riêng của Goliath (xem dealDamage)
                 _arcSrc._isSlashVfx = true;
                 dealDamage(enemy, _arcSrc);
-                if (_hasBuff('cuc_han') && Math.random() < 0.75) {
+                if (_hasBuff('song_luoi')) {
                     enemy._slowEnd = Math.max(enemy._slowEnd || 0, performance.now() + 2000);
                     enemy._slowFactor = Math.max(enemy._slowFactor || 1, 1 / 0.70);
-                    const _cucArcCCImmune = enemy.type === 'goliath' || enemy.type === 'egregor' || enemy.type === 'dargruel' || enemy.type === 'leviathan' || enemy.type === 'uriel' || enemy.type === 'ammit'
-                        || enemy.type === 'thaelis_cocoon' || enemy.type === 'thaelis_guard'
-                        || (enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0)
-                        || (enemy.type === 'raphael' && enemy.raphaelInvulnerable)
-                        || enemy._urielCCImmune;
-                    // CC-immune targets are never pulled - absolute, no exceptions.
-                    if (!_cucArcCCImmune) {
-                        const _adx = arc.x - enemy.x, _ady = arc.y - enemy.y;
-                        const _ad = Math.hypot(_adx, _ady) || 1;
-                        enemy.x += (_adx / _ad) * 38;
-                        enemy.y += (_ady / _ad) * 38;
-                    }
                 }
+                _sagCharge(enemy);
                 // Primeval Creation: blade arc from spirit = +2%
                 if (arc.isSpirit && enemy.hp <= 0 && !enemy._spiritKillCounted) {
                     enemy._spiritKillCounted = true;
@@ -952,35 +926,7 @@ function updateSpiritSpinners(deltaTime) {
             s.vx = Math.cos(_ang) * _spd;
             s.vy = Math.sin(_ang) * _spd;
 
-            if (_hasBuff('song_luoi')) {
-                // Ricochet Hunter: soft-lock the post-bounce direction partway
-                // toward the nearest enemy roughly in front of it (60° cone),
-                // instead of pure physics - a hunting shot, not a random one.
-                const _validTargets = _solArrowValidTargets();
-                let _bestEnemy = null, _bestAngDiff = Math.PI / 3;
-                const _curAngle = Math.atan2(s.vy, s.vx);
-                for (const e of _validTargets) {
-                    let _diff = Math.abs(Math.atan2(e.y - s.y, e.x - s.x) - _curAngle);
-                    if (_diff > Math.PI) _diff = Math.PI * 2 - _diff;
-                    if (_diff < _bestAngDiff) { _bestAngDiff = _diff; _bestEnemy = e; }
-                }
-                if (_bestEnemy) {
-                    const _targetAngle = Math.atan2(_bestEnemy.y - s.y, _bestEnemy.x - s.x);
-                    let _angDiff = _targetAngle - _curAngle;
-                    while (_angDiff > Math.PI) _angDiff -= Math.PI * 2;
-                    while (_angDiff < -Math.PI) _angDiff += Math.PI * 2;
-                    const _homeAngle = _curAngle + _angDiff * 0.45; // soft lock, not a full snap
-                    const _spd2 = Math.hypot(s.vx, s.vy);
-                    s.vx = Math.cos(_homeAngle) * _spd2;
-                    s.vy = Math.sin(_homeAngle) * _spd2;
-                }
-                // Escalating damage: +15% per bounce, up to 3 stacks (+45%),
-                // reset the instant it lands a body hit (see below).
-                s._songLuoiStacks = Math.min(_stackCap('spiritBounce'), (s._songLuoiStacks || 0) + 1);
-            }
-
-            // Safety clamp: for a shallow-angle bounce, the jitter and (with
-            // Ricochet Hunter) the homing pull can rotate far enough to send
+            // Safety clamp: for a shallow-angle bounce, the jitter can rotate far enough to send
             // the axis that just bounced back toward the wall it left,
             // triggering a second real bounce (and a second bounce sfx) one
             // frame later. Re-force that axis's sign one more time so a
@@ -1004,16 +950,10 @@ function updateSpiritSpinners(deltaTime) {
             if (checkMarchosiasArcBarrier(enemy, s, s.x, s.y)) continue;
             if (now >= (s._bodyHitCooldowns.get(enemy) || 0)) {
                 s._bodyHitCooldowns.set(enemy, now + 900);
-                // Ricochet Hunter (Sagittarius): damage escalates +15% per wall
-                // bounce since the last hit, up to +45% at 3 stacks, then resets
-                // the instant it actually lands one - rewards a clean run of
-                // bounces without a hit over chaining hits back to back.
-                const _songLuoiMult = _hasBuff('song_luoi') ? 1 + 0.15 * (s._songLuoiStacks || 0) : 1;
                 const _drMult = _spinnerDrMult(enemy, now);
                 // Small target-Max-HP term kept deliberately (per AanSensei):
                 // a rare once-per-0.9s Finale hit, not a spammy source.
-                dealDamage(enemy, { damage: Math.round(0.20 * player.atk * _songLuoiMult * _drMult), percentDamage: 0.018 * _songLuoiMult * _drMult, isTrueDamage: true, applySoulReaver: true, _statSrc: s._statSrc });
-                if (_hasBuff('song_luoi')) s._songLuoiStacks = 0;
+                dealDamage(enemy, { damage: Math.round(0.20 * player.atk * _drMult), percentDamage: 0.018 * _drMult, isTrueDamage: true, applySoulReaver: true, _statSrc: s._statSrc });
                 // On-hit: a sharp crack - jagged magenta shards plus a quick
                 // white flash at the contact point, selling the heavy true damage.
                 if (typeof _spawnSkillSFx === 'function') {
@@ -1039,19 +979,9 @@ function updateSpiritSpinners(deltaTime) {
                     s._lastBladeVolleyAt = now + 300;
                 }
             }
-            // Arctic Chill (Sagittarius): same slow+pull the Spirit's arc
-            // slash already gets, extended to the Spinner's own body hit too.
-            if (_hasBuff('cuc_han') && Math.random() < 0.75) {
+            if (_hasBuff('song_luoi')) {
                 enemy._slowEnd = Math.max(enemy._slowEnd || 0, now + 2000);
                 enemy._slowFactor = Math.max(enemy._slowFactor || 1, 1 / 0.70);
-                const _cucSpinImmune = enemy.type === 'goliath' || enemy.type === 'egregor' || enemy.type === 'dargruel' || enemy.type === 'leviathan' || enemy.type === 'uriel' || enemy.type === 'ammit'
-                    || (enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0)
-                    || (enemy.type === 'raphael' && enemy.raphaelInvulnerable);
-                // CC-immune targets are never pulled - absolute, no exceptions.
-                if (!_cucSpinImmune) {
-                    const _sdx = s.x - enemy.x, _sdy = s.y - enemy.y, _sd = Math.hypot(_sdx, _sdy) || 1;
-                    enemy.x += (_sdx / _sd) * 38; enemy.y += (_sdy / _sd) * 38;
-                }
             }
         }
 
@@ -1075,10 +1005,7 @@ function updateSpiritSpinners(deltaTime) {
                 && Math.hypot(e.x - s.x, e.y - s.y) < _arcRange
             );
             if (_hasNearby) {
-                // Arctic Chill (Sagittarius): same +20% fire rate it already
-                // gives the Spirit's own auto-fire (docs/combat-scaling-
-                // rebalance.md Part 5), applied to the Spinner's arc-slash beat.
-                s.lastArcTick = _hasBuff('cuc_han') ? 300 / 1.20 : 300;
+                s.lastArcTick = 300;
                 // Shares s._lastBladeVolleyAt with the collision trigger above -
                 // skips this tick's volley if that one just fired one.
                 if (now >= (s._lastBladeVolleyAt || 0)) {

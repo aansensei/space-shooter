@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v792';
+const CACHE_VERSION = 'v793';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -530,6 +530,7 @@ const CORE_FILES = [
     'js/skills/sigil-pisces.js',
     'js/skills/sigil-capricorn.js',
     'js/skills/sigil-ty.js',
+    'js/skills/sigil-sagittarius.js',
     'js/skills/skill-f.js',
     'js/skills/skill-g.js',
     'js/skills/skill-shift.js',
@@ -581,6 +582,7 @@ const CORE_FILES = [
     'js/render/sigil-pisces.js',
     'js/render/sigil-capricorn.js',
     'js/render/sigil-ty.js',
+    'js/render/sigil-sagittarius.js',
     'js/render/skill-g.js',
     'js/render/skill-s-spirit.js',
     'js/render/skill-s-screen.js',

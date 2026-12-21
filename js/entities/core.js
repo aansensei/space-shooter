@@ -133,6 +133,7 @@ function handleEnemyKill(enemy) {
     _leoOnEnemyKill(enemy);
     _dauOnEnemyKill(enemy);
     _tyOnEnemyKill(enemy);
+    if (typeof _sagOnKill === 'function') _sagOnKill(enemy);
     if (typeof _aqOnEnemyKill === 'function') _aqOnEnemyKill(enemy);
     if (typeof _muiOnEnemyKill === 'function') _muiOnEnemyKill(enemy);
     if (window.AudioMgr) {
@@ -316,11 +317,12 @@ function fireAutoShot() {
             _muiTenVangCrit: _isCritVolley,
         };
         if (typeof _aqTagPlayerBullet === 'function') _aqTagPlayerBullet(_autoBullet);
+        if (typeof _sagShipShot === 'function') _sagShipShot(_autoBullet);
         bullets.push(_autoBullet);
     }
 
-    // Twin Blades: 15% chance per auto-fire volley to fire an arc blade (same as the spirit's)
-    if (_hasBuff('song_luoi') && Math.random() < 0.15) {
+    // Twin Blades: every seventh auto-fire volley throws an arc blade (same as the spirit's)
+    if (_hasBuff('song_luoi') && _sagAutoBladeDue()) {
         const _abClosest = findClosestEnemy(player.x, player.y);
         let _abvx = 0, _abvy = -15.84;
         if (_abClosest) {
@@ -1208,7 +1210,7 @@ function dealDamage(enemy, source) {
                 Math.ceil(enemy.maxHp * 0.20)
             );
             if (!_egSundered && enemy._nullSlashPhase === 'charging') _pierceDmg = Math.ceil(_pierceDmg * 0.70);
-            _pierceDmg = _capPierceBurstDamage(enemy, _pierceDmg);
+            if (!source._sagUnion) _pierceDmg = _capPierceBurstDamage(enemy, _pierceDmg);
             enemy.hp = Math.max(0, enemy.hp - _pierceDmg);
             if (_wasAliveBeforeHit && _pierceDmg > 0) enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
             enemy._egBodyHitAt = performance.now();
@@ -1623,7 +1625,7 @@ function dealDamage(enemy, source) {
     // Egregor's non-true piercing hits are already handled (and return
     // early) inside the tentacle block above; this only catches the
     // true-damage piercing hits that skip that block entirely.
-    if (source.isPiercing) {
+    if (source.isPiercing && !source._sagUnion) {
         const _mkPierceGuard = enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0;
         const _egPierceGuard = enemy.type === 'egregor' && enemy._tentacleHps && enemy._tentacleHps.some(hp => hp > 0);
         if (_mkPierceGuard || _egPierceGuard) {
@@ -1639,7 +1641,7 @@ function dealDamage(enemy, source) {
     // Goliath — vd 2 tầng Vulnerability = 1.1%+0.5%=1.6%), trần tối đa 2.6%.
     // Không áp dụng cho Skill F/D/tia Photokrystos finale — 3 nguồn đó đã
     // return sớm qua Warding Palm ở đầu hàm, không bao giờ chạy tới đây.
-    if (enemy.type === 'goliath' && enemy.phase === 'true_form'
+    if (enemy.type === 'goliath' && enemy.phase === 'true_form' && !source._sagUnion
         && !source.isTrueDamage && !source.isPiercing
         && !source.isTeslaDot && !source._isDtuDot && !source._isNocToiDot && !source._isSthDot && !source._isSrDot && !source._isTyVenomDot) {
         // A low base keeps sustained rapid-fire chip damage from carrying
@@ -1653,7 +1655,7 @@ function dealDamage(enemy, source) {
     // than the intended fight length. Same shape as the cap above with a
     // higher ceiling, so these sources stay stronger than a capped normal
     // hit instead of becoming identical to it.
-    if (enemy.type === 'goliath' && enemy.phase === 'true_form'
+    if (enemy.type === 'goliath' && enemy.phase === 'true_form' && !source._sagUnion
         && (source.isTrueDamage || source.isPiercing || source.isTeslaDot || source._isDtuDot || source._isNocToiDot || source._isSthDot || source._isSrDot || source._isTyVenomDot)) {
         // This is the cap governing Tesla/Leo/Aquarius/Soul-Reaver-style DoT
         // ticks: 3% base, +0.25% per debuff stack, 5% at most.
@@ -1663,7 +1665,7 @@ function dealDamage(enemy, source) {
 
     // Veilshroud Phantom: damage capped at 15% maxHP per hit
     if (enemy.type === 'veilshroud' && enemy.inPhantom) {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.15));
+        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.15));
         // Energy Accumulation: record absorbed damage
         enemy._phantomAbsorb = (enemy._phantomAbsorb || 0) + Math.max(0, _veilPreDr - totalDamage);
         // Phantom Portal (Void Echo): lifetime tally of real damage actually
@@ -1680,20 +1682,20 @@ function dealDamage(enemy, source) {
 
     // Ammit: no single hit takes more than 18% of its Max HP, and the linen wrap soaks what is left before it reaches the body.
     if (enemy.type === 'ammit') {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP));
+        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP));
         totalDamage = _ammitWrapSoak(enemy, source, totalDamage);
         if (totalDamage <= 0) return;
     }
 
     // Egregor: no single hit takes more than 15% of its Max HP. Its own Vessel backlash is never capped.
-    if (enemy.type === 'egregor' && !source._boonBaneBacklash) {
+    if (enemy.type === 'egregor' && !source._boonBaneBacklash && !source._sagUnion) {
         totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.15));
     }
 
     // Per-hit cap 30% MaxHP, always on (Covenant King never lets a single
     // hit through for more than a slice of its pool).
     if (enemy.type === 'uriel') {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.30));
+        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.30));
         if (typeof _urielOnHitLanded === 'function') _urielOnHitLanded(enemy);
     }
 
@@ -1710,7 +1712,7 @@ function dealDamage(enemy, source) {
                 enemy._inevitableCooldownEnd = now_ine + 5000;
             }
         }
-        if (enemy._inevitableActive) {
+        if (enemy._inevitableActive && !source._sagUnion) {
             totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.10));
         }
     }
@@ -1728,13 +1730,13 @@ function dealDamage(enemy, source) {
                 enemy._maitreProtCooldownEnd = now_ms + 5500;
             }
         }
-        if (enemy._maitreProtActive) {
+        if (enemy._maitreProtActive && !source._sagUnion) {
             totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.11));
         }
     }
 
     // Tenacity Bulwark (Thaelis): per-hit cap = max(35%, 90% - 5% per 1% HP lost) × maxHp
-    if (enemy.type === 'thaelis') {
+    if (enemy.type === 'thaelis' && !source._sagUnion) {
         const _hpLostPct = (1 - enemy.hp / enemy.maxHp) * 100;
         const _tCap = Math.max(0.35, 0.90 - _hpLostPct * 0.05);
         totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _tCap));
@@ -1743,19 +1745,19 @@ function dealDamage(enemy, source) {
     // Collective Mind (Egregor): body per-hit cap for true damage
     // Cap = max(25%, 90% - 10% per lost tentacle) of body MaxHP
     // Boon and Bane backlash bypasses this cap (has its own 40% MaxHP cap)
-    if (enemy.type === 'egregor' && !source._boonBaneBacklash) {
+    if (enemy.type === 'egregor' && !source._boonBaneBacklash && !source._sagUnion) {
         const _lost = enemy._tentaclesLost || 0;
         const _capPct = Math.max(0.25, 0.90 - 0.10 * _lost);
         totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _capPct));
     }
 
     // Reincarnation, embryo per-hit damage cap: 10% of MaxHP
-    if (enemy.type === 'embryo') {
+    if (enemy.type === 'embryo' && !source._sagUnion) {
         totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.10));
     }
 
     // Marchosias minion: per-hit cap 50% of MaxHP
-    if (enemy.type === 'marchosias_minion') {
+    if (enemy.type === 'marchosias_minion' && !source._sagUnion) {
         totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.50));
     }
 

@@ -284,6 +284,11 @@ function drawPlayerAura() {
 
 function drawBullet(b) {
     ctx.save();
+    if (b._sagArc && typeof _sagFxDrawCrescent === 'function') {
+        _sagFxDrawCrescent(ctx, b);
+        ctx.restore();
+        return;
+    }
     if (b.type === 'sentinel_special') {
         const _ss = _getBulletSprite('sentinel_special', b.size, _gfxLevel);
         ctx.translate(b.x, b.y);

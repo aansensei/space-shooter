@@ -719,6 +719,16 @@ window.debugSetYuukiBonus = function () {
         </div>
         <div class="dbg-note dbg-note-flush">Shown while Leo is equipped. "Release" goes through the real Space path (Cancer first if both are ready, blocked while silenced). "Petrify 3s now" skips the meter but still starts the 8s rest; "Wave Petrify 5s" is the wave start version with no rest. "Clear State" empties the meter, rest, petrify and every Burn.</div>
       </div>
+      <div id="dbgSagSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12);">
+        <div class="dbg-h" style="font-size:10px;">SAGITTARIUS, EIGHT STARS</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugSagAction('union')">Fuse Now</button>
+          <button class="dbg-btn" onclick="debugSagAction('fill')">Light 8 Stars (press S)</button>
+          <button class="dbg-btn" onclick="debugSagAction('star')">Light 1 Star</button>
+          <button class="dbg-btn" onclick="debugSagAction('clear')">Clear State</button>
+        </div>
+        <div class="dbg-note dbg-note-flush">Every button equips Sagittarius first. "Fuse Now" lights all eight stars and fuses at once. "Clear State" ends the union and empties the stars and the rest timer.</div>
+      </div>
       <div id="dbgTySection" style="margin-top:8px;display:none;">
         <div class="dbg-h">UMBRAL SERPENT</div>
         <div id="dbgTyState" style="font-size:10px;"></div>
@@ -1935,6 +1945,24 @@ window.debugSetYuukiBonus = function () {
         }
         if (typeof _dauTriggerCrow === 'function') _dauTriggerCrow();
     };
+    window.debugSagAction = function (action) {
+        if (typeof _hasSigil === 'function' && !_hasSigil('sagittarius') && typeof window.debugToggleSigil === 'function') {
+            window.debugToggleSigil('sagittarius', true);
+            if (typeof syncSigilCheckboxes === 'function') syncSigilCheckboxes();
+        }
+        if (action === 'clear') { _sagReset(); return; }
+        // A star needs an enemy to fly from, so the ship itself stands in for one
+        const mark = { type: 'apostle', x: player.x, y: player.y - 220 };
+        const light = () => { _sagSkipWait(); _sagCharge(mark); };
+        if (action === 'star') { light(); return; }
+        if (window._sagUnionView.phase !== 'off' && window._sagUnionView.phase !== 'ready') _sagReset();
+        while (window._sagUnionView.phase !== 'ready') light();
+        if (action === 'union') {
+            closeDebugConsole();
+            activateSkillS();
+        }
+    };
+
     window.debugMuiAction = function (action) {
         if (typeof _hasSigil === 'function' && !_hasSigil('mui') && typeof window.debugToggleSigil === 'function') {
             window.debugToggleSigil('mui', true);

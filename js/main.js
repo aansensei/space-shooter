@@ -27,7 +27,7 @@ function loseLife(cause) {
     // Debug invuln guard here too (not just playerTakesHit()): an enemy
     // reaching the bottom boundary calls loseLife() directly, bypassing
     // playerTakesHit() entirely.
-    if (window._debugPlayerInvuln) return;
+    if (window._debugPlayerInvuln || _sagUnionActive()) return;
 
     if (playerAbsoluteShield) {
         playerAbsoluteShield = false;
@@ -74,7 +74,7 @@ function loseLife(cause) {
 // effect on "did the player actually get hit" (e.g. Goliath's on-hit
 // silence) need this instead of assuming every call costs a life.
 function playerTakesHit(attacker) {
-    if (window._debugPlayerInvuln) return false;
+    if (window._debugPlayerInvuln || _sagUnionActive()) return false;
 
     // Dream Realm: 20% chance to negate a hit while active
     if (_hasBuff('coi_mong') && performance.now() < (window._coiMongEndTime || 0)) {
@@ -505,6 +505,8 @@ function update(rawDeltaTime) {
     const timeScale = skillShiftActive ? 0.15 : 1.0;
     const deltaTime = rawDeltaTime * timeScale; // Bẻ cong deltaTime vật lý
     const dt = deltaTime / 16.67;
+    // hostile updates use these, so the player keeps full speed while the world is held back
+    const foeMs = deltaTime * _sagFoeScale(), foeDt = foeMs / 16.67;
 
     if (typeof _advanceVfxClock === 'function') _advanceVfxClock(deltaTime);
     _marchBeginFrame(deltaTime);
@@ -587,7 +589,7 @@ function update(rawDeltaTime) {
 
     bossShockwaves.forEach(wave => {
         if (!wave.active) return;
-        wave.radius += wave.speed * dt;
+        wave.radius += wave.speed * foeDt;
 
         if (wave._isBTMWave) {
             // BTM final shockwave: 10 + 99% MaxHP, bypasses ALL shields/Iron Body
@@ -749,7 +751,7 @@ function update(rawDeltaTime) {
     raphaelLasers.forEach(laser => {
         if (!laser.fired) {
             if (laser.owner && laser.owner._thanMenhFrozen) return; // telegraph holds while Raphael is stone
-            laser.delay -= deltaTime;
+            laser.delay -= foeMs;
             if (laser.delay <= 0) {
                 laser.fired = true;
                 laser.duration = 200;
@@ -875,7 +877,7 @@ function update(rawDeltaTime) {
     if (typeof _thaelisLaneSlowMult === 'function') _dimBreakMult = Math.min(_dimBreakMult, _thaelisLaneSlowMult());
     if (typeof _marchosiasShockSlowMult === 'function') _dimBreakMult = Math.min(_dimBreakMult, _marchosiasShockSlowMult());
     _dimBreakMult = Math.min(_dimBreakMult, _marchRainSlowMult(deltaTime));
-    _updateMarchosiasRain(deltaTime);
+    _updateMarchosiasRain(foeMs);
 
     const _xBeforeMove = player.x;
     // A phone's play area is narrow enough that full speed crosses most of
@@ -884,7 +886,7 @@ function update(rawDeltaTime) {
     // phone widens the world by _hudScale, so the ship speeds up by the same
     // ratio and still crosses the screen in the same time.
     const _phoneMoveMult = window._deviceTier === 'phone' ? 0.90 * (window._hudScale || 1) : 1;
-    const _muiCCImm = typeof _muiPlayerCCImmune === 'function' && _muiPlayerCCImmune();
+    const _muiCCImm = _sagUnionActive() || (typeof _muiPlayerCCImmune === 'function' && _muiPlayerCCImmune());
     if (_muiCCImm) { _dimBreakMult = 1.0; _wisdomOrbSpeedMult = 1.0; player._silenced = false; player._rooted = false; }
     const _muiMoveMult = typeof _muiMoveSpeedMult === 'function' ? _muiMoveSpeedMult() : 1;
     const _effNullSlow = _muiCCImm ? 1.0 : _nullSlashSpeedMult;
@@ -1079,6 +1081,7 @@ function update(rawDeltaTime) {
     for (let i = enemies.length - 1; i >= 0; i--) {
         let enemy = enemies[i];
         if (enemy && enemy._debugStill) { enemy.x = enemy._stillX; enemy.y = enemy._stillY; } // debug console: pinned enemies stay put
+        const deltaTime = foeMs, dt = foeDt;
         const capMoveX = enemy.x, capMoveY = enemy.y;
         const _dauPinned = enemy._dauPinEnd > currentTime && typeof _dauPinAllowed === 'function' && _dauPinAllowed(enemy);
         const _dauPinX = enemy.x, _dauPinY = enemy.y;
@@ -2251,7 +2254,7 @@ function update(rawDeltaTime) {
     if (bullets.length > _BULLET_CAP) bullets.splice(0, bullets.length - _BULLET_CAP);
     _profChk3.push(performance.now());
 
-    updateMarchosiasBlades(deltaTime);
+    updateMarchosiasBlades(foeMs);
     const _enemyGrid = _buildEnemyGrid();
     _profChk3.push(performance.now());
     _gridCandidates.length = 0;
@@ -2598,9 +2601,9 @@ function update(rawDeltaTime) {
     updateTeslaCoils(deltaTime, currentTime); _profChk2.push(performance.now());
     updateTeslaBolts(deltaTime, currentTime);
     _profChk2.push(performance.now());
-    updateThaelisWaves(deltaTime);
-    updateRaphaelWisdomOrbs(deltaTime); _profChk2.push(performance.now());
-    updateRaphaelWisdomZones(deltaTime); _profChk2.push(performance.now());
+    updateThaelisWaves(foeMs);
+    updateRaphaelWisdomOrbs(foeMs); _profChk2.push(performance.now());
+    updateRaphaelWisdomZones(foeMs); _profChk2.push(performance.now());
     if (_profChk2[_profChk2.length - 1] - _profChk2[0] > 60) {
         const _labels2 = ['vulnWindows', 'soulReaverDoT', 'skillA', 'solArrows', 'shadowTwin', 'shadowOrbs', 'dimRifts', 'scatteredProj', 'spirits', 'bladeArc', 'spiritBullets', 'photoBrangs', 'skillD', 'skillF', 'energyOrbs', 'teslaCoils', 'marchosiasBlades', 'raphaelWisdomOrbs', 'raphaelWisdomZones'];
         const _parts2 = [];
@@ -2613,6 +2616,7 @@ function update(rawDeltaTime) {
     // Update Leviathan handled inside enemies for loop above
 
     _piscesUpdate(deltaTime);
+    _sagUpdate(deltaTime);
 
     _profChk.push(performance.now()); // end of updateSkillA/D/F/spirits/etc. batch
     // Goliath Absolute Verdict orb (independent object) — xuyên phá, không
@@ -2621,9 +2625,9 @@ function update(rawDeltaTime) {
     if (window._goliathOrbs && window._goliathOrbs.length) {
         window._goliathOrbs = window._goliathOrbs.filter(orb => {
             const capX = orb.x, capY = orb.y;
-            orb.life -= deltaTime;
-            orb.x += orb.vx * (deltaTime / 1000) * _tdBulletSpeed;
-            orb.y += orb.vy * (deltaTime / 1000) * _tdBulletSpeed;
+            orb.life -= foeMs;
+            orb.x += orb.vx * (foeMs / 1000) * _tdBulletSpeed;
+            orb.y += orb.vy * (foeMs / 1000) * _tdBulletSpeed;
             _capStopProjectile(orb, capX, capY, 'skill', true, 108);
             if (orb.life <= 0 || orb.x < -100 || orb.x > canvas.width + 100 || orb.y < -100 || orb.y > canvas.height + 100) return false;
             if (!orb._hitPlayer && Math.hypot(orb.x - player.x, orb.y - player.y) < 108 + (player.hitRadius || 15)) {
@@ -2654,9 +2658,9 @@ function update(rawDeltaTime) {
     // Goliath Joker (Marchosias copy) sword projectiles (independent objects)
     if (window._goliathSwords && window._goliathSwords.length) {
         window._goliathSwords = window._goliathSwords.filter(sw => {
-            sw.life -= deltaTime;
-            sw.x += sw.vx * (deltaTime / 1000) * _tdBulletSpeed;
-            sw.y += sw.vy * (deltaTime / 1000) * _tdBulletSpeed;
+            sw.life -= foeMs;
+            sw.x += sw.vx * (foeMs / 1000) * _tdBulletSpeed;
+            sw.y += sw.vy * (foeMs / 1000) * _tdBulletSpeed;
             if (sw.life <= 0 || sw.x < -50 || sw.x > canvas.width + 50 || sw.y < -50 || sw.y > canvas.height + 50) return false;
             if (Math.hypot(sw.x - player.x, sw.y - player.y) < (sw.radius || 88) + (player.hitRadius || 15)) {
                 const _yHitsAlready = (sw.hitEnemies || []).length;
@@ -2690,9 +2694,9 @@ function update(rawDeltaTime) {
     if (window._goliathMeteors && window._goliathMeteors.length) {
         window._goliathMeteors = window._goliathMeteors.filter(m => {
             const capX = m.x, capY = m.y;
-            m.life -= deltaTime;
-            m.x += m.vx * (deltaTime / 1000) * _tdBulletSpeed;
-            m.y += m.vy * (deltaTime / 1000) * _tdBulletSpeed;
+            m.life -= foeMs;
+            m.x += m.vx * (foeMs / 1000) * _tdBulletSpeed;
+            m.y += m.vy * (foeMs / 1000) * _tdBulletSpeed;
             _capStopProjectile(m, capX, capY, 'skill', true, 46);
             if (m.life <= 0 || m.x < -80 || m.x > canvas.width + 80 || m.y < -80 || m.y > canvas.height + 80) return false;
             if (Math.hypot(m.x - player.x, m.y - player.y) < 46 + (player.hitRadius || 15)) {
@@ -2863,7 +2867,7 @@ function update(rawDeltaTime) {
     // (matched by ownerRef, since multiple Leviathans could die at once).
     const _levDeathLasersBefore = window._levDeathLasers;
     window._levDeathLasers = window._levDeathLasers.filter(laser => {
-        laser.elapsed = (laser.elapsed || 0) + deltaTime;
+        laser.elapsed = (laser.elapsed || 0) + foeMs;
         const warnTime = laser.warnTime || 1200;
         const activeTime = laser.activeTime || 800;
         const isActive = laser.elapsed >= warnTime;
@@ -3000,9 +3004,9 @@ function update(rawDeltaTime) {
     // Veilshroud echo explosion zones
     if (!window._veilshroudExplosions) window._veilshroudExplosions = [];
     if (window._veilshroudExplosions.length) window._veilshroudExplosions = window._veilshroudExplosions.filter(ez => {
-        ez.life -= deltaTime;
-        ez._shockwaveAge = (ez._shockwaveAge || 0) + deltaTime;
-        ez.tickTimer += deltaTime;
+        ez.life -= foeMs;
+        ez._shockwaveAge = (ez._shockwaveAge || 0) + foeMs;
+        ez.tickTimer += foeMs;
         if (ez.tickTimer >= ez.tickInterval) {
             ez.tickTimer -= ez.tickInterval;
             ez.hitPlayerThisTick = false;
@@ -3025,7 +3029,7 @@ function update(rawDeltaTime) {
         return ez.life > 0;
     });
 
-    if (typeof _updateUrielEffects === 'function') _updateUrielEffects(deltaTime);
+    if (typeof _updateUrielEffects === 'function') _updateUrielEffects(foeMs);
     if (typeof _urielBarrierSwallow === 'function') _urielBarrierSwallow();
 
     _profChk.push(performance.now()); // end of leviathan beams/veilshroud fx tail
@@ -3716,6 +3720,7 @@ function startGame() {
 
     spiritBullets = []; spiritParticles = []; bladeArcProjectiles = []; spiritSpinners = [];
     window._pendingBlades = [];
+    _sagReset();
     playerClones = []; sentinels = []; killCountForPassive = 0;
     spirits = []; deathStar = null;
     window.skillDSpaceships = []; window.skillDLasers = []; window.skillDBolts = [];

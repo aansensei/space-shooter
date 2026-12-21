@@ -241,7 +241,7 @@ window._pixiRender       = null;
         let budget = Math.min(40, _TRAIL_CAP - _trails.length);
         for (let i = 0; i < bullets.length && budget > 0; i++, budget--) {
             const b = bullets[i];
-            if (b.type === 'sentinel_special') continue; // its sprite carries its own gold tail
+            if (b.type === 'sentinel_special' || b._sagArc) continue; // their sprites carry their own glow
             _trails.push({ x: b.x, y: b.y, alpha: 0.38, size: Math.max(2, b.size * 0.45) });
         }
     }

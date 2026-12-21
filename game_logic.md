@@ -263,6 +263,20 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
 
 ---
 
+**Sagittarius sigil**
+
+- **Twin Blades:** the Spirit's Blade Arc fires 2 blades, Phōtokrystos throws 3 boomerangs, Skill F throws 2 boomerangs, auto fire throws an arc blade (34.5% ATK) every 7th volley and the Spinner doubles its mini blades. Every blade and boomerang hit slows by 30% for 2s. Nothing pulls.
+- **Eight Stars, charging:** a blade or boomerang cut lights 1 star, at most one every 1.5s.
+- **Eight Stars, the union:** with 8 stars, S fuses the ship with the Spirit, even while S is cooling down or the ship is silenced. It waits for a Spirit finale or Phōtokrystos beam to finish. The Spirit's own clocks pause.
+  - 0.6s intro, then 6s. Each kill adds 0.5s, up to 3s more.
+  - The player is invincible and immune to crowd control, and enemy bullets within 260px are cleared at the start.
+  - Enemies, enemy bullets, hostile zones and spawns run at half speed. Skill Shift's slowdown does not stack with it. Boss cooldowns timed by the clock are not slowed.
+  - Auto fire turns into small piercing crescents: 10% ATK each.
+  - Every 0.12s, 2 homing star arrows: 16% ATK + 0.25% Max HP true damage.
+  - Union hits ignore every per-hit damage cap. Shields, damage reduction, Iron Body and boss phase changes still apply.
+  - It ends with one great arrow into the strongest enemy (125% ATK + 6% Max HP) that splits into 6 shards of 16% ATK.
+  - No stars are lit during the union or for 10s after it.
+
 **Passive: Primeval Creation**
 
 Every time the Spirit (or its attacks) kills an enemy, it charges a **mana meter** displayed on the Skill S button: **+2% per spirit kill**, **+1.25% per kill from any other source**. At **100%**, press S again to transform the Spirit into **Phōtokrystos**. Cannot activate if the Spirit has already entered its Finale. The meter resets if the Spirit enters Finale without transformation.
@@ -279,7 +293,7 @@ Phōtokrystos replaces the normal Spirit when Primeval Creation activates. A sum
 
 **Normal Attack** — Every **42ms** (+20% fire rate), fires **3 homing bullets** all tracking the nearest targets: **14.4% ATK** each. All attacks destroy enemy bullets on contact, apply Glory×1.55 and Vulnerability (15% chance).
 
-**Skill: Boomerang** — Every 6 volleys, throws **2 spinning boomerangs** that chain all enemies: **57.5% ATK + 2% Max HP (True Damage)** per hit. Any contact — even a glancing blow — deals damage (re-hittable every 200ms). Destroys enemy bullets along path. If no enemies are present when the volley triggers, the throw is queued (up to **5 pending**). Maximum **10 boomerangs** on screen simultaneously — if the cap is reached, the oldest active boomerang is recalled to make room. Instead of disappearing, boomerangs **fly back to Phōtokrystos** after 2 bounces or when their lifetime expires (return speed is **60% faster** than flight speed). Back to Motherland instantly recalls all active boomerangs.
+**Skill: Boomerang.** Every 6 volleys, throws **2 spinning boomerangs** (3 with Twin Blades) that chain all enemies: **57.5% ATK + 2% Max HP (True Damage)** per hit. Any contact (even a glancing blow) deals damage (re-hittable every 200ms). Destroys enemy bullets along path. If no enemies are present when the volley triggers, the throw is queued (up to **5 pending**). Maximum **10 boomerangs** on screen simultaneously, if the cap is reached, the oldest active boomerang is recalled to make room. Instead of disappearing, boomerangs **fly back to Phōtokrystos** after 2 bounces or when their lifetime expires (return speed is **60% faster** than flight speed). Back to Motherland instantly recalls all active boomerangs.
 
 **Passive: Danger? Not Today!** — Triggers when any enemy comes within **170px of the player** or within **170px of the bottom boundary**. Phōtokrystos halts all attacks and aims for **100ms**, continuously re-locking onto the nearest threatening enemy each frame. It then unleashes a **2-second primeval laser beam** that sweeps **±20°** around the locked angle — the beam extends to the screen edge and **instantly destroys every enemy it touches**, bypassing all shields, Iron Body, and invulnerability. Allies are unaffected. Each enemy killed by the beam produces a burst effect. After firing, Phōtokrystos suffers **−20% damage output for 3 seconds** from primeval energy exhaustion. The **10-second cooldown begins after the beam ends**.
 

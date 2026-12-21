@@ -289,7 +289,15 @@ function drawSkillButtons() {
     const _photo = spirits.find(s2 => s2.isPhotokrystos && !s2._done);
     const _normalSpirit = spirits.find(s2 => !s2.isPhotokrystos && !s2.isFinishing);
     const _anySpiritAlive = spirits.length > 0;
-    if (_photo) {
+    if (window._sagUnionView.phase !== 'off') {
+        const _su = window._sagUnionView, _suReady = _su.phase === 'ready';
+        _pill(rowY(2), 'S', _suReady ? '#ffd98a' : '#EF9F27', {
+            slot: 'S', active: !_suReady, activeLabel: 'UNION',
+        });
+        if (_suReady) _pillReadyWash(rowY(2), [
+            [0, 'rgba(40,24,0,1)'], [0.5, 'rgba(239,159,39,1)'], [1, 'rgba(255,244,214,1)'],
+        ]);
+    } else if (_photo) {
         const _combatAge = _photo._combatStartTime ? (gameElapsedTime - _photo._combatStartTime) : 0;
         const _photoRemain = Math.max(0, 40000 - _combatAge);
         _pill(rowY(2), 'S', '#10B981', {

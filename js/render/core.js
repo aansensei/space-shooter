@@ -2594,6 +2594,7 @@ function draw(deltaTime) {
         marchosiasBlades.forEach(_drawMarchoBlade);
         if (typeof _drawThaelisWaves === 'function') _drawThaelisWaves();
         scatteredProjectiles.forEach(drawScatteredProjectile);
+        if (typeof _sagFxDrawUnder === 'function') _sagFxDrawUnder(ctx);
         _drawDimensionalRiftsCtx(); // always on ctx, drawn before enemies so rift appears behind them
         // A Phantom Portal is scenery: it sits under every bullet, ship and enemy
         enemies.forEach(e => { if (e.type === 'veilshroud_echo') drawEnemy(e); });
@@ -2646,6 +2647,8 @@ function draw(deltaTime) {
         if (typeof _libraEyeDrawOverlay === 'function') _libraEyeDrawOverlay();
         if (typeof drawSkillAEntityOverlays === 'function') drawSkillAEntityOverlays();
         if (typeof drawSkillAVfx === 'function') drawSkillAVfx();
+        if (typeof _sagFxDrawArrows === 'function') _sagFxDrawArrows(ctx);
+        if (typeof _sagFxDrawOver === 'function') _sagFxDrawOver(ctx);
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
         if (window._usePixi && window._pixiDrawBullets) {
             const _pxbT0 = performance.now();
@@ -2655,7 +2658,7 @@ function draw(deltaTime) {
         } else {
             spiritBullets.forEach(drawSpiritBullet);
         }
-        spirits.forEach(drawSpirit);
+        if (!_sagUnionActive()) spirits.forEach(drawSpirit);
         photoBrangs.forEach(drawPhotoBrang);
         if (primevalSummonEffect) drawPrimevalSummonEffect(primevalSummonEffect);
         if (typeof _drawSkillSVfx === 'function') _urielDrawCut(_drawSkillSVfx);
@@ -2684,6 +2687,7 @@ function draw(deltaTime) {
         if (!(window.Zenith && window.Zenith.hidesCombatPlayer())) {
             drawPlayer();
             if (typeof drawSigilShipUpgrades === 'function') drawSigilShipUpgrades();
+            if (typeof _sagFxDrawShip === 'function') _sagFxDrawShip(ctx);
         }
         _capReserveRingSpace();
         _tyReserveRingSpace();
