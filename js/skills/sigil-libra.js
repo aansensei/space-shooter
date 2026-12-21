@@ -120,6 +120,24 @@ function _pickDensestEnemy() {
     return best;
 }
 
+// Radians per reference frame the demon eye may bend a flying arrow toward its mark.
+const SOL_ARROW_TURN = 0.07;
+
+function _solArrowTargetLost(t) {
+    return !t || t.hp <= 0 || !!t._markedForDeath || !!t.inCoronation || !!t._stealthed || !enemies.includes(t);
+}
+
+// The demon eye gives an arrow a new mark once its own is gone: the toughest enemy for the big arrow,
+// the nearest one for a small arrow so its turn stays short. Null when nothing else can be hit.
+function _solArrowRetarget(arrow) {
+    const pool = _solArrowValidTargets().filter(e => !e._stealthed && !arrow.hitEnemies.has(e));
+    if (!pool.length) return null;
+    const score = arrow.isPrimary
+        ? e => e.hp + (e.shield || 0)
+        : e => -Math.hypot(e.x - arrow.x, e.y - arrow.y);
+    return pool.reduce((a, b) => score(a) >= score(b) ? a : b);
+}
+
 // Dark Fantasy ink-wash redesign: visual tuning shared between this file
 // (particle/bloom spawning below) and the draw code in render/skill-a.js.
 // vecScale feeds the arrowhead's own ctx.scale() for its bezier shape;
@@ -374,16 +392,9 @@ function updateSolArrows(deltaTime) {
                 _spawnSolArrowFlash(player.x, player.y, 90 * glowT, 'rgba(180, 0, 10, 0.2)');
             }
             if (now - arrow.windupStart >= arrow.windupDuration) {
-                // Target can die mid-windup (500ms is plenty of time for
-                // something else to finish it off). Don't just eat the
-                // stack - a dead enemy object still holds its last real x/y
-                // (splicing it out of `enemies` doesn't erase its own
-                // fields), so fire the shot toward where it last stood
-                // instead of silently deleting it. It won't get the big
-                // explode-on-target hit since nothing in `enemies` still
-                // equals arrow.target, but it can still pierce through
-                // whatever else is standing in that direction rather than
-                // wasting the whole volley slot.
+                // A mark lost mid-windup is replaced. With nothing else to aim at, the shot still
+                // flies to where the old mark last stood and pierces whatever is in the way.
+                if (_solArrowTargetLost(arrow.target)) arrow.target = _solArrowRetarget(arrow) || arrow.target;
                 if (!arrow.target || !Number.isFinite(arrow.target.x) || !Number.isFinite(arrow.target.y) || arrow.target._stealthed) {
                     window._solArrows.splice(i, 1);
                     continue;
@@ -405,6 +416,30 @@ function updateSolArrows(deltaTime) {
             continue;
         }
         if (arrow.state === 'flying') {
+            if (_solArrowTargetLost(arrow.target)) {
+                // the eye snaps the arrow straight onto its new mark
+                const next = _solArrowRetarget(arrow);
+                if (next) {
+                    const speed = Math.hypot(arrow.vx, arrow.vy);
+                    const a = Math.atan2(next.y - arrow.y, next.x - arrow.x);
+                    arrow.target = next;
+                    arrow.vx = Math.cos(a) * speed;
+                    arrow.vy = Math.sin(a) * speed;
+                    _spawnSolArrowFlash(arrow.x, arrow.y, arrow.isPrimary ? 90 : 55, 'rgba(255, 60, 60, 0.85)');
+                }
+            } else {
+                // bend after a moving mark, but never turn back for one the arrow has already passed
+                const heading = Math.atan2(arrow.vy, arrow.vx);
+                let off = Math.atan2(arrow.target.y - arrow.y, arrow.target.x - arrow.x) - heading;
+                off = Math.atan2(Math.sin(off), Math.cos(off));
+                if (Math.abs(off) < Math.PI / 2) {
+                    const max = SOL_ARROW_TURN * dt;
+                    const a = heading + Math.max(-max, Math.min(max, off));
+                    const speed = Math.hypot(arrow.vx, arrow.vy);
+                    arrow.vx = Math.cos(a) * speed;
+                    arrow.vy = Math.sin(a) * speed;
+                }
+            }
             const _marchAx = arrow.x, _marchAy = arrow.y;
             arrow.x += arrow.vx * dt;
             arrow.y += arrow.vy * dt;
