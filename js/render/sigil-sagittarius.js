@@ -29,12 +29,11 @@ const _SAG_SILK_STRANDS = [
     { src: 2, ox: -34, oy: 15, len: 0.34, w: 2.8, ph: 2.8, ang: 2.32, col: 'rgba(100,255,160,' }
 ];
 
+const _SAG_AIM_DASH=[7,7],_SAG_EMPTY_DASH=[];
 const _SAG_BASE_AIM = -68 * Math.PI / 180;
 const _SAG_AIM_MIN = -115 * Math.PI / 180;
 const _SAG_AIM_MAX = 0;
 
-// Wing ribbons the ship wears while fused.
-const _SAG_WING_COLS = ['rgba(255,255,255,', 'rgba(200,255,220,', 'rgba(100,255,160,', 'rgba(255,224,150,'];
 // The archer stays whole for this long after the hit, then dissolves over the rest of the outro.
 const _SAG_HOLD_MS = 400;
 
@@ -42,6 +41,13 @@ const _SAG_FX_CAP = 64;
 const _SAG_PT_CAP = 144;
 const _SAG_RIFT_CAP = 48;
 const _SAG_ARROW_TRAIL_LEN = 7;
+const _SAG_TRAIL_SLOTS=96;
+const _sagTrailX=new Array(_SAG_TRAIL_SLOTS),_sagTrailY=new Array(_SAG_TRAIL_SLOTS);
+let _sagTrailCursor=0;
+for(let i=0;i<_SAG_TRAIL_SLOTS;i++){
+    _sagTrailX[i]=new Float32Array(_SAG_ARROW_TRAIL_LEN);
+    _sagTrailY[i]=new Float32Array(_SAG_ARROW_TRAIL_LEN);
+}
 
 // Fast deterministic PRNG for baking nebula stars and spawning motes without garbage.
 let _sagRng = 0x51a7f3c9;
@@ -246,37 +252,28 @@ function _sagMakeCanvas(w, h) {
 
 // Anatomical silhouette paths in normalized archer units (100 units = full height, origin at chest).
 
+function _sagPathFarLegs(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(-36,16); ctx.bezierCurveTo(-43,24,-40,31,-35,36);
+    ctx.bezierCurveTo(-39,43,-43,49,-45,56); ctx.lineTo(-40,56);
+    ctx.bezierCurveTo(-35,48,-30,42,-28,33); ctx.quadraticCurveTo(-27,22,-36,16); ctx.closePath();
+    ctx.moveTo(16,13); ctx.bezierCurveTo(27,9,35,0,40,0);
+    ctx.bezierCurveTo(44,1,40,12,33,22); ctx.lineTo(29,21);
+    ctx.bezierCurveTo(33,14,36,8,37,4); ctx.quadraticCurveTo(29,14,18,20); ctx.closePath();
+}
+
 function _sagPathHorse(ctx) {
     ctx.beginPath();
-    // Back waist blending into arched equine croup.
-    ctx.moveTo(-7, 8);
-    ctx.bezierCurveTo(-18, 7, -30, 7, -36, 14);
-    // Muscular hindquarters down to far hind hock and slender tapered hoof.
-    ctx.bezierCurveTo(-41, 20, -40, 29, -35, 36);
-    ctx.bezierCurveTo(-39, 43, -43, 49, -45, 56);
-    ctx.lineTo(-40, 56);
-    ctx.bezierCurveTo(-36, 48, -32, 42, -29, 36);
-    // Near hind leg descending dynamically.
-    ctx.bezierCurveTo(-27, 42, -25, 49, -22, 57);
-    ctx.lineTo(-17, 56);
-    ctx.bezierCurveTo(-19, 47, -20, 39, -19, 32);
-    // Athletic flank and belly sweeping upward into deep equine chest.
-    ctx.bezierCurveTo(-10, 29, 2, 28, 12, 23);
-    // Near rearing foreleg (raised knee, gracefully tucked hoof).
-    ctx.bezierCurveTo(18, 25, 24, 24, 28, 20);
-    ctx.bezierCurveTo(25, 27, 21, 33, 17, 38);
-    ctx.lineTo(21, 39);
-    ctx.bezierCurveTo(27, 33, 33, 25, 34, 18);
-    ctx.bezierCurveTo(34, 14, 28, 13, 22, 13);
-    // Far rearing foreleg (lifted higher and reaching forward).
-    ctx.bezierCurveTo(27, 11, 33, 8, 37, 4);
-    ctx.bezierCurveTo(35, 11, 32, 17, 29, 21);
-    ctx.lineTo(33, 22);
-    ctx.bezierCurveTo(38, 16, 42, 8, 42, 1);
-    ctx.bezierCurveTo(41, -3, 33, -1, 23, 4);
-    // Broad equine chest curving into front waist.
-    ctx.bezierCurveTo(18, 2, 13, 4, 9, 7);
-    ctx.closePath();
+    ctx.moveTo(-7,8); ctx.bezierCurveTo(-18,7,-30,7,-36,14);
+    ctx.bezierCurveTo(-40,20,-37,29,-29,32);
+    ctx.bezierCurveTo(-27,42,-25,49,-22,57); ctx.lineTo(-17,56);
+    ctx.bezierCurveTo(-19,47,-20,39,-19,32);
+    ctx.bezierCurveTo(-10,29,2,28,12,23);
+    ctx.bezierCurveTo(18,25,24,24,28,20);
+    ctx.bezierCurveTo(25,27,21,33,17,38); ctx.lineTo(21,39);
+    ctx.bezierCurveTo(27,33,33,25,34,18);
+    ctx.bezierCurveTo(34,14,28,13,22,13);
+    ctx.bezierCurveTo(18,2,13,4,9,7); ctx.closePath();
 }
 
 function _sagPathTorso(ctx) {
@@ -308,13 +305,13 @@ function _sagPathHead(ctx) {
 }
 
 function _sagPathBowArm(ctx) {
-    // Oriented along +X axis from front shoulder (0, 0) to bow grip (+31, 0).
     ctx.beginPath();
-    ctx.moveTo(-2, -3.8);
-    ctx.bezierCurveTo(6, -4.6, 16, -3.2, 30, -2.0);
-    ctx.bezierCurveTo(33, -1.6, 33, 2.0, 30, 2.4);
-    ctx.bezierCurveTo(16, 3.2, 6, 4.4, -2, 3.6);
-    ctx.bezierCurveTo(-4.5, 1.8, -4.5, -1.8, -2, -3.8);
+    ctx.moveTo(-2,-4.1); ctx.bezierCurveTo(5,-5.2,11,-3.9,16,-2.9);
+    ctx.bezierCurveTo(21,-3.4,26,-2.7,28,-2);
+    ctx.quadraticCurveTo(29,-4,32,-3.1); ctx.quadraticCurveTo(34,-1,32.7,1.7);
+    ctx.quadraticCurveTo(31.6,3.8,28,2.5);
+    ctx.bezierCurveTo(23,3.4,20,3.9,16,2.9);
+    ctx.bezierCurveTo(9,4.8,4,5,-2,3.6); ctx.quadraticCurveTo(-5.5,0,-2,-4.1);
     ctx.closePath();
 }
 
@@ -336,161 +333,122 @@ function _sagPathDrawArm(ctx) {
 
 // Fill a silhouette with layered nebula clouds, internal starfield, and dual amber-gold rim light.
 function _sagPaintNebulaPart(ctx, pathFn, bounds, scale, rimOnly) {
+    const far = pathFn === _sagPathFarLegs;
+    const bw = bounds.x1-bounds.x0, bh = bounds.y1-bounds.y0;
     ctx.save();
-
     if (!rimOnly) {
-        ctx.save();
-        pathFn(ctx);
-        ctx.clip();
-
-        // Base deep indigo-violet body fill (total opacity kept <= 0.55).
-        const gBase = ctx.createLinearGradient(bounds.x0, bounds.y0, bounds.x1, bounds.y1);
-        gBase.addColorStop(0, 'rgba(26, 31, 92, 0.50)');
-        gBase.addColorStop(0.55, 'rgba(59, 42, 122, 0.46)');
-        gBase.addColorStop(1, 'rgba(18, 52, 88, 0.42)');
-        ctx.fillStyle = gBase;
-        ctx.fillRect(bounds.x0 - 4, bounds.y0 - 4, (bounds.x1 - bounds.x0) + 8, (bounds.y1 - bounds.y0) + 8);
-
-        // Layered radial nebula patches in indigo, violet, teal, and subtle celestial blue.
-        const bw = bounds.x1 - bounds.x0;
-        const bh = bounds.y1 - bounds.y0;
-        const cloudColors = [
-            ['rgba(59, 42, 122, 0.36)', 'rgba(59, 42, 122, 0)'],
-            ['rgba(24, 112, 130, 0.30)', 'rgba(24, 112, 130, 0)'],
-            ['rgba(26, 31, 92, 0.38)', 'rgba(26, 31, 92, 0)'],
-            ['rgba(143, 211, 255, 0.22)', 'rgba(143, 211, 255, 0)'],
-            ['rgba(98, 56, 165, 0.28)', 'rgba(98, 56, 165, 0)']
+        ctx.save(); pathFn(ctx); ctx.clip();
+        const base = ctx.createLinearGradient(bounds.x0,bounds.y0,bounds.x1,bounds.y1);
+        base.addColorStop(0,'#28476f'); base.addColorStop(0.28,'#456292');
+        base.addColorStop(0.55,'#33245e'); base.addColorStop(0.86,'#14374a'); base.addColorStop(1,'#111a35');
+        ctx.globalAlpha = far ? 0.38 : 0.78;
+        ctx.fillStyle=base; ctx.fillRect(bounds.x0,bounds.y0,bw,bh);
+        const tones=[
+            ['rgba(126,158,255,0.65)','rgba(126,158,255,0)'],
+            ['rgba(44,215,190,0.55)','rgba(44,215,190,0)'],
+            ['rgba(156,90,220,0.65)','rgba(156,90,220,0)'],
+            ['rgba(5,13,43,0.72)','rgba(5,13,43,0)'],
+            ['rgba(255,204,138,0.45)','rgba(255,204,138,0)']
         ];
-        for (let i = 0; i < 11; i++) {
-            const cx = bounds.x0 + _sagRand() * bw;
-            const cy = bounds.y0 + _sagRand() * bh;
-            const r = Math.max(bw, bh) * (0.20 + _sagRand() * 0.28);
-            const c = cloudColors[i % cloudColors.length];
-            const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-            gr.addColorStop(0, c[0]);
-            gr.addColorStop(1, c[1]);
-            ctx.fillStyle = gr;
-            ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.fill();
+        ctx.globalAlpha=far?0.32:0.88;
+        for(let i=0;i<15;i++){
+            const x=bounds.x0+_sagRand()*bw, y=bounds.y0+_sagRand()*bh;
+            const r=Math.max(bw,bh)*(0.12+_sagRand()*0.28);
+            const cloud=ctx.createRadialGradient(x,y,0,x,y,r);
+            cloud.addColorStop(0,tones[i%tones.length][0]); cloud.addColorStop(1,tones[i%tones.length][1]);
+            ctx.fillStyle=cloud; ctx.fillRect(x-r,y-r,2*r,2*r);
         }
-
-        // Sprinkle tiny stars inside the nebula silhouette.
-        const starCount = Math.max(14, Math.floor((bw * bh) * 0.045));
-        for (let i = 0; i < starCount; i++) {
-            const sx = bounds.x0 + _sagRand() * bw;
-            const sy = bounds.y0 + _sagRand() * bh;
-            const sr = 0.26 + _sagRand() * 0.50;
-            const a = 0.32 + _sagRand() * 0.55;
-            ctx.fillStyle = (i % 4 === 0)
-                ? 'rgba(255, 246, 220, ' + a.toFixed(2) + ')'
-                : 'rgba(180, 225, 255, ' + a.toFixed(2) + ')';
-            ctx.beginPath();
-            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-            ctx.fill();
+        // A directional ridge and a dark underside give the limbs volume.
+        const shade=ctx.createLinearGradient(bounds.x0,bounds.y0,bounds.x0+bw*0.22,bounds.y1);
+        shade.addColorStop(0,'rgba(226,246,255,0.55)'); shade.addColorStop(0.24,'rgba(130,225,228,0.16)');
+        shade.addColorStop(0.56,'rgba(40,22,79,0)'); shade.addColorStop(1,'rgba(2,8,26,0.78)');
+        ctx.fillStyle=shade; ctx.fillRect(bounds.x0,bounds.y0,bw,bh);
+        if(!far){
+            const sculpt=(x,y,r,light,dark)=>{
+                const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+                glow.addColorStop(0,light);glow.addColorStop(.56,dark);glow.addColorStop(1,'rgba(29,44,80,0)');
+                ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r);
+            };
+            if(pathFn===_sagPathHorse){
+                sculpt(-27,17,12,'rgba(189,248,237,.55)','rgba(74,169,190,.20)');
+                sculpt(14,13,11,'rgba(177,218,255,.56)','rgba(73,139,204,.23)');
+                sculpt(-5,26,16,'rgba(6,13,45,.65)','rgba(24,28,70,.33)');
+            }else if(pathFn===_sagPathTorso){
+                sculpt(-7,-10,8,'rgba(191,232,251,.60)','rgba(100,112,210,.22)');
+                sculpt(8,-10,8,'rgba(209,243,241,.55)','rgba(77,160,189,.20)');
+                sculpt(0,5,8,'rgba(17,23,63,.68)','rgba(41,39,87,.30)');
+            }else if(pathFn===_sagPathHead){
+                sculpt(3,-9,7,'rgba(255,230,174,.72)','rgba(136,173,206,.20)');
+                sculpt(-5,-9,7,'rgba(120,129,235,.60)','rgba(48,80,169,.24)');
+            }else if(pathFn===_sagPathBowArm||pathFn===_sagPathDrawArm){
+                sculpt(pathFn===_sagPathBowArm?30:0,0,4.7,'rgba(255,230,175,.79)','rgba(189,218,228,.30)');
+            }
         }
-
-        ctx.restore();
+        ctx.globalAlpha=far?0.25:0.67;
+        for(let i=0,n=Math.max(12,Math.floor(bw*bh*0.085));i<n;i++){
+            const x=bounds.x0+_sagRand()*bw,y=bounds.y0+_sagRand()*bh,r=0.10+_sagRand()*0.42;
+            ctx.fillStyle=i%5===0?'#ffe4ae':'#c2eaff';
+            ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=far?0.25:0.78;
+        ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(190,243,250,0.68)';ctx.lineWidth=0.68;
+        ctx.beginPath();
+        if(pathFn===_sagPathHorse){
+            ctx.moveTo(-35,17);ctx.bezierCurveTo(-26,8,-14,12,-7,20);
+            ctx.moveTo(-31,26);ctx.quadraticCurveTo(-22,17,-19,32);
+            ctx.moveTo(-18,29);ctx.bezierCurveTo(-3,25,9,21,14,12);
+            ctx.moveTo(13,16);ctx.quadraticCurveTo(21,11,29,18);
+            ctx.moveTo(-25,41);ctx.lineTo(-20,53);ctx.moveTo(28,25);ctx.lineTo(20,35);
+        }else if(pathFn===_sagPathTorso){
+            ctx.moveTo(-12,-12);ctx.quadraticCurveTo(-5,-15,0,-9);ctx.quadraticCurveTo(6,-16,12,-12);
+            ctx.moveTo(0,-10);ctx.bezierCurveTo(-2,-3,2,3,0,10);
+            ctx.moveTo(-7,-6);ctx.quadraticCurveTo(-2,-3,-1,-2);ctx.moveTo(2,-2);ctx.quadraticCurveTo(7,-4,10,-7);
+            ctx.moveTo(-5,2);ctx.quadraticCurveTo(0,5,6,2);ctx.moveTo(-5,6);ctx.quadraticCurveTo(0,8,5,6);
+        }else if(pathFn===_sagPathHead){
+            ctx.moveTo(-11,-10);ctx.bezierCurveTo(-4,-10,-6,-15,1,-14);
+            ctx.moveTo(-5,-8);ctx.quadraticCurveTo(-1,-12,5,-10);
+            ctx.moveTo(5,-7);ctx.lineTo(7,-6.5);ctx.moveTo(3,-3);ctx.lineTo(6,-4.2);
+            ctx.moveTo(-2,-4);ctx.quadraticCurveTo(1,-1,2,-0.5);
+        }else if(pathFn===_sagPathBowArm){
+            ctx.moveTo(0,-2);ctx.bezierCurveTo(9,-3,11,0,16,-1);ctx.quadraticCurveTo(23,-2,28,0);
+            ctx.moveTo(29,-2);ctx.lineTo(29,2);ctx.moveTo(31,-2);ctx.lineTo(31,2);
+        }else if(pathFn===_sagPathDrawArm){
+            ctx.moveTo(-15,-10);ctx.quadraticCurveTo(-11,-6,-2,-1);
+            ctx.moveTo(-15,-11);ctx.quadraticCurveTo(-8,-13,-3,-11);
+            ctx.moveTo(-1,-1);ctx.lineTo(-2,1.5);ctx.moveTo(1,-1);ctx.lineTo(0,2);
+        }
+        ctx.stroke();ctx.restore();
     }
-
-    // Dual luminous rim light: wide soft amber-gold glow (~14px) + crisp 2px #ffe9b0 contour.
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    const invS = 1 / scale;
-
-    pathFn(ctx);
-    ctx.strokeStyle = 'rgba(255, 200, 87, 0.13)';
-    ctx.lineWidth = 14 * invS;
-    ctx.stroke();
-
-    pathFn(ctx);
-    ctx.strokeStyle = 'rgba(255, 200, 87, 0.24)';
-    ctx.lineWidth = 7.5 * invS;
-    ctx.stroke();
-
-    pathFn(ctx);
-    ctx.strokeStyle = 'rgba(255, 233, 176, 0.92)';
-    ctx.lineWidth = 2.0 * invS;
-    ctx.stroke();
-
+    ctx.lineJoin='round';ctx.lineCap='round';pathFn(ctx);
+    ctx.strokeStyle=far?'rgba(117,190,237,0.10)':'rgba(106,189,238,0.14)';ctx.lineWidth=10/scale;ctx.stroke();
+    ctx.strokeStyle=far?'rgba(145,201,231,0.30)':'rgba(180,234,227,0.40)';ctx.lineWidth=3.5/scale;ctx.stroke();
+    ctx.strokeStyle=far?'rgba(169,208,232,0.46)':'rgba(239,226,181,0.85)';ctx.lineWidth=1.25/scale;ctx.stroke();
     ctx.restore();
 }
 
-// Paint the massive sweeping starlight recurve bow in aim-aligned local coordinates.
-// Bow grip sits at (0, 0); +X points toward the target.
 function _sagPaintBow(ctx, scale) {
-    const invS = 1 / scale;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Sleek double-curved recurve limbs with outward-flicked tips at (-16, +/-38).
-    function traceUpperLimb() {
-        ctx.beginPath();
-        ctx.moveTo(0, -1);
-        ctx.bezierCurveTo(6, -11, 2, -23, -10, -31);
-        ctx.bezierCurveTo(-16, -35, -17, -37, -14, -40);
+    ctx.save(); ctx.lineJoin='round';ctx.lineCap='round';
+    const metal=ctx.createLinearGradient(-18,0,8,0);
+    metal.addColorStop(0,'#8c744b');metal.addColorStop(.35,'#ffe4a6');metal.addColorStop(.58,'#f6ffff');
+    metal.addColorStop(.79,'#85d8d6');metal.addColorStop(1,'#4c739a');
+    for(let side=-1;side<=1;side+=2){
+        ctx.save();ctx.scale(1,side);ctx.beginPath();ctx.moveTo(-1,0);
+        ctx.bezierCurveTo(4,10,2,20,-9,29);ctx.bezierCurveTo(-17,36,-18,37,-14,40);
+        ctx.bezierCurveTo(-14,35,-10,34,-6,29);ctx.bezierCurveTo(6,19,7,9,2,0);ctx.closePath();
+        ctx.fillStyle=metal;ctx.fill();ctx.strokeStyle='rgba(93,224,222,0.30)';ctx.lineWidth=8/scale;ctx.stroke();
+        ctx.strokeStyle='#ffe9b0';ctx.lineWidth=1.4/scale;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(2,4);ctx.bezierCurveTo(4,15,-1,23,-10,31);
+        ctx.strokeStyle='#fff';ctx.lineWidth=.9/scale;ctx.stroke();
+        ctx.fillStyle='#ffedb7';ctx.beginPath();ctx.moveTo(4,17);ctx.lineTo(0,21);ctx.lineTo(-2,16);ctx.lineTo(1,12);ctx.closePath();ctx.fill();
+        const g=ctx.createRadialGradient(-15,38,0,-15,38,5.2);
+        g.addColorStop(0,'#fff8d8');g.addColorStop(.4,'rgba(255,210,115,.65)');g.addColorStop(1,'rgba(255,210,115,0)');
+        ctx.fillStyle=g;ctx.fillRect(-21,32,12,12);ctx.restore();
     }
-    function traceLowerLimb() {
-        ctx.beginPath();
-        ctx.moveTo(0, 1);
-        ctx.bezierCurveTo(6, 11, 2, 23, -10, 31);
-        ctx.bezierCurveTo(-16, 35, -17, 37, -14, 40);
-    }
-
-    const passes = [
-        { w: 14 * invS, col: 'rgba(255, 200, 87, 0.14)' },
-        { w: 8 * invS, col: 'rgba(143, 211, 255, 0.28)' },
-        { w: 4.2 * invS, col: 'rgba(255, 200, 87, 0.82)' },
-        { w: 1.8 * invS, col: 'rgba(255, 246, 220, 0.98)' }
-    ];
-    for (let i = 0; i < passes.length; i++) {
-        ctx.strokeStyle = passes[i].col;
-        ctx.lineWidth = passes[i].w;
-        traceUpperLimb();
-        ctx.stroke();
-        traceLowerLimb();
-        ctx.stroke();
-    }
-
-    // Inner secondary starlight rib following the recurve contour.
-    ctx.strokeStyle = 'rgba(143, 211, 255, 0.58)';
-    ctx.lineWidth = 1.4 * invS;
-    ctx.beginPath();
-    ctx.moveTo(2, -5);
-    ctx.bezierCurveTo(6, -13, 2, -22, -9, -29);
-    ctx.moveTo(2, 5);
-    ctx.bezierCurveTo(6, 13, 2, 22, -9, 29);
-    ctx.stroke();
-
-    // Central celestial star-guard at grip.
-    ctx.fillStyle = 'rgba(255, 246, 220, 0.92)';
-    ctx.beginPath();
-    ctx.moveTo(5.2, 0);
-    ctx.lineTo(0, -3.6);
-    ctx.lineTo(-3.0, 0);
-    ctx.lineTo(0, 3.6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Luminous nock flares at both recurve tips.
-    const tipsY = [-38, 38];
-    for (let i = 0; i < 2; i++) {
-        const ty = tipsY[i];
-        const gr = ctx.createRadialGradient(-15, ty, 0, -15, ty, 5.2);
-        gr.addColorStop(0, 'rgba(255, 246, 220, 0.95)');
-        gr.addColorStop(0.45, 'rgba(255, 200, 87, 0.45)');
-        gr.addColorStop(1, 'rgba(255, 200, 87, 0)');
-        ctx.fillStyle = gr;
-        ctx.beginPath();
-        ctx.arc(-15, ty, 5.2, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
+    ctx.fillStyle='#ac7b43';ctx.fillRect(-2.5,-4.2,5,8.4);
+    ctx.fillStyle='#fff6dc';ctx.beginPath();ctx.moveTo(5.2,0);ctx.lineTo(0,-3.6);ctx.lineTo(-3,0);ctx.lineTo(0,3.6);ctx.closePath();ctx.fill();
     ctx.restore();
 }
 
-// Bake a single part sprite at half display resolution with margin for rim glow.
 function _sagBakePart(pathFn, bounds, displayScale, bakeRatio, rimOnly) {
     const pad = 16 / displayScale;
     const minX = bounds.x0 - pad;
@@ -535,66 +493,22 @@ function _sagBakeBow(displayScale, bakeRatio) {
     };
 }
 
-// Bake a composite full-archer sprite (used for GFX 2 static body, GFX 3 rim-only, and Ready ghost).
-function _sagBakeComposite(displayScale, bakeRatio, rimOnly) {
-    const minX = -54, maxX = 56, minY = -64, maxY = 62;
-    const wU = maxX - minX, hU = maxY - minY;
-    const pxScale = displayScale * bakeRatio;
-    const c = _sagMakeCanvas(wU * pxScale, hU * pxScale);
-    const g = c.getContext('2d');
-    g.save();
-    g.scale(pxScale, pxScale);
-    g.translate(-minX, -minY);
+// Bake articulated parts progressively during the gather.
 
-    _sagPaintNebulaPart(g, _sagPathHorse, { x0: -48, y0: -3, x1: 44, y1: 58 }, displayScale, rimOnly);
-    _sagPaintNebulaPart(g, _sagPathTorso, { x0: -15, y0: -20, x1: 16, y1: 14 }, displayScale, rimOnly);
-
-    g.save();
-    g.translate(-1, -18);
-    _sagPaintNebulaPart(g, _sagPathHead, { x0: -16, y0: -18, x1: 11, y1: 6 }, displayScale, rimOnly);
-    g.restore();
-
-    g.save();
-    g.translate(10, -11);
-    g.rotate(_SAG_BASE_AIM);
-    _sagPaintNebulaPart(g, _sagPathBowArm, { x0: -6, y0: -6, x1: 34, y1: 6 }, displayScale, rimOnly);
-    g.translate(31, 0);
-    _sagPaintBow(g, displayScale);
-    g.restore();
-
-    g.save();
-    const cosA = Math.cos(_SAG_BASE_AIM), sinA = Math.sin(_SAG_BASE_AIM);
-    const gx = 10 + cosA * 31, gy = -11 + sinA * 31;
-    g.translate(gx - cosA * 29, gy - sinA * 29);
-    g.rotate(_SAG_BASE_AIM);
-    _sagPaintNebulaPart(g, _sagPathDrawArm, { x0: -21, y0: -16, x1: 5, y1: 4 }, displayScale, rimOnly);
-    g.restore();
-
-    g.restore();
-    return {
-        canvas: c,
-        ox: minX * displayScale,
-        oy: minY * displayScale,
-        dw: wU * displayScale,
-        dh: hU * displayScale
-    };
+function _sagBakeArcherPart(spr, i, sc) {
+    const ratio=0.84;
+    if(i===0)spr.farLegs=_sagBakePart(_sagPathFarLegs,{x0:-48,y0:-3,x1:44,y1:58},sc,ratio,false);
+    if(i===1)spr.horse=_sagBakePart(_sagPathHorse,{x0:-48,y0:-3,x1:44,y1:58},sc,ratio,false);
+    if(i===2)spr.torso=_sagBakePart(_sagPathTorso,{x0:-15,y0:-20,x1:16,y1:14},sc,ratio,false);
+    if(i===3)spr.head=_sagBakePart(_sagPathHead,{x0:-16,y0:-18,x1:11,y1:6},sc,ratio,false);
+    if(i===4)spr.bowArm=_sagBakePart(_sagPathBowArm,{x0:-6,y0:-6,x1:34,y1:6},sc,ratio,false);
+    if(i===5)spr.drawArm=_sagBakePart(_sagPathDrawArm,{x0:-21,y0:-16,x1:5,y1:4},sc,ratio,false);
+    if(i===6)spr.bow=_sagBakeBow(sc,ratio);
 }
 
-// Bake small reusable glow, star, crescent, arrow, and backdrop sprites once per resize.
-function _sagBakeSprites(W, H) {
-    const displayScale = _sagComputeScale(W, H);
-    const bakeRatio = 0.52;
-    _sagRng = 0x51a7f3c9;
-
-    const horse = _sagBakePart(_sagPathHorse, { x0: -48, y0: -3, x1: 44, y1: 58 }, displayScale, bakeRatio, false);
-    const torso = _sagBakePart(_sagPathTorso, { x0: -15, y0: -20, x1: 16, y1: 14 }, displayScale, bakeRatio, false);
-    const head = _sagBakePart(_sagPathHead, { x0: -16, y0: -18, x1: 11, y1: 6 }, displayScale, bakeRatio, false);
-    const bowArm = _sagBakePart(_sagPathBowArm, { x0: -6, y0: -6, x1: 34, y1: 6 }, displayScale, bakeRatio, false);
-    const drawArm = _sagBakePart(_sagPathDrawArm, { x0: -21, y0: -16, x1: 5, y1: 4 }, displayScale, bakeRatio, false);
-    const bow = _sagBakeBow(displayScale, bakeRatio);
-    const compFull = _sagBakeComposite(displayScale, 0.45, false);
-    const compRim = _sagBakeComposite(displayScale, 0.45, true);
-
+function _sagBakeSprites(W,H) {
+    const displayScale=_sagComputeScale(W,H);
+    _sagRng=0x51a7f3c9;
     // Pre-baked vertical darkening gradient strip for intro/active backdrop (max rgba(4,6,30,0.45)).
     const dimStrip = _sagMakeCanvas(4, 128);
     const gd = dimStrip.getContext('2d');
@@ -645,7 +559,9 @@ function _sagBakeSprites(W, H) {
     {
         const g = crescent.getContext('2d');
         g.translate(24, 28);
-        g.fillStyle = 'rgba(143, 211, 255, 0.28)';
+        const fade=g.createLinearGradient(-22,0,18,0);
+        fade.addColorStop(0,'rgba(92,204,232,0)');fade.addColorStop(.48,'rgba(92,204,232,.32)');fade.addColorStop(1,'rgba(179,252,234,.72)');
+        g.fillStyle=fade;
         g.beginPath();
         g.moveTo(16, 0);
         g.quadraticCurveTo(6, -18, -14, -22);
@@ -667,6 +583,8 @@ function _sagBakeSprites(W, H) {
         g.quadraticCurveTo(5, 14, 14, 0);
         g.closePath();
         g.fill();
+        g.strokeStyle='rgba(164,244,237,.55)';g.lineWidth=1;
+        g.beginPath();g.moveTo(-20,-23);g.quadraticCurveTo(0,-21,8,-8);g.moveTo(-20,23);g.quadraticCurveTo(0,21,8,8);g.stroke();
         g.strokeStyle = '#fff6dc';
         g.lineWidth = 1.6;
         g.beginPath();
@@ -705,18 +623,63 @@ function _sagBakeSprites(W, H) {
         g.fill();
     }
 
+
+    const wing=_sagMakeCanvas(168,144);
+    {
+        const g=wing.getContext('2d');g.translate(8,78);
+        const fill=g.createLinearGradient(4,0,150,-40);
+        fill.addColorStop(0,'rgba(255,245,181,.84)');fill.addColorStop(.28,'rgba(138,247,217,.73)');
+        fill.addColorStop(.69,'rgba(38,170,186,.38)');fill.addColorStop(1,'rgba(96,237,241,0)');
+        for(let i=0;i<4;i++){
+            const reach=140-i*22, endY=-34+i*30;
+            g.beginPath();g.moveTo(11,4+i*6);
+            g.bezierCurveTo(reach*.35,-53+i*19,reach*.7,endY-23,reach,endY);
+            g.bezierCurveTo(reach*.74,endY-7,reach*.50,endY+8,11,14+i*6);
+            g.quadraticCurveTo(21,12+i*4,11,4+i*6);g.fillStyle=fill;g.fill();
+            g.strokeStyle='rgba(115,255,215,.25)';g.lineWidth=5-i*.7;g.stroke();
+            g.strokeStyle=i===0?'rgba(241,255,238,.94)':'rgba(177,253,222,.82)';g.lineWidth=1.7-i*.2;
+            g.beginPath();g.moveTo(12,7+i*6);g.bezierCurveTo(reach*.35,-48+i*19,reach*.7,endY-20,reach,endY);g.stroke();
+            for(let j=1;j<=3;j++){
+                const u=j/5,x=reach*u,y=endY*u-25*Math.sin(u*Math.PI)+i*5;
+                g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+14,y+13,x+27,y+9);
+                g.strokeStyle='rgba(216,255,227,.36)';g.lineWidth=.85;g.stroke();
+            }
+        }
+    }
+    const lance=_sagMakeCanvas(256,60);
+    {
+        const g=lance.getContext('2d');g.translate(0,30);
+        const energy=g.createLinearGradient(0,0,252,0);
+        energy.addColorStop(0,'rgba(82,223,219,0)');energy.addColorStop(.24,'rgba(65,182,207,.32)');
+        energy.addColorStop(.68,'rgba(157,247,220,.68)');energy.addColorStop(.90,'rgba(255,218,136,.93)');energy.addColorStop(1,'rgba(255,255,230,.96)');
+        g.fillStyle=energy;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(85,-10,175,-19,224,-11);
+        g.lineTo(252,0);g.lineTo(224,11);g.bezierCurveTo(175,19,85,10,0,0);g.closePath();g.fill();
+        g.fillStyle='rgba(255,249,215,.88)';g.beginPath();g.moveTo(16,0);
+        g.quadraticCurveTo(173,-4,224,-4);g.lineTo(252,0);g.lineTo(224,4);g.quadraticCurveTo(173,4,16,0);g.fill();
+        g.strokeStyle='rgba(220,255,247,.80)';g.lineWidth=1.5;
+        for(let i=-1;i<=1;i+=2){g.beginPath();g.moveTo(3,0);g.bezierCurveTo(92,i*27,173,i*5,224,i*10);g.lineTo(252,0);g.stroke();}
+        const tip=g.createLinearGradient(211,0,252,0);
+        tip.addColorStop(0,'rgba(255,191,90,.70)');tip.addColorStop(1,'#fff');g.fillStyle=tip;
+        g.beginPath();g.moveTo(252,0);g.lineTo(214,-18);g.lineTo(228,0);g.lineTo(214,18);g.closePath();g.fill();
+    }
+    const nova=_sagMakeCanvas(192,192);
+    {
+        const g=nova.getContext('2d'),gr=g.createRadialGradient(96,96,0,96,96,95);
+        gr.addColorStop(0,'rgba(255,252,222,.75)');gr.addColorStop(.12,'rgba(255,203,105,.48)');
+        gr.addColorStop(.33,'rgba(113,227,211,.19)');gr.addColorStop(.65,'rgba(100,137,232,.09)');gr.addColorStop(1,'rgba(100,137,232,0)');
+        g.fillStyle=gr;g.fillRect(0,0,192,192);g.translate(96,96);
+        g.fillStyle='rgba(255,247,207,.74)';
+        for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.beginPath();g.moveTo(-3,0);g.quadraticCurveTo(-2,-23,0,-82);g.quadraticCurveTo(2,-23,3,0);g.closePath();g.fill();}
+    }
+
     _sagState.bakeW = W;
     _sagState.bakeH = H;
     _sagState.bakeScale = displayScale;
     _sagState.sprites = {
-        horse: horse,
-        torso: torso,
-        head: head,
-        bowArm: bowArm,
-        drawArm: drawArm,
-        bow: bow,
-        compFull: compFull,
-        compRim: compRim,
+        archerParts: 0,
+        wing: wing,
+        lance: lance,
+        nova: nova,
         dimStrip: dimStrip,
         starGold: starGold,
         glowGold: glowGold,
@@ -1002,6 +965,10 @@ function _sagFxUpdate(dt) {
         s.archerOn = false;
     }
 
+    if(phase==='finisher' && lvl<=3 && s.sprites && s.sprites.archerParts<7){
+        _sagBakeArcherPart(s.sprites,s.sprites.archerParts++,s.bakeScale);
+    }
+
     // Two wide shockwaves leave the ship as the fusion completes
     if (phase === 'intro' && view.phaseMs >= 520 && (view.phaseMs - clampedDt) < 520 && !reduced) {
         const reach = Math.max(s.bakeW || 960, s.bakeH || 640);
@@ -1039,7 +1006,14 @@ function _sagFxUpdate(dt) {
             if (ac > s.prevArrowCount) fired = true;
             s.prevArrowCount = ac;
         }
-        if (fired) s.volleyTimer = 120;
+        if(fired){
+            s.volleyTimer=120;
+            if(lvl<=1&&!reduced){
+                for(let side=-1;side<=1;side+=2){
+                    _sagSpawnPt(px+side*32,py+12,side*(1.1+_sagRand()),.6+_sagRand(),240+_sagRand()*150,1.8+_sagRand(),2,false,0,0);
+                }
+            }
+        }
     } else {
         s.prevVolley = view && typeof view.volley === 'number' ? view.volley : -1;
         s.prevArrowCount = view && view.arrows ? view.arrows.length : 0;
@@ -1056,8 +1030,9 @@ function _sagFxUpdate(dt) {
                 s.ambientTimer -= interval;
                 const a = _sagRand() * Math.PI * 2;
                 const dist = 70 + _sagRand() * 140;
-                const nx = _sagWorldX(s.nockX);
-                _sagSpawnPt(nx + Math.cos(a) * dist, s.nockY + Math.sin(a) * dist, 0, 0, 320 + _sagRand() * 140, 2.2 + _sagRand() * 1.8, ((_sagRand() * 2) | 0), true, nx, s.nockY);
+                const len=(s.bakeH||640)*.46*s.drawPull;
+                const nx=_sagWorldX(s.nockX+Math.cos(s.aimAngle)*len),ny=s.nockY+Math.sin(s.aimAngle)*len;
+                _sagSpawnPt(nx+Math.cos(a)*dist,ny+Math.sin(a)*dist,0,0,320+_sagRand()*140,2.2+_sagRand()*1.8,_sagRand()<.5?1:0,true,nx,ny);
             }
         }
     } else {
@@ -1125,7 +1100,7 @@ function _sagFxUpdate(dt) {
     }
 
     // Dissolving dust streaming back to ship during outro.
-    if (phase === 'outro' && s.archerOn && view.phaseMs >= _SAG_HOLD_MS && lvl <= 2) {
+    if (phase === 'outro' && s.archerOn && view.phaseMs >= _SAG_HOLD_MS && lvl <= 2 && !reduced) {
         s.outroDustTimer += clampedDt;
         const step = lvl === 0 ? 18 : 38;
         const prog = _sagClamp((view.phaseMs - _SAG_HOLD_MS) / (SAG_OUTRO_MS - _SAG_HOLD_MS), 0, 1);
@@ -1158,12 +1133,12 @@ function _sagFxUpdate(dt) {
     }
 
     // Record curved silk trail history directly on each star arrow object.
-    if (view && view.arrows && view.arrows.length > 0) {
+    if (lvl <= 3 && view && view.arrows && view.arrows.length > 0) {
         for (let i = 0; i < view.arrows.length; i++) {
             const a = view.arrows[i];
             if (!a._tx) {
-                a._tx = new Float32Array(_SAG_ARROW_TRAIL_LEN);
-                a._ty = new Float32Array(_SAG_ARROW_TRAIL_LEN);
+                a._tx=_sagTrailX[_sagTrailCursor];a._ty=_sagTrailY[_sagTrailCursor];
+                _sagTrailCursor=(_sagTrailCursor+1)%_SAG_TRAIL_SLOTS;
                 a._tn = 0;
                 a._th = 0;
             }
@@ -1190,8 +1165,10 @@ function _sagFxUpdate(dt) {
         p.life -= clampedDt;
         if (p.life <= 0) { p.active = false; continue; }
         if (p.homing) {
-            const tx = (phase === 'finisher' && !hasFin) ? _sagWorldX(s.nockX) : px;
-            const ty = (phase === 'finisher' && !hasFin) ? s.nockY : py;
+            const charging=phase==='finisher'&&!hasFin;
+            const len=charging?(s.bakeH||640)*.46*s.drawPull:0;
+            const tx=charging?_sagWorldX(s.nockX+Math.cos(s.aimAngle)*len):px;
+            const ty=charging?s.nockY+Math.sin(s.aimAngle)*len:py;
             const k = 1 - Math.exp(-clampedDt * 0.011);
             p.x += (tx - p.x) * k;
             p.y += (ty - p.y) * k;
@@ -1248,14 +1225,14 @@ function _sagDrawSpiritSilk(ctx, alpha, leanAngle) {
         const ey = sy + bDy * len + pDy * w3;
 
         ctx.strokeStyle = st.col + (0.24 * alpha).toFixed(3) + ')';
-        ctx.lineWidth = st.w * 2.4;
+        ctx.lineWidth = st.w * 1.75;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, ex, ey);
         ctx.stroke();
 
         ctx.strokeStyle = st.col + (0.76 * alpha).toFixed(3) + ')';
-        ctx.lineWidth = st.w;
+        ctx.lineWidth = st.w * .64;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.quadraticCurveTo(cp1x, cp1y, cp2x, cp2y);
@@ -1264,8 +1241,8 @@ function _sagDrawSpiritSilk(ctx, alpha, leanAngle) {
     ctx.restore();
 }
 
-// Draw the articulated or static Celestial Archer body sprites.
-function _sagDrawArcherBody(ctx, spr, alpha, bowScale, leanAngle, rimOnly) {
+// Draw the articulated Celestial Archer body sprites.
+function _sagDrawArcherBody(ctx, spr, alpha, bowScale, leanAngle) {
     if (alpha <= 0.01) return;
     const s = _sagState;
     const lvl = _sagGfx();
@@ -1275,15 +1252,10 @@ function _sagDrawArcherBody(ctx, spr, alpha, bowScale, leanAngle, rimOnly) {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // GFX 2 uses a single static composite sprite; GFX 3 uses rim-only composite sprite.
-    if (rimOnly || lvl >= 2) {
-        const comp = rimOnly ? spr.compRim : spr.compFull;
-        ctx.drawImage(comp.canvas, cx + comp.ox, cy + comp.oy, comp.dw, comp.dh);
-        ctx.restore();
-        return;
-    }
 
-    // 1. Horse hindquarters and rearing forelegs.
+    if (spr.archerParts < 7) { ctx.restore(); return; }
+    if (lvl === 3) ctx.globalAlpha *= 0.72;
+    ctx.drawImage(spr.farLegs.canvas,cx+spr.farLegs.ox,cy+spr.farLegs.oy,spr.farLegs.dw,spr.farLegs.dh);
     ctx.drawImage(spr.horse.canvas, cx + spr.horse.ox, cy + spr.horse.oy, spr.horse.dw, spr.horse.dh);
 
     // 2. Human torso (leans back during finisher charge).
@@ -1333,13 +1305,13 @@ function _sagDrawBowstring(ctx, spr, alpha, bowScale) {
         ? Math.sin(s.time * 0.09) * 8 * s.stringVib
         : 0;
     const cosA = Math.cos(s.aimAngle), sinA = Math.sin(s.aimAngle);
-    const nx = s.nockX + cosA * vib;
-    const ny = s.nockY + sinA * vib;
+    const snap=s.prevFinisher&&!reduced?13*s.archerScale*Math.min(1,s.bowFlash*1.1):0;
+    const nx=s.nockX+cosA*(vib+snap),ny=s.nockY+sinA*(vib+snap);
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(143, 211, 255, ' + (0.38 * alpha).toFixed(3) + ')';
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 3.5+s.drawPull*1.5;
     ctx.beginPath();
     ctx.moveTo(s.tipUpX, s.tipUpY);
     ctx.lineTo(nx, ny);
@@ -1354,10 +1326,15 @@ function _sagDrawBowstring(ctx, spr, alpha, bowScale) {
     ctx.lineTo(s.tipDnX, s.tipDnY);
     ctx.stroke();
 
-    if (s.bowFlash > 0.04 && !reduced) {
-        const r = 18 + s.bowFlash * 22;
-        ctx.globalAlpha = s.bowFlash * 0.72 * alpha;
-        ctx.drawImage(spr.glowGold, s.gripX - r, s.gripY - r, r * 2, r * 2);
+    if (s.bowFlash > 0.04) {
+        const r=18+s.bowFlash*22;
+        ctx.globalAlpha=Math.min(1,s.bowFlash*.72)*alpha;
+        ctx.drawImage(spr.glowGold,s.gripX-r,s.gripY-r,r*2,r*2);
+        if(_sagGfx()<=2&&!reduced){
+            const radius=22+55*(1-_sagClamp(s.bowFlash/1.2,0,1));
+            ctx.globalAlpha*=.68;ctx.strokeStyle='#bdf9e9';ctx.lineWidth=1.5;
+            ctx.beginPath();ctx.ellipse(s.gripX,s.gripY,radius,radius*.45,s.aimAngle+Math.PI/2,0,Math.PI*2);ctx.stroke();
+        }
     }
     ctx.restore();
 }
@@ -1403,19 +1380,26 @@ function _sagDrawSkeleton(ctx, spr, lineProg, starAlpha, starScale) {
 function _sagDrawEyes(ctx, spr, alpha, flare) {
     if (alpha <= 0.01) return;
     const s = _sagState;
-    const r = (5.2 + s.archerScale * 0.65) * (1 + flare * 1.3);
+    const r = (2.3+s.archerScale*.50)*(1+flare*.48);
     ctx.save();
     ctx.globalAlpha = _sagClamp(alpha, 0, 1);
     ctx.drawImage(spr.glowGold, s.eye1X - r, s.eye1Y - r, r * 2, r * 2);
     ctx.drawImage(spr.glowGold, s.eye2X - r * 0.85, s.eye2Y - r * 0.85, r * 1.7, r * 1.7);
-    if (flare > 0.15) {
-        const sr = r * (1.1 + flare * 1.0);
-        ctx.drawImage(spr.starGold, s.eye1X - sr, s.eye1Y - sr, sr * 2, sr * 2);
-    }
+    ctx.fillStyle='#fff5c9';
+    ctx.beginPath();ctx.ellipse(s.eye1X,s.eye1Y,r*.39,r*.19,s.aimAngle*.3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(s.eye2X,s.eye2Y,r*.25,r*.16,s.aimAngle*.3,0,Math.PI*2);ctx.fill();
     ctx.restore();
 }
 
 // Draw the growing starlight arrow, constellation lightning, and aim sightline during finisher charge.
+
+function _sagDrawLance(ctx,spr,x0,y0,x1,y1,width,alpha){
+    const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+    if(len<1||alpha<=0)return;
+    ctx.save();ctx.globalAlpha=alpha;ctx.translate(x1,y1);ctx.rotate(Math.atan2(dy,dx));
+    ctx.drawImage(spr.lance,-len,-width*.5,len+12,width);ctx.restore();
+}
+
 function _sagDrawFinisherCharge(ctx, spr, view, H) {
     const s = _sagState;
     const reduced = _sagReduced();
@@ -1435,50 +1419,39 @@ function _sagDrawFinisherCharge(ctx, spr, view, H) {
     const aimY = view.aim ? view.aim.y : (sy + sinA * H * 0.9);
     ctx.strokeStyle = 'rgba(143, 211, 255, ' + (0.28 + 0.25 * ease).toFixed(3) + ')';
     ctx.lineWidth = 1.2;
-    ctx.setLineDash([7, 7]);
+    ctx.setLineDash(_SAG_AIM_DASH);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(aimX, aimY);
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(_SAG_EMPTY_DASH);
 
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255, 200, 87, 0.36)';
-    ctx.lineWidth = 11 * ease + 3;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 246, 220, 0.95)';
-    ctx.lineWidth = 3.2 * ease + 1;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-
-    const headR = 14 + ease * 24;
-    ctx.drawImage(spr.starGold, ex - headR, ey - headR, headR * 2, headR * 2);
-
-    if (!reduced && _sagGfx() <= 2 && ease > 0.15) {
-        const segs = 9;
-        ctx.strokeStyle = 'rgba(143, 211, 255, 0.84)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        for (let i = 0; i <= segs; i++) {
-            const u = i / segs;
-            const jitter = (i === 0 || i === segs) ? 0 : Math.sin(s.time * 0.055 + i * 2.7) * (10 + 10 * ease);
-            const lx = sx + cosA * (arrowLen * u) + perpX * jitter;
-            const ly = sy + sinA * (arrowLen * u) + perpY * jitter;
-            if (i === 0) ctx.moveTo(lx, ly);
-            else ctx.lineTo(lx, ly);
+    _sagDrawLance(ctx,spr,sx,sy,ex,ey,16+ease*28,.52+ease*.48);
+    if(ease>.04){
+        const headR=13+ease*24;ctx.globalAlpha=.78;
+        ctx.drawImage(spr.starGold,ex-headR,ey-headR,headR*2,headR*2);
+        if(_sagGfx()<=2){
+            const t0=reduced?0:s.time*.012;
+            for(let i=0;i<2;i++){
+                ctx.strokeStyle=i?'#b2fcee':'#ffe3a2';ctx.globalAlpha=.55*ease;ctx.lineWidth=1.8;ctx.beginPath();
+                for(let j=0;j<=16;j++){
+                    const u=j/16,off=Math.sin(u*11-t0+i*Math.PI)*Math.sin(u*Math.PI)*(6+ease*13);
+                    const x=sx+cosA*arrowLen*u+perpX*off,y=sy+sinA*arrowLen*u+perpY*off;
+                    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            }
+            ctx.globalAlpha=.65*ease;ctx.strokeStyle='#b8fff0';ctx.lineWidth=1.3;
+            for(let i=0;i<3;i++){
+                const r=(35-i*8)*ease;
+                ctx.beginPath();ctx.ellipse(ex,ey,r,r*.52,s.aimAngle,t0+i*2.1,t0+i*2.1+1.55);ctx.stroke();
+            }
         }
-        ctx.stroke();
     }
-
-    const nR = 16 + ease * 22;
-    ctx.drawImage(spr.glowGold, sx - nR, sy - nR, nR * 2, nR * 2);
-
+    const nR=12+ease*22;ctx.globalAlpha=.8;
+    ctx.drawImage(spr.glowGold,sx-nR,sy-nR,nR*2,nR*2);
+    ctx.globalAlpha=.45*ease;ctx.drawImage(spr.glowMint,s.gripX-nR,s.gripY-nR,nR*2,nR*2);
     ctx.restore();
 }
 
@@ -1503,22 +1476,12 @@ function _sagDrawFusion(ctx, spr, view) {
         ctx.drawImage(spr.glowMint, px - r, py - r, r * 2, r * 2);
         ctx.globalAlpha = 1;
 
-        const feathers = lvl <= 1 ? 4 : 2;
-        for (let side = -1; side <= 1; side += 2) {
-            for (let i = 0; i < feathers; i++) {
-                const flap = Math.sin(t * 3.2 + i * 0.7) * 9 + beat * 11;
-                const reach = (140 - i * 22) * k * open;
-                ctx.beginPath();
-                ctx.moveTo(px + side * 12, py + 4 + i * 6);
-                ctx.quadraticCurveTo(px + side * reach * 0.5, py - (66 - i * 22) * k - flap,
-                    px + side * reach, py + (-34 + i * 30) * k - flap * 0.6);
-                ctx.strokeStyle = _SAG_WING_COLS[i] + (0.2 * open).toFixed(3) + ')';
-                ctx.lineWidth = 12 - i * 1.6;
-                ctx.stroke();
-                ctx.strokeStyle = _SAG_WING_COLS[i] + (0.85 * open).toFixed(3) + ')';
-                ctx.lineWidth = 2.8 - i * 0.35;
-                ctx.stroke();
-            }
+
+        const spread=k*open*(1+beat*.035);
+        for(let side=-1;side<=1;side+=2){
+            ctx.save();ctx.translate(px,py);ctx.scale(side*spread,k*open);
+            if(!reduced)ctx.rotate(Math.sin(t*3.2)*.045-beat*.085);
+            ctx.globalAlpha=.93;ctx.drawImage(spr.wing,-8,-78,168,144);ctx.restore();
         }
     }
 
@@ -1542,13 +1505,25 @@ function _sagDrawFusion(ctx, spr, view) {
         ctx.lineTo(s.ringX[j], s.ringY[j]);
     }
     ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-        const lit = i < left;
-        const sz = lit ? 24 : 11;
-        ctx.globalAlpha = lit ? 1 : 0.35;
+    if(lvl<=2){
+        ctx.globalAlpha=.32*open+beat*.18;ctx.strokeStyle='#82ead6';ctx.lineWidth=1.1;
+        ctx.beginPath();ctx.ellipse(px,py+14,rad,rad*.4,0,0,Math.PI*2);ctx.stroke();
+    }
+    for (let i=0;i<8;i++) {
+        const lit=i<left;
+        const sz=lit?24*(1+beat*.12):11;
+        ctx.globalAlpha=lit?1:.22;
         ctx.drawImage(spr.starGold, s.ringX[i] - sz / 2, s.ringY[i] - sz / 2, sz, sz);
     }
 
+    if(intro && view.phaseMs>390){
+        const pop=Math.sin(Math.PI*_sagClamp((view.phaseMs-390)/210,0,1));
+        const r=(60+65*pop)*k;
+        ctx.globalAlpha=pop*(reduced?.35:.75);
+        if(lvl<=2)ctx.drawImage(spr.nova,px-r,py-r,r*2,r*2);
+        ctx.strokeStyle='#fff5bd';ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(px,py+10,r,r*.44,0,0,Math.PI*2);ctx.stroke();
+    }
     if (beat > 0.05 && !intro) {
         const r = 8 + beat * 11;
         ctx.globalAlpha = beat * 0.85;
@@ -1566,7 +1541,6 @@ function _sagDrawArcher(ctx, spr, view, W, H) {
     const reduced = _sagReduced();
     const drawing = view.phase === 'finisher' && !view.finisher;
     const ms = drawing ? view.phaseMs : SAG_DRAW_MS;
-
     if (ms < 200) {
         const u = _sagEaseOutCubic(ms / 200);
         const tail = Math.max(0, u - 0.35);
@@ -1616,12 +1590,12 @@ function _sagDrawArcher(ctx, spr, view, W, H) {
             ctx.clip();
         }
         _sagDrawSpiritSilk(ctx, alpha * bodyProg * 0.92, leanAngle);
-        _sagDrawArcherBody(ctx, spr, alpha * bodyProg, bowSc, leanAngle, lvl === 3);
-        if (lvl <= 2) _sagDrawBowstring(ctx, spr, alpha * bodyProg, bowSc);
+        _sagDrawArcherBody(ctx, spr, alpha * bodyProg, bowSc, leanAngle);
+        if (spr.archerParts === 7) _sagDrawBowstring(ctx, spr, alpha * bodyProg, bowSc);
         _sagDrawEyes(ctx, spr, alpha * bodyProg, reduced ? 0.15 : (drawing ? _sagChargeT(ms) * 0.9 : 0));
         ctx.restore();
     }
-    _sagDrawSkeleton(ctx, spr, lineProg, alpha * (lvl === 4 ? 0.95 : 0.78), 1);
+    _sagDrawSkeleton(ctx, spr, lineProg, alpha * (lvl === 4 ? 0.95 : 0.85-bodyProg*0.40), 1);
 
     if (drawing && ms > 400) _sagDrawFinisherCharge(ctx, spr, view, H);
     ctx.restore();
@@ -1658,6 +1632,19 @@ function _sagFxDrawUnder(ctx) {
     if (phase === 'intro' || phase === 'active') _sagDrawFusion(ctx, spr, view);
     else if (s.archerOn) _sagDrawArcher(ctx, spr, view, W, H);
 
+
+    if(s.lanceMs>0){
+        const k=s.lanceMs/280;
+        const ex=s.lanceTX+(s.lanceTX-s.lanceX)*.6,ey=s.lanceTY+(s.lanceTY-s.lanceY)*.6;
+        _sagDrawLance(ctx,spr,s.lanceX,s.lanceY,ex,ey,70*k,k);
+    }
+    if(s.hitBurstActive&&lvl<=2){
+        const fade=1-_sagClamp(s.hitBurstAge/520,0,1);
+        const r=s.hitBurstR*(.12+.75*_sagEaseOutCubic(s.hitBurstAge/350));
+        ctx.save();ctx.globalAlpha=fade*.75;
+        ctx.drawImage(spr.nova,s.hitBurstX-r,s.hitBurstY-r,r*2,r*2);ctx.restore();
+    }
+
     // Draw dimensional rift left behind the finisher arrow (closes over 600ms).
     if (s.riftCount >= 2 && s.riftLife > 0) {
         const riftA = _sagClamp(s.riftLife / s.riftMax, 0, 1);
@@ -1675,9 +1662,15 @@ function _sagFxDrawUnder(ctx) {
         }
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 246, 220, ' + (0.85 * riftA).toFixed(3) + ')';
-        ctx.lineWidth = 2.0 * riftA;
-        ctx.stroke();
+        ctx.strokeStyle='rgba(255,246,220,'+(.85*riftA).toFixed(3)+')';ctx.lineWidth=1.4*riftA;ctx.stroke();
+        if(lvl<=2){
+            ctx.strokeStyle='rgba(105,239,208,.40)';ctx.lineWidth=2.2*riftA;ctx.beginPath();
+            for(let i=0;i<s.riftCount;i++){
+                const x=s.riftX[i]-s.riftJit[i]*riftA,y=s.riftY[i]-s.riftJit[i]*.7*riftA;
+                if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+            }
+            ctx.stroke();
+        }
         ctx.restore();
     }
 }
@@ -1704,8 +1697,12 @@ function _sagFxDrawArrows(ctx) {
                 for (let k = 0; k < n; k++) {
                     const idx = (a._th - n + k + _SAG_ARROW_TRAIL_LEN) % _SAG_ARROW_TRAIL_LEN;
                     const tx = a._tx[idx], ty = a._ty[idx];
-                    if (k === 0) ctx.moveTo(tx, ty);
-                    else ctx.lineTo(tx, ty);
+                    if(k===0)ctx.moveTo(tx,ty);
+                    else if(k===n-1)ctx.lineTo(tx,ty);
+                    else{
+                        const next=(idx+1)%_SAG_ARROW_TRAIL_LEN;
+                        ctx.quadraticCurveTo(tx,ty,(tx+a._tx[next])*.5,(ty+a._ty[next])*.5);
+                    }
                 }
                 ctx.stroke();
 
@@ -1732,34 +1729,14 @@ function _sagFxDrawArrows(ctx) {
         const len = H * 0.40;
         const cosA = Math.cos(ang), sinA = Math.sin(ang);
         const perpX = -sinA, perpY = cosA;
-        const t = _sagState.time * 0.022;
+        const t = _sagReduced()?0:_sagState.time*.022;
 
         ctx.save();
         const tailX = fin.x - cosA * len;
         const tailY = fin.y - sinA * len;
 
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(255, 200, 87, 0.34)';
-        ctx.lineWidth = 22;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(fin.x, fin.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(143, 211, 255, 0.58)';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(fin.x, fin.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#fff6dc';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(fin.x, fin.y);
-        ctx.stroke();
-
+        _sagDrawLance(ctx,spr,tailX,tailY,fin.x,fin.y,48,.98);
         if (lvl <= 2) {
             const steps = 16;
             for (let strand = 0; strand < 2; strand++) {
@@ -1779,17 +1756,8 @@ function _sagFxDrawArrows(ctx) {
             }
         }
 
-        ctx.translate(fin.x, fin.y);
-        ctx.rotate(ang);
-        ctx.fillStyle = '#fff6dc';
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.lineTo(-14, -18);
-        ctx.lineTo(-4, 0);
-        ctx.lineTo(-14, 18);
-        ctx.closePath();
-        ctx.fill();
-        ctx.drawImage(spr.starGold, -28, -28, 56, 56);
+        ctx.globalAlpha=.75;
+        ctx.drawImage(spr.starGold,fin.x-28,fin.y-28,56,56);
         ctx.restore();
     }
 }
@@ -1856,11 +1824,16 @@ function _sagFxDrawOver(ctx) {
             const x = omt * omt * f.x + 2 * omt * e * f.cx + e * e * f.tx;
             const y = omt * omt * f.y + 2 * omt * e * f.cy + e * e * f.ty;
             const r = f.kind === _SAG_K_EXTEND ? 26 : 22;
+            if(lvl<=2&&!_sagReduced()){
+                const q=Math.max(0,e-.18),m=1-q;
+                const tx=m*m*f.x+2*m*q*f.cx+q*q*f.tx,ty=m*m*f.y+2*m*q*f.cy+q*q*f.ty;
+                _sagDrawLance(ctx,spr,tx,ty,x,y,12,inv*.65);
+            }
             ctx.globalAlpha = _sagClamp(inv * 1.4, 0, 1);
             ctx.drawImage(f.kind === _SAG_K_EXTEND ? spr.glowMint : spr.starGold, x - r, y - r, r * 2, r * 2);
         } else if (f.kind === _SAG_K_WAVE) {
             const r = f.r0 + (f.r1 - f.r0) * _sagEaseOutCubic(u);
-            ctx.globalAlpha = inv * 0.72;
+            ctx.globalAlpha = inv * .52;
             ctx.strokeStyle = '#ffc857';
             ctx.lineWidth = 1.5 + inv * 4.5;
             ctx.beginPath();
@@ -1872,37 +1845,15 @@ function _sagFxDrawOver(ctx) {
             ctx.drawImage(spr.starGold, f.x - r, f.y - r, r * 2, r * 2);
         } else if (f.kind === _SAG_K_CROSS) {
             const arm = f.r0 + (f.r1 - f.r0) * _sagEaseOutCubic(u);
-            ctx.globalAlpha = inv * 0.92;
-            ctx.strokeStyle = '#fff6dc';
-            ctx.lineWidth = 2.5 + inv * 5;
-            ctx.beginPath();
-            ctx.moveTo(f.x - arm, f.y); ctx.lineTo(f.x + arm, f.y);
-            ctx.moveTo(f.x, f.y - arm); ctx.lineTo(f.x, f.y + arm);
-            ctx.stroke();
-            const gr = arm * 0.35;
-            ctx.drawImage(spr.glowGold, f.x - gr, f.y - gr, gr * 2, gr * 2);
+            ctx.globalAlpha=inv*.70;ctx.strokeStyle='#fff6dc';ctx.lineWidth=1.1+inv*2.2;ctx.beginPath();
+            const rays=lvl<=2?8:4;
+            for(let j=0;j<rays;j++){
+                const a=j*Math.PI*2/rays,dx=Math.cos(a),dy=Math.sin(a);
+                ctx.moveTo(f.x+dx*arm*.22,f.y+dy*arm*.22);ctx.lineTo(f.x+dx*arm,f.y+dy*arm);
+            }
+            ctx.stroke();const gr=arm*.30;ctx.globalAlpha=inv*.55;
+            ctx.drawImage(spr.glowGold,f.x-gr,f.y-gr,gr*2,gr*2);
         }
-    }
-
-    if (s.lanceMs > 0) {
-        const k = s.lanceMs / 280;
-        // Runs on past the target so the shot looks like it punched through
-        const ex = s.lanceTX + (s.lanceTX - s.lanceX) * 0.6;
-        const ey = s.lanceTY + (s.lanceTY - s.lanceY) * 0.6;
-        ctx.globalAlpha = k;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(s.lanceX, s.lanceY);
-        ctx.lineTo(ex, ey);
-        ctx.strokeStyle = 'rgba(255, 200, 87, 0.35)';
-        ctx.lineWidth = 34 * k;
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(143, 211, 255, 0.7)';
-        ctx.lineWidth = 15 * k;
-        ctx.stroke();
-        ctx.strokeStyle = '#fff6dc';
-        ctx.lineWidth = 5 * k;
-        ctx.stroke();
     }
 
     if (s.hitBurstActive) {
@@ -1911,6 +1862,25 @@ function _sagFxDrawOver(ctx) {
         const fade = age < 280 ? 1 : _sagClamp(1 - (age - 280) / 480, 0, 1);
 
         if (fade > 0.01) {
+            const x=s.hitBurstX,y=s.hitBurstY,r=s.hitBurstR*expand;
+            if(lvl<=3){
+                ctx.globalAlpha=fade*.65;ctx.strokeStyle='#b7ffed';ctx.lineWidth=1.3;
+                ctx.beginPath();ctx.arc(x,y,r*.62,0,Math.PI*2);ctx.stroke();
+                ctx.strokeStyle='#ffe3a0';ctx.lineWidth=2.2;
+                for(let j=0;j<4;j++){
+                    const ang=j*Math.PI/2+.18;
+                    ctx.beginPath();ctx.arc(x,y,r*.82,ang,ang+.90);ctx.stroke();
+                }
+                if(lvl<=1){
+                    ctx.globalAlpha=fade*.36;ctx.strokeStyle='#c1daff';ctx.lineWidth=.9;ctx.beginPath();
+                    for(let j=0;j<24;j++){
+                        const a=j*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a);
+                        ctx.moveTo(x+dx*r*.89,y+dy*r*.89);
+                        ctx.lineTo(x+dx*r*(j%3===0?1:.94),y+dy*r*(j%3===0?1:.94));
+                    }
+                    ctx.stroke();
+                }
+            }
             ctx.globalAlpha = fade;
             if (age >= 70) {
                 const lineA = fade * _sagClamp((age - 70) / 140, 0, 1) * 0.78;
