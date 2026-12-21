@@ -677,6 +677,7 @@
         'aquarius-summon': 1.0, 'aquarius-idle': 0.8, 'aquarius-lash': 0.6, 'aquarius-pour-tilt': 0.8,
         'aquarius-pour': 1.1, 'aquarius-pole-pulse': 0.9, 'aquarius-polarity-break': 0.7,
         'aquarius-shatter': 1.2, 'aquarius-strike': 0.9,
+        'sagittarius-union': 1.5, 'sagittarius-union-end': 0.9, 'sagittarius-volley': 0.3, 'sagittarius-arrow': 0.9,
 
         autoshot: 1.0, charging: 1.0, 'skill-d-charge': 1.0, laser: 1.0,
         'enemy-hit': 0.25, 'enemy-death': 1.0, 'shield-hit': 1.0, 'life-lost': 1.0,
@@ -976,7 +977,7 @@
         if (_gameplayPrepared) return;
         _gameplayPrepared = true;
         if (state.ambientEl) state.ambientEl.prepare();
-        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-|aquarius-)/;
+        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-|aquarius-|sagittarius-)/;
         for (const key of Object.keys(state.pool)) if (!enemy.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src);
     }
     // Short menu and station cues are ready before the first gesture.
@@ -998,7 +999,7 @@
         if (window.AssetMgr) window.AssetMgr.prepareSigil(id);
         if (id === 'ty') _tyPreparers.splice(0).forEach(prepare => prepare());
         if (id === 'aquarius' && state.aquariusIdleEl) state.aquariusIdleEl.prepare();
-        if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
+        if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui' || id === 'sagittarius') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
     }
 
     // Kanade's boss-wave cutscene stops time, and nothing is allowed to make a
@@ -2109,6 +2110,10 @@
         _makePool('skill-g-activate', 'assets/audio/sfx/skills/skill-g-activate.mp3', 1);
         _makePool('skill-a-activate', 'assets/audio/sfx/skills/skill-a-activate.mp3', 2);
         _makePool('aquarius-summon', 'assets/audio/sfx/sigils/aquarius-summon.mp3', 1, false, true);
+        _makePool('sagittarius-union', 'assets/audio/sfx/sigils/sagittarius-union.mp3', 1);
+        _makePool('sagittarius-union-end', 'assets/audio/sfx/sigils/sagittarius-union-end.mp3', 1);
+        _makePool('sagittarius-volley', 'assets/audio/sfx/sigils/sagittarius-volley.mp3', 3);
+        _makePool('sagittarius-arrow', 'assets/audio/sfx/sigils/sagittarius-arrow.mp3', 1);
         _makePool('aquarius-lash', 'assets/audio/sfx/sigils/aquarius-lash.mp3', 3, false, true);
         _makePool('aquarius-pour-tilt', 'assets/audio/sfx/sigils/aquarius-pour-tilt.mp3', 2, false, true);
         _makePool('aquarius-pour', 'assets/audio/sfx/sigils/aquarius-pour.mp3', 2, false, true);

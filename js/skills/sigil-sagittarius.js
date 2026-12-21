@@ -74,7 +74,7 @@ function _sagTryUnion() {
         if (e.type.startsWith('enemy_bullet') && Math.hypot(e.x - player.x, e.y - player.y) < SAG_CLEAR_RADIUS) e.hp = 0;
     }
     if (typeof _sagFxStart === 'function') _sagFxStart(player.x, player.y);
-    if (window.AudioMgr) window.AudioMgr.playSfxAt('skill-s-summon', player.x, player.y);
+    if (window.AudioMgr) window.AudioMgr.playSfxAt('sagittarius-union', player.x, player.y);
     return true;
 }
 
@@ -128,6 +128,7 @@ function _sagNearest(list) {
 function _sagFireVolley() {
     const targets = _sagTargets();
     _sag.volley++;
+    if (_sag.volley % 3 === 1 && window.AudioMgr) window.AudioMgr.playSfxAt('sagittarius-volley', player.x, player.y);
     // Three arrows: the left one hunts the strongest foe, the middle one the nearest, the right one any foe
     for (let side = -1; side <= 1; side++) {
         const angle = -Math.PI / 2 + side * (0.6 + Math.random() * 0.7);
@@ -204,6 +205,11 @@ function _sagEnterPhase(phase) {
     const target = _sagStrongest(_sagTargets());
     if (!target) { _sag.phase = 'outro'; return; }
     _sag.aim = { x: target.x, y: target.y };
+    // The arrow sound starts with the bow draw: its first hit lands as the pull begins and its second as the arrow strikes
+    if (window.AudioMgr) {
+        window.AudioMgr.playSfxAt('sagittarius-union-end', player.x, player.y);
+        window.AudioMgr.playSfxAt('sagittarius-arrow', player.x, player.y);
+    }
 }
 
 // The great arrow leaves from the drawn bow, already heading for its mark
@@ -213,7 +219,6 @@ function _sagLoose(target) {
     const y = bow ? Math.max(20, Math.min(canvas.height, bow.y)) : player.y - 20;
     const angle = Math.atan2(target.y - y, target.x - x);
     _sag.finisher = { x, y, vx: Math.cos(angle) * 22, vy: Math.sin(angle) * 22, target };
-    if (window.AudioMgr) window.AudioMgr.playSfxAt('spirit-arc-slash', player.x, player.y);
 }
 
 function _sagUpdateFinisher(deltaTime) {
