@@ -274,7 +274,7 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
   - Auto fire turns into small piercing crescents: 22% ATK each.
   - Every 0.12s, 3 homing star arrows (strongest, nearest, any): 40% ATK + 0.25% Max HP true damage.
   - Union hits ignore every per-hit damage cap. Shields, damage reduction, Iron Body and boss phase changes still apply.
-  - It ends with one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK.
+  - It ends with a giant centaur archer rising behind the ship for a 1s bow draw (the world stays at half speed) and one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK.
   - No stars are lit during the union or for 10s after it.
 
 **Passive: Primeval Creation**

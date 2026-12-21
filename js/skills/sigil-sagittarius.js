@@ -7,8 +7,9 @@ const SAG_INTRO_MS = 600;
 const SAG_UNION_MS = 6000;
 const SAG_EXTEND_MS = 500;
 const SAG_EXTEND_MAX_MS = 3000;
+const SAG_DRAW_MS = 1000;
 const SAG_FINISHER_MAX_MS = 1500;
-const SAG_OUTRO_MS = 500;
+const SAG_OUTRO_MS = 900;
 const SAG_REST_MS = 10000;
 const SAG_VOLLEY_MS = 120;
 const SAG_ARROW_LIFE_MS = 1800;
@@ -18,7 +19,7 @@ const SAG_CLEAR_RADIUS = 260;
 // Read by the drawing code: stars lit, the phase the union is in, and everything in flight
 const _sag = {
     stars: 0, phase: 'off', phaseMs: 0, remainMs: 0,
-    player: { x: 0, y: 0 }, arrows: [], finisher: null,
+    player: { x: 0, y: 0 }, arrows: [], finisher: null, volley: 0, aim: null,
 };
 window._sagUnionView = _sag;
 
@@ -30,13 +31,13 @@ function _sagUnionActive() {
 
 // Hostile things run at half speed during the union. Skill Shift already slows the world further, so it does not stack.
 function _sagFoeScale() {
-    const slowing = _sag.phase === 'intro' || _sag.phase === 'active';
+    const slowing = _sag.phase === 'intro' || _sag.phase === 'active' || (_sag.phase === 'finisher' && !_sag.finisher);
     return slowing && !skillShiftActive ? SAG_FOE_SPEED : 1;
 }
 
 function _sagReset() {
     _sag.stars = 0; _sag.phase = 'off'; _sag.phaseMs = 0; _sag.remainMs = 0;
-    _sag.arrows.length = 0; _sag.finisher = null;
+    _sag.arrows.length = 0; _sag.finisher = null; _sag.volley = 0; _sag.aim = null;
     _sagStarWaitMs = 0; _sagRestMs = 0; _sagVolleyMs = 0; _sagExtendedMs = 0; _sagVolleyCount = 0;
     if (typeof _sagFxReset === 'function') _sagFxReset();
 }
@@ -65,7 +66,7 @@ function _sagTryUnion() {
     if (_sag.phase !== 'ready' || !_hasBuff('tam_sao') || window._runGameMode === 'showdown') return false;
     if (spirits.some(s => s.isFinishing || s._dntState || s._btmStarted || s._summoningUp)) return false;
     _sag.phase = 'intro'; _sag.phaseMs = 0; _sag.remainMs = SAG_UNION_MS;
-    _sag.arrows.length = 0; _sag.finisher = null;
+    _sag.arrows.length = 0; _sag.finisher = null; _sag.volley = 0; _sag.aim = null;
     _sagVolleyMs = 0; _sagExtendedMs = 0;
     _sag.player.x = player.x; _sag.player.y = player.y;
     _sagCleanse();
@@ -126,6 +127,7 @@ function _sagNearest(list) {
 
 function _sagFireVolley() {
     const targets = _sagTargets();
+    _sag.volley++;
     // Three arrows: the left one hunts the strongest foe, the middle one the nearest, the right one any foe
     for (let side = -1; side <= 1; side++) {
         const angle = -Math.PI / 2 + side * (0.6 + Math.random() * 0.7);
@@ -198,17 +200,36 @@ function _sagSplitFinisher(x, y, struck) {
 function _sagEnterPhase(phase) {
     _sag.phase = phase;
     _sag.phaseMs = 0;
-    if (phase !== 'finisher') return;
+    if (phase !== 'finisher') { _sag.aim = null; return; }
     const target = _sagStrongest(_sagTargets());
     if (!target) { _sag.phase = 'outro'; return; }
-    _sag.finisher = { x: player.x, y: player.y - 20, vx: 0, vy: -22, target };
+    _sag.aim = { x: target.x, y: target.y };
+}
+
+// The great arrow leaves from the drawn bow, already heading for its mark
+function _sagLoose(target) {
+    const bow = typeof _sagFxBowPoint === 'function' ? _sagFxBowPoint() : null;
+    const x = bow ? Math.max(0, Math.min(canvas.width, bow.x)) : player.x;
+    const y = bow ? Math.max(20, Math.min(canvas.height, bow.y)) : player.y - 20;
+    const angle = Math.atan2(target.y - y, target.x - x);
+    _sag.finisher = { x, y, vx: Math.cos(angle) * 22, vy: Math.sin(angle) * 22, target };
     if (window.AudioMgr) window.AudioMgr.playSfxAt('spirit-arc-slash', player.x, player.y);
 }
 
 function _sagUpdateFinisher(deltaTime) {
-    const f = _sag.finisher, dt = deltaTime / 16.67;
-    if (f && _sagTargetLost(f.target)) f.target = _sagStrongest(_sagTargets());
-    if (f && f.target) {
+    const dt = deltaTime / 16.67;
+    let f = _sag.finisher;
+    // The bow stays drawn on the strongest foe for a beat before the arrow exists
+    if (!f) {
+        const target = _sagStrongest(_sagTargets());
+        if (!target) { _sagEnterPhase('outro'); return; }
+        _sag.aim.x = target.x; _sag.aim.y = target.y;
+        if (_sag.phaseMs >= SAG_DRAW_MS) _sagLoose(target);
+        return;
+    }
+    if (_sagTargetLost(f.target)) f.target = _sagStrongest(_sagTargets());
+    if (f.target) {
+        _sag.aim.x = f.target.x; _sag.aim.y = f.target.y;
         _sagSteer(f, 0.3, dt);
         f.x += f.vx * dt; f.y += f.vy * dt;
         if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < (f.target.size || 30) / 2 + 24) {
@@ -217,10 +238,10 @@ function _sagUpdateFinisher(deltaTime) {
             if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(struck.x, struck.y);
             _setShake(14, 350);
             _sagSplitFinisher(struck.x, struck.y, struck);
-            _sag.finisher = null;
+            f.target = null;
         }
     }
-    if (!_sag.finisher || !_sag.finisher.target || _sag.phaseMs >= SAG_FINISHER_MAX_MS) {
+    if (!f.target || _sag.phaseMs >= SAG_DRAW_MS + SAG_FINISHER_MAX_MS) {
         _sag.finisher = null;
         _sagEnterPhase('outro');
     }
