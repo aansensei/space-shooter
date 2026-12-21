@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v791';
+const CACHE_VERSION = 'v792';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -556,6 +556,7 @@ const CORE_FILES = [
     'js/render/fx.js',
     'js/render/player.js',
     'js/render/skill-a.js',
+    'js/render/libra-eye.js',
     'js/render/skill-buttons.js',
     'js/recap.js',
     'js/render/skill-d.js',

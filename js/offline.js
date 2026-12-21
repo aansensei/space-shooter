@@ -558,6 +558,7 @@
     'js/render/fx.js',
     'js/render/player.js',
     'js/render/skill-a.js',
+    'js/render/libra-eye.js',
     'js/render/skill-buttons.js',
     'js/recap.js',
     'js/render/skill-d.js',
@@ -745,7 +746,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v791';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v792';
     }
 
     async function getStatus(which) {

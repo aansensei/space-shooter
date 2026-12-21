@@ -2574,9 +2574,11 @@ function draw(deltaTime) {
         if (skillAActive) drawSkillA();
         // Ground-splat, not an on-body bloom - drawn early so enemies/bullets
         // still visually stand on top of it, unlike the lily bloom below.
+        if (typeof _libraEyeDrawDomain === 'function') _libraEyeDrawDomain();
         if (typeof drawBloodPoolSplats === 'function') drawBloodPoolSplats();
         drawSolArrowParticles();
         drawSolArrows();
+        if (typeof _libraEyeDrawArrows === 'function') _libraEyeDrawArrows();
         drawSkillDSpaceships();
         drawShadowTwin();
         drawShadowOrbs();
@@ -2641,6 +2643,7 @@ function draw(deltaTime) {
         if (typeof _drawMuiScreenOver === 'function') _drawMuiScreenOver();
         if (typeof _drawSkillSScreenOver === 'function') _drawSkillSScreenOver();
         if (typeof _drawBloodArrowTargetRings === 'function') _drawBloodArrowTargetRings();
+        if (typeof _libraEyeDrawOverlay === 'function') _libraEyeDrawOverlay();
         if (typeof drawSkillAEntityOverlays === 'function') drawSkillAEntityOverlays();
         if (typeof drawSkillAVfx === 'function') drawSkillAVfx();
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
