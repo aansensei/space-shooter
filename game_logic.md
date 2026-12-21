@@ -271,10 +271,10 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
   - 0.6s intro, then 6s. Each kill adds 0.5s, up to 3s more.
   - The player is invincible and immune to crowd control, and enemy bullets within 260px are cleared at the start.
   - Enemies, enemy bullets, hostile zones and spawns run at half speed. Skill Shift's slowdown does not stack with it. Boss cooldowns timed by the clock are not slowed.
-  - Auto fire turns into small piercing crescents: 10% ATK each.
-  - Every 0.12s, 2 homing star arrows: 16% ATK + 0.25% Max HP true damage.
+  - Auto fire turns into small piercing crescents: 22% ATK each.
+  - Every 0.12s, 3 homing star arrows (strongest, nearest, any): 40% ATK + 0.25% Max HP true damage.
   - Union hits ignore every per-hit damage cap. Shields, damage reduction, Iron Body and boss phase changes still apply.
-  - It ends with one great arrow into the strongest enemy (125% ATK + 6% Max HP) that splits into 6 shards of 16% ATK.
+  - It ends with one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK.
   - No stars are lit during the union or for 10s after it.
 
 **Passive: Primeval Creation**

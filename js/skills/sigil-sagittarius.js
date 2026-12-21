@@ -80,7 +80,7 @@ function _sagTryUnion() {
 // Every ship shot fired during the union leaves as a small piercing crescent
 function _sagShipShot(shot) {
     if (!_sagUnionActive()) return;
-    shot.damage = 0.10 * player.atk;
+    shot.damage = 0.22 * player.atk;
     shot.size = 14;
     shot.isPiercing = true;
     shot.hitEnemies = [];
@@ -115,11 +115,21 @@ function _sagStrongest(list) {
     return best;
 }
 
+function _sagNearest(list) {
+    let best = null, bestD = Infinity;
+    for (const e of list) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) { best = e; bestD = d; }
+    }
+    return best;
+}
+
 function _sagFireVolley() {
     const targets = _sagTargets();
-    for (let side = -1; side <= 1; side += 2) {
+    // Three arrows: the left one hunts the strongest foe, the middle one the nearest, the right one any foe
+    for (let side = -1; side <= 1; side++) {
         const angle = -Math.PI / 2 + side * (0.6 + Math.random() * 0.7);
-        const target = side < 0 ? _sagStrongest(targets) : targets[(Math.random() * targets.length) | 0];
+        const target = side < 0 ? _sagStrongest(targets) : side === 0 ? _sagNearest(targets) : targets[(Math.random() * targets.length) | 0];
         _sag.arrows.push({
             x: player.x + side * 16, y: player.y - 10,
             vx: Math.cos(angle) * 19, vy: Math.sin(angle) * 19,
@@ -166,7 +176,7 @@ function _sagUpdateArrows(deltaTime) {
             if (t && !_sagTargetLost(t) && Math.hypot(t.x - a.x, t.y - a.y) < (t.size || 30) / 2 + 9) hit = true;
         }
         if (hit) {
-            _sagHit(a.target, 0.16, a.shard ? 0 : 0.0025);
+            _sagHit(a.target, 0.40, a.shard ? 0 : 0.0025);
             if (typeof _sagFxArrowHit === 'function') _sagFxArrowHit(a.x, a.y);
         }
         const gone = a.age > SAG_ARROW_LIFE_MS || a.x < -60 || a.x > canvas.width + 60 || a.y < -60 || a.y > canvas.height + 60;
@@ -203,7 +213,7 @@ function _sagUpdateFinisher(deltaTime) {
         f.x += f.vx * dt; f.y += f.vy * dt;
         if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < (f.target.size || 30) / 2 + 24) {
             const struck = f.target;
-            _sagHit(struck, 1.25, 0.06);
+            _sagHit(struck, 3.00, 0.06);
             if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(struck.x, struck.y);
             _setShake(14, 350);
             _sagSplitFinisher(struck.x, struck.y, struck);
