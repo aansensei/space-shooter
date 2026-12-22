@@ -16,3 +16,10 @@ docs/
 tmp/
 # Development tools, scratch work and reference material stay on disk, out of the repo.
 misc/
+# Local design notes, previews, helper scripts, shots and tests that never ship.
+/ATTACK_DESIGN.md
+/_neon/
+/ammit-preview.html
+/dev-server.cmd
+/screenshots/
+/tests/
