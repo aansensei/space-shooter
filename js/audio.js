@@ -677,7 +677,7 @@
         'aquarius-summon': 1.0, 'aquarius-idle': 0.8, 'aquarius-lash': 0.6, 'aquarius-pour-tilt': 0.8,
         'aquarius-pour': 1.1, 'aquarius-pole-pulse': 0.9, 'aquarius-polarity-break': 0.7,
         'aquarius-shatter': 1.2, 'aquarius-strike': 0.9,
-        'sagittarius-union': 1.5, 'sagittarius-union-end': 0.9, 'sagittarius-volley': 0.3, 'sagittarius-arrow': 0.9,
+        'sagittarius-union': 1.5, 'sagittarius-union-end': 0.9, 'sagittarius-volley': 0.3, 'sagittarius-arrow': 1.2,
 
         autoshot: 1.0, charging: 1.0, 'skill-d-charge': 1.0, laser: 1.0,
         'enemy-hit': 0.25, 'enemy-death': 1.0, 'shield-hit': 1.0, 'life-lost': 1.0,
