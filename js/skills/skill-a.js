@@ -24,6 +24,7 @@ function updateDefensiveOrbs() {
 }
 
 function activateSkillA() {
+    if (_sagCastArt('A')) return;
     const currentTime = performance.now();
     if (typeof player !== "undefined" && player._silenced) return; // Silence
     if (gameState !== "playing" || window._sigilPicker || window._kanadeCutscene) return;

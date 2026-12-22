@@ -276,6 +276,14 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
   - Union hits ignore every per-hit damage cap. Shields, damage reduction, Iron Body and boss phase changes still apply.
   - It ends with a giant centaur archer rising behind the ship for a 1s bow draw (the world stays at half speed) and one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK.
   - No stars are lit during the union or for 10s after it.
+- **Eight Stars, union arts:** while fused, A, D and F each hold one special cast. The first press spends the art and leaves the normal skill and its cooldown alone; after that the button works as usual. Arts can be cast until the great arrow leaves the bow, and they ignore per-hit damage caps like every union hit.
+  - **A, Twin Moons:** 2 giant crescents sweep the field for 4.5s: 90% ATK + 0.5% Max HP per cut (each blade can cut the same enemy every 0.18s), 30% slow, bullets they touch are cleared.
+  - **D, Falling Star:** a comet flies through up to 5 of the toughest enemies and back to the ship: 150% ATK + 1% Max HP to whatever it passes. Closing the loop detonates the constellation for 250% ATK + 2% Max HP on everything inside or close to its lines, and clears bullets there. Spare points land in open sky when there are fewer than 5 enemies.
+  - **F, Star Rain:** 2.2s of falling stars, one every 0.055s, about 70% aimed at enemies: 50% ATK + 0.15% Max HP within 70px, clearing bullets.
+- **Eight Stars, Genesis union:** fusing with Phōtokrystos opens in this tier. A union with the normal Spirit can climb to it: with the Primeval meter full, press S again. That spends the meter, turns the Spirit into Phōtokrystos on the spot and gives all three arts back. Kills during a normal union charge the meter by 4% more.
+  - The ship also fires Phōtokrystos's homing bullets and boomerangs. Its beam and Back to Motherland wait until the union ends.
+  - Twin Moons sends 4 crescents. Falling Star links up to 7 enemies and flies twice. Every 4th star of Star Rain throws lightning at the 3 closest enemies for 50% ATK.
+  - When the great arrow lands, thunder strikes every enemy on screen 4 times for 80% ATK + 2% Max HP each and clears all enemy bullets.
 
 **Passive: Primeval Creation**
 

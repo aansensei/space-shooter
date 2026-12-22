@@ -533,6 +533,7 @@
     'js/skills/sigil-capricorn.js',
     'js/skills/sigil-ty.js',
     'js/skills/sigil-sagittarius.js',
+    'js/skills/sigil-sagittarius-arts.js',
     'js/skills/skill-f.js',
     'js/skills/skill-g.js',
     'js/skills/skill-shift.js',
@@ -585,6 +586,7 @@
     'js/render/sigil-capricorn.js',
     'js/render/sigil-ty.js',
     'js/render/sigil-sagittarius.js',
+    'js/render/sigil-sagittarius-arts.js',
     'js/render/skill-g.js',
     'js/render/skill-s-spirit.js',
     'js/render/skill-s-screen.js',
@@ -749,7 +751,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v798';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v799';
     }
 
     async function getStatus(which) {

@@ -723,11 +723,13 @@ window.debugSetYuukiBonus = function () {
         <div class="dbg-h" style="font-size:10px;">SAGITTARIUS, EIGHT STARS</div>
         <div class="dbg-row" style="flex-wrap:wrap;">
           <button class="dbg-btn" onclick="debugSagAction('union')">Fuse Now</button>
+          <button class="dbg-btn" onclick="debugSagAction('genesis')">Fuse Now, Genesis</button>
+          <button class="dbg-btn" onclick="debugSagAction('energy')">Fill Primeval Meter</button>
           <button class="dbg-btn" onclick="debugSagAction('fill')">Light 8 Stars (press S)</button>
           <button class="dbg-btn" onclick="debugSagAction('star')">Light 1 Star</button>
           <button class="dbg-btn" onclick="debugSagAction('clear')">Clear State</button>
         </div>
-        <div class="dbg-note dbg-note-flush">Every button equips Sagittarius first. "Fuse Now" lights all eight stars and fuses at once. "Clear State" ends the union and empties the stars and the rest timer.</div>
+        <div class="dbg-note dbg-note-flush">Every button equips Sagittarius first. "Fuse Now" lights all eight stars and fuses at once; the Genesis one brings Phōtokrystos along. While fused, A, D and F cast the union arts. "Clear State" ends the union and empties the stars and the rest timer.</div>
       </div>
       <div id="dbgTySection" style="margin-top:8px;display:none;">
         <div class="dbg-h">UMBRAL SERPENT</div>
@@ -1951,14 +1953,19 @@ window.debugSetYuukiBonus = function () {
             if (typeof syncSigilCheckboxes === 'function') syncSigilCheckboxes();
         }
         if (action === 'clear') { _sagReset(); return; }
+        if (action === 'energy') { primevalEnergy = 100; return; }
         // A star needs an enemy to fly from, so the ship itself stands in for one
         const mark = { type: 'apostle', x: player.x, y: player.y - 220 };
         const light = () => { _sagSkipWait(); _sagCharge(mark); };
         if (action === 'star') { light(); return; }
         if (window._sagUnionView.phase !== 'off' && window._sagUnionView.phase !== 'ready') _sagReset();
         while (window._sagUnionView.phase !== 'ready') light();
-        if (action === 'union') {
+        if (action === 'union' || action === 'genesis') {
             closeDebugConsole();
+            if (action === 'genesis') spirits = [{
+                x: player.x, y: player.y, shootTimer: 0, shotsFiredSinceBarrage: 0, duration: 40000, spawnGameTime: gameElapsedTime,
+                isFinishing: false, finaleState: null, isPhotokrystos: true, volleyCount: 0,
+            }];
             activateSkillS();
         }
     };

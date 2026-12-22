@@ -2595,6 +2595,7 @@ function draw(deltaTime) {
         if (typeof _drawThaelisWaves === 'function') _drawThaelisWaves();
         scatteredProjectiles.forEach(drawScatteredProjectile);
         if (typeof _sagFxDrawUnder === 'function') _sagFxDrawUnder(ctx);
+        if (typeof _sagArtsDrawUnder === 'function') _sagArtsDrawUnder(ctx);
         _drawDimensionalRiftsCtx(); // always on ctx, drawn before enemies so rift appears behind them
         // A Phantom Portal is scenery: it sits under every bullet, ship and enemy
         enemies.forEach(e => { if (e.type === 'veilshroud_echo') drawEnemy(e); });
@@ -2647,6 +2648,7 @@ function draw(deltaTime) {
         if (typeof _libraEyeDrawOverlay === 'function') _libraEyeDrawOverlay();
         if (typeof drawSkillAEntityOverlays === 'function') drawSkillAEntityOverlays();
         if (typeof drawSkillAVfx === 'function') drawSkillAVfx();
+        if (typeof _sagArtsDrawOver === 'function') _sagArtsDrawOver(ctx);
         if (typeof _sagFxDrawArrows === 'function') _sagFxDrawArrows(ctx);
         if (typeof _sagFxDrawOver === 'function') _sagFxDrawOver(ctx);
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
@@ -2922,6 +2924,7 @@ function draw(deltaTime) {
             if (typeof _drawTidalSurgeReadyPrompt === 'function') _drawTidalSurgeReadyPrompt();
             if (typeof _drawLeoFateReadyPrompt === 'function') _drawLeoFateReadyPrompt();
             if (typeof _drawMuiReadyPrompt === 'function') _drawMuiReadyPrompt();
+            if (typeof _drawSagReadyPrompt === 'function') _drawSagReadyPrompt();
             if (typeof _drawBloodArrowReadyPrompt === 'function') _drawBloodArrowReadyPrompt();
             if (typeof _drawBloodArrowChargeVignette === 'function') _drawBloodArrowChargeVignette();
             if (typeof _drawGreatSageChargeVignette === 'function') _drawGreatSageChargeVignette();

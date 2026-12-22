@@ -270,6 +270,10 @@ function drawSkillButtons() {
         active: skillShiftActive, activeLabel: 'SHIFT',
     });
 
+    // A, D and F each hold one union art while the ship is fused
+    const _sagWash = _sagArts.genesis
+        ? [[0, 'rgba(0,40,25,1)'], [0.5, 'rgba(0,200,130,1)'], [1, 'rgba(220,255,240,1)']]
+        : [[0, 'rgba(40,24,0,1)'], [0.5, 'rgba(239,159,39,1)'], [1, 'rgba(255,244,214,1)']];
     const _aCdDone = now - lastSkillA >= _skillACooldown();
     _pill(rowY(1), 'A', '#3B82F6', {
         slot: 'A',
@@ -285,6 +289,7 @@ function drawSkillButtons() {
     if ((window._bloodArrowStacks || 0) > 0) _pillReadyWash(rowY(1), [
         [0, 'rgba(80,0,0,1)'], [0.55, 'rgba(200,0,0,1)'], [1, 'rgba(255,255,255,1)'],
     ]);
+    if (_sagArtReady('A')) _pillReadyWash(rowY(1), _sagWash);
 
     const _photo = spirits.find(s2 => s2.isPhotokrystos && !s2._done);
     const _normalSpirit = spirits.find(s2 => !s2.isPhotokrystos && !s2.isFinishing);
@@ -292,8 +297,11 @@ function drawSkillButtons() {
     if (window._sagUnionView.phase !== 'off') {
         const _su = window._sagUnionView, _suReady = _su.phase === 'ready';
         _pill(rowY(2), 'S', _suReady ? '#ffd98a' : '#EF9F27', {
-            slot: 'S', active: !_suReady, activeLabel: 'UNION',
+            slot: 'S', active: !_suReady, activeLabel: _sagArts.genesis ? 'GENESIS' : 'UNION',
         });
+        if (_sagCanAscend()) _pillReadyWash(rowY(2), [
+            [0, 'rgba(0,40,25,1)'], [0.5, 'rgba(0,200,130,1)'], [1, 'rgba(220,255,240,1)'],
+        ]);
         if (_suReady) _pillReadyWash(rowY(2), [
             [0, 'rgba(40,24,0,1)'], [0.5, 'rgba(239,159,39,1)'], [1, 'rgba(255,244,214,1)'],
         ]);
@@ -337,6 +345,7 @@ function drawSkillButtons() {
         }
         _pill(rowY(3), 'D', '#9333EA', _dOpts);
     }
+    if (_sagArtReady('D')) _pillReadyWash(rowY(3), _sagWash);
 
     _pill(rowY(4), 'F', '#EF4444', {
         slot: 'F',
@@ -345,6 +354,7 @@ function drawSkillButtons() {
     if (_greatSageGems.length > 0) _pillReadyWash(rowY(4), [
         [0, 'rgba(150,10,10,1)'], [0.45, 'rgba(255,60,20,1)'], [0.75, 'rgba(255,140,20,1)'], [1, 'rgba(255,215,60,1)'],
     ]);
+    if (_sagArtReady('F')) _pillReadyWash(rowY(4), _sagWash);
 
     {
         const _gRemSec = skillGActive ? Math.max(0, (skillGEndTime - gameElapsedTime) / 1000) : 0;

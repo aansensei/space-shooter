@@ -4,6 +4,7 @@
 // annihilate, plus its Galactic Spaceships (spawn/fusion/update).
 
 function activateSkillD() {
+    if (_sagCastArt('D')) return;
     const currentTime = performance.now();
     if (typeof player !== 'undefined' && player._silenced) return;
     if (gameState !== "playing" || window._sigilPicker || window._kanadeCutscene || skillDCharging || deathStar || currentTime - lastSkillD < skillDCooldown) return;

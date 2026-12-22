@@ -8,7 +8,7 @@ function activateSkillS() {
     const currentTime = performance.now();
     if (gameState !== "playing" || window._sigilPicker || window._kanadeCutscene) return;
     // A full constellation fuses even out of a silence, which the union lifts
-    if (_sagTryUnion()) return;
+    if (_sagTryUnion() || _sagTryAscend()) return;
     if (typeof player !== "undefined" && player._silenced) return;
 
     // Primeval Creation: transform normal spirit → Phōtokrystos
@@ -72,6 +72,7 @@ function updateSpirits(deltaTime) {
             spirit.x = player.x; spirit.y = player.y;
             spirit.spawnGameTime += deltaTime;
             if (spirit._combatStartTime) spirit._combatStartTime += deltaTime;
+            if (spirit.isPhotokrystos && _sag.phase === 'active') _photoAttack(spirit, deltaTime);
             continue;
         }
 
@@ -409,6 +410,11 @@ function updatePhotokrystos(spirit, deltaTime) {
     spirit.x += (player.x + Math.cos(t * 2) * orbitR - spirit.x) * 0.08;
     spirit.y += (player.y + Math.sin(t * 2) * orbitR - spirit.y) * 0.08;
 
+    _photoAttack(spirit, deltaTime);
+}
+
+// Phōtokrystos's guns and boomerangs, also fired from the ship during a Genesis union
+function _photoAttack(spirit, deltaTime) {
     // Attack: 3 homing bullets per volley at 42ms
     spirit.shootTimer -= deltaTime;
     let photoFireRate = 42; // fire rate
@@ -436,6 +442,7 @@ function updatePhotokrystos(spirit, deltaTime) {
         }
         if (targets.length > 0) {
             // Duration starts from first shot
+            const now = gameElapsedTime;
             if (!spirit._combatStartTime) spirit._combatStartTime = now;
             // Glory's damage multiplier is not applied here - dealDamage
             // already applies it once for every in-scope source, and this
@@ -466,7 +473,6 @@ function updatePhotokrystos(spirit, deltaTime) {
         const brangCount = _hasBuff('song_luoi') ? 3 : 2;
         spawnPhotoBrangs(spirit.x, spirit.y, brangCount, _hasBuff('song_luoi'));
     }
-
 }
 
 const MAX_PHOTO_BRANGS = 10;
@@ -689,6 +695,21 @@ function updatePhotoBrangs(deltaTime) {
     }
 }
 
+function _becomePhotokrystos(spirit) {
+    // The normal Spirit's life effectively ends here too (it becomes
+    // Photokrystos) - launches a Spinner just like the natural finale.
+    _launchSpinner(spirit.x, spirit.y);
+    spirit.isPhotokrystos = true;
+    spirit._summoningUp = false;
+    spirit.spawnGameTime = gameElapsedTime; // reset 40s timer
+    spirit.duration = 40000;
+    spirit.shotsFiredSinceBarrage = 0;
+    spirit.volleyCount = 0;
+    spirit._btmStarted = false;
+    spirit._done = false;
+    if (window.AudioMgr) window.AudioMgr.startPhotokrystosIdle();
+}
+
 function updatePrimevalSummonEffect(deltaTime) {
     if (!primevalSummonEffect) return;
     const eff = primevalSummonEffect;
@@ -702,18 +723,7 @@ function updatePrimevalSummonEffect(deltaTime) {
         // Transform the spirit
         const spirit = eff.targetSpirit;
         if (spirit && !spirit.isFinishing) {
-            // The normal Spirit's life effectively ends here too (it becomes
-            // Photokrystos) - launches a Spinner just like the natural finale.
-            _launchSpinner(spirit.x, spirit.y);
-            spirit.isPhotokrystos = true;
-            spirit._summoningUp = false;
-            spirit.spawnGameTime = gameElapsedTime; // reset 40s timer
-            spirit.duration = 40000;
-            spirit.shotsFiredSinceBarrage = 0;
-            spirit.volleyCount = 0;
-            spirit._btmStarted = false;
-            spirit._done = false;
-            if (window.AudioMgr) window.AudioMgr.startPhotokrystosIdle();
+            _becomePhotokrystos(spirit);
         }
         primevalSummonEffect = null;
     }

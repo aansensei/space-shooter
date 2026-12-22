@@ -39,6 +39,7 @@ function _sagReset() {
     _sag.stars = 0; _sag.phase = 'off'; _sag.phaseMs = 0; _sag.remainMs = 0;
     _sag.arrows.length = 0; _sag.finisher = null; _sag.volley = 0; _sag.aim = null;
     _sagStarWaitMs = 0; _sagRestMs = 0; _sagVolleyMs = 0; _sagExtendedMs = 0; _sagVolleyCount = 0;
+    _sagArtsReset();
     if (typeof _sagFxReset === 'function') _sagFxReset();
 }
 
@@ -62,13 +63,18 @@ function _sagCleanse() {
 }
 
 // Skill S with all eight stars lit. A Spirit busy with its finale or a beam has to finish first.
+function _sagCanUnion() {
+    return _sag.phase === 'ready' && _hasBuff('tam_sao') && window._runGameMode !== 'showdown'
+        && !spirits.some(s => s.isFinishing || s._dntState || s._btmStarted || s._summoningUp);
+}
+
 function _sagTryUnion() {
-    if (_sag.phase !== 'ready' || !_hasBuff('tam_sao') || window._runGameMode === 'showdown') return false;
-    if (spirits.some(s => s.isFinishing || s._dntState || s._btmStarted || s._summoningUp)) return false;
+    if (!_sagCanUnion()) return false;
     _sag.phase = 'intro'; _sag.phaseMs = 0; _sag.remainMs = SAG_UNION_MS;
     _sag.arrows.length = 0; _sag.finisher = null; _sag.volley = 0; _sag.aim = null;
     _sagVolleyMs = 0; _sagExtendedMs = 0;
     _sag.player.x = player.x; _sag.player.y = player.y;
+    _sagArtsBegin();
     _sagCleanse();
     for (const e of enemies) {
         if (e.type.startsWith('enemy_bullet') && Math.hypot(e.x - player.x, e.y - player.y) < SAG_CLEAR_RADIUS) e.hp = 0;
@@ -96,6 +102,9 @@ function _sagAutoBladeDue() {
 }
 
 function _sagOnKill(enemy) {
+    if (_sagUnionActive() && !_sagArts.genesis && !enemy.type.startsWith('enemy_bullet')) {
+        primevalEnergy = Math.min(100, primevalEnergy + SAG_GENESIS_KILL_ENERGY);
+    }
     if (_sag.phase !== 'active' || _sagExtendedMs >= SAG_EXTEND_MAX_MS || enemy.type.startsWith('enemy_bullet')) return;
     const add = Math.min(SAG_EXTEND_MS, SAG_EXTEND_MAX_MS - _sagExtendedMs);
     _sagExtendedMs += add;
@@ -243,6 +252,7 @@ function _sagUpdateFinisher(deltaTime) {
             if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(struck.x, struck.y);
             _setShake(14, 350);
             _sagSplitFinisher(struck.x, struck.y, struck);
+            if (_sagArts.genesis) _sagCallThunder();
             f.target = null;
         }
     }
@@ -257,6 +267,7 @@ function _sagUpdate(deltaTime) {
     if (_sagStarWaitMs > 0) _sagStarWaitMs -= deltaTime;
     if (_sagRestMs > 0) _sagRestMs -= deltaTime;
     if (typeof _sagFxUpdate === 'function') _sagFxUpdate(deltaTime);
+    _sagArtsUpdate(deltaTime);
     if (_sag.phase === 'off') return;
 
     _sag.phaseMs += deltaTime;
@@ -274,6 +285,7 @@ function _sagUpdate(deltaTime) {
     } else if (_sag.phase === 'finisher') _sagUpdateFinisher(deltaTime);
     else if (_sag.phase === 'outro' && _sag.phaseMs >= SAG_OUTRO_MS && !_sag.arrows.length) {
         _sag.phase = 'off'; _sag.stars = 0; _sagRestMs = SAG_REST_MS;
+        _sagArtsEnd();
     }
     _sagUpdateArrows(deltaTime);
 }

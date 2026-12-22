@@ -744,7 +744,7 @@
     }
   </script>
   <script src="js/canvas-guard.js?v=20261217-load1"></script>
-  <script src="js/render/core.js?v=20261221-sag2"></script>
+  <script src="js/render/core.js?v=20261222-arts1"></script>
   <script>
     // the guide runs no game loop, so the effect clock follows real time here
     function _fxNow() { return performance.now(); }
@@ -1061,7 +1061,7 @@
 <canvas class="sfc-glyph-cv" data-sigil="sagittarius"></canvas><div class="sfc-name">SAGITTARIUS</div><div class="sfc-el">Fire</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">SPIRIT BLADES</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Twin Blades</b> <span class="sbd">Blades and boomerangs come in pairs and always slow what they cut by 30% for 2s. The Spirit slashes 2 blades, Phōtokrystos throws 3 boomerangs, Skill F throws 2, auto fire throws an arc blade every 7th volley and the Spinner doubles its blades.</span></div>
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Eight Stars</b> <span class="sbd">Cuts light stars. At 8, press S to fuse with the Spirit for 6s (kills extend it): invincible, the world slows by half, shots turn into small piercing crescents and star arrows ignore every per-hit damage cap, ending in one great arrow.</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Eight Stars</b> <span class="sbd">Cuts light stars. At 8, press S to fuse with the Spirit for 6s (kills extend it): invincible, the world slows by half, shots turn into small piercing crescents and star arrows ignore every per-hit damage cap, ending in one great arrow. While fused, A, D and F each cast one union art. Fuse with Phōtokrystos, or press S again with a full Primeval meter, for the stronger Genesis union.</span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="sagittarius"></canvas>
@@ -1389,6 +1389,7 @@
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Overload Laser:</b> beam tick damage increases by 35% to 54.34% ATK and gains 0.08% target Max HP per tick (Mirror Laser beams inherit 60% of both).</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Aquarius damage:</b> Polarity Break, Lash, Pour, Pole Pulse and the finale hit about 10% harder.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Sagittarius union:</b> 3 star arrows per volley instead of 2, and much higher ATK scaling: arrows and shards 16% to 40%, crescents 10% to 22%, final arrow 125% to 300%.</li>
+<li><span class="ul-tag tag-buff">BUFF</span> <b>Sagittarius, Genesis union:</b> fuse with Phōtokrystos, or press S mid union with a full Primeval meter. The ship fires its bullets and boomerangs, the arts grow stronger and the great arrow calls down thunder.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Sagittarius cleanup:</b> Arctic Chill is gone with its pull and fire rate bonus, the random third blade and bonus boomerangs are gone, and the Spinner no longer homes or stacks damage.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Ammit heavy hide:</b> base DR falls from 52% to 46% and flat DR from 340 to 280, so the most it can reach from its own kit drops from 80% to 74%. Exposed and staggered defenses and wrap capacity are unchanged.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Ammit burst limits:</b> a single hit can now take up to 22% of its Max HP (was 18%), and it can lose up to 28% of its Max HP at once and regains room for another 28% every 2.5s (was 22%).</li>
@@ -1397,6 +1398,7 @@
 <li><span class="ul-tag tag-balance">BALANCE</span> <b>Aquarius rebuilt:</b> Chain Lightning and Magnetic Field are replaced by Twin Pole Verdict and Celestial Libation. Skill G still charges 35% faster and its ATK damage is 40% higher with Twin Pole Verdict. In Stack Overflow, Storm Authority (normally 10 stacks) takes Chain Lightning's place.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Blood Arrow demon eye:</b> a great eye opens over the ship, scans the field, seals its marks and lays out a blood domain with sightlines before the arrows leave.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, Eight Stars:</b> blade and boomerang cuts light a constellation. With all eight, S fuses ship and Spirit: invincibility, a half speed world, crescent shots and a star barrage that breaks every damage cap.</li>
+<li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, union arts:</b> while fused, A sends Twin Moons, D draws a constellation with a Falling Star and F calls a Star Rain, once each. A message in the middle of the screen now says when the union is ready.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Celestial Archer:</b> the fused ship wears silk wings and a ring of eight stars that burns down with the time left, and a giant nebula centaur rises behind it to loose the final arrow.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Marchosias Sword and Shield effects:</b> cached jade and flame fang blades, wing-like barrier plates, local impact ripples, Last Ward, distinct full-cycle breaks, recovery, minion wards and scorched sword rain. Danger lanes match the full 88px blade radius; essential warnings remain on every graphics tier. Goliath's Joker copy keeps its original kit and art.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Legion battlefield effect:</b> when the 0.5s windup ends and the Legion begins, a jade flash and three bronze drum rings sweep the whole screen. For the 5s that follow, breathing jade mist hugs the edges and a faint rotating sigil spreads behind the battlefield, and when the time runs out a bronze ring closes back onto the ship. It is drawn beneath enemies, bullets and red danger warnings, and it scales down on lower graphics levels and in reduced motion.</li>
@@ -2889,7 +2891,7 @@
 <canvas class="sfc-glyph-cv" data-sigil="sagittarius"></canvas><div class="sfc-name">NHÂN MÃ</div><div class="sfc-el">Hỏa</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">LƯỠI KIẾM LINH HỒN</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Song Lưỡi</b> <span class="sbd">Lưỡi kiếm và boomerang đi thành cặp, luôn làm chậm kẻ bị chém 30% trong 2s. Tinh Linh chém 2 lưỡi, Phōtokrystos ném 3 boomerang, Skill F ném 2, đạn tự động phóng kiếm cung mỗi loạt thứ 7 và Spinner nhân đôi lưỡi kiếm.</span></div>
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tám Sao</b> <span class="sbd">Mỗi nhát chém thắp sao. Đủ 8 sao, bấm S để Hợp Thể với Tinh Linh trong 6s (hạ địch được kéo dài): bất tử, thế giới chậm một nửa, đạn thành vòng cung nhỏ xuyên địch, tên sao phá mọi giới hạn sát thương và kết bằng một mũi tên lớn.</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tám Sao</b> <span class="sbd">Mỗi nhát chém thắp sao. Đủ 8 sao, bấm S để Hợp Thể với Tinh Linh trong 6s (hạ địch được kéo dài): bất tử, thế giới chậm một nửa, đạn thành vòng cung nhỏ xuyên địch, tên sao phá mọi giới hạn sát thương và kết bằng một mũi tên lớn. Khi Hợp Thể, A, D và F mỗi nút có một chiêu riêng. Hợp với Phōtokrystos, hoặc đầy thanh Khởi Nguyên rồi bấm S lần nữa, để vào Hợp Thể Khởi Nguyên mạnh hơn.</span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="sagittarius"></canvas>
