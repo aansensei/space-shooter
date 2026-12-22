@@ -274,7 +274,7 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
   - Auto fire turns into small piercing crescents: 22% ATK each.
   - Every 0.12s, 3 homing star arrows (strongest, nearest, any): 40% ATK + 0.25% Max HP true damage.
   - Union hits ignore every per-hit damage cap. Shields, damage reduction, Iron Body and boss phase changes still apply.
-  - It ends with a giant centaur archer rising behind the ship for a 1s bow draw (the world stays at half speed) and one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK.
+  - It ends with a giant centaur archer rising behind the ship for a 1s bow draw (the world stays at half speed) and one great arrow into the strongest enemy (300% ATK + 6% Max HP) that splits into 6 shards of 40% ATK. With no enemy left it is loosed into open sky and bursts there.
   - No stars are lit during the union or for 10s after it.
 - **Eight Stars, union arts:** while fused, A, D and F each hold one special cast. The first press spends the art and leaves the normal skill and its cooldown alone; after that the button works as usual. Arts can be cast until the great arrow leaves the bow, and they ignore per-hit damage caps like every union hit.
   - **A, Twin Moons:** 2 giant crescents sweep the field for 4.5s: 90% ATK + 0.5% Max HP per cut (each blade can cut the same enemy every 0.18s), 30% slow, bullets they touch are cleared.

@@ -32,7 +32,7 @@ const _SAG_SILK_STRANDS = [
 const _SAG_AIM_DASH=[7,7],_SAG_EMPTY_DASH=[];
 const _SAG_BASE_AIM = -68 * Math.PI / 180;
 const _SAG_AIM_MIN = -115 * Math.PI / 180;
-const _SAG_AIM_MAX = 0;
+const _SAG_AIM_MAX = 0.85;
 
 // The archer stays whole for this long after the hit, then dissolves over the rest of the outro.
 const _SAG_HOLD_MS = 400;
@@ -984,13 +984,14 @@ function _sagFxUpdate(dt) {
         w.r0 = 20; w.r1 = (s.bakeH || 640) * 0.5;
     }
 
-    // Aim is kept in the archer's own right facing space, clamped to [-115 deg, 0]
+    // Aim is kept in the archer's own right facing space and runs from the front shoulder, so bow, arrow and mark share one line.
+    // The archer turns around when its mark slips behind it, and holds its pose once the arrow has left.
     let targetAim = s.aimAngle;
-    if (view && phase === 'finisher' && (view.aim || view.finisher)) {
-        const world = view.aim
-            ? Math.atan2(view.aim.y - s.chestY, view.aim.x - s.chestX)
-            : Math.atan2(view.finisher.vy, view.finisher.vx);
-        targetAim = s.face > 0 ? world : Math.atan2(Math.sin(world), -Math.cos(world));
+    if (phase === 'finisher' && view.aim && !view.finisher && s.fShX !== undefined) {
+        const dy = view.aim.y - s.fShY;
+        const local = () => Math.atan2(dy, (view.aim.x - _sagWorldX(s.fShX)) * s.face);
+        targetAim = local();
+        if (targetAim < _SAG_AIM_MIN || targetAim > Math.PI / 2) { s.face = -s.face; targetAim = local(); }
     }
     targetAim = _sagClamp(targetAim, _SAG_AIM_MIN, _SAG_AIM_MAX);
     const aimK = 1 - Math.exp(-clampedDt * 0.012);

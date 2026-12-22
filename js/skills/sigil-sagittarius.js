@@ -158,10 +158,10 @@ function _sagFireVolley() {
 }
 
 // Turns an arrow toward its mark, tighter the longer it has flown so it cannot circle forever
-function _sagSteer(a, rate, dt) {
+function _sagSteer(a, rate, dt, mark = a.target) {
     const speed = Math.hypot(a.vx, a.vy);
     const from = Math.atan2(a.vy, a.vx);
-    let diff = Math.atan2(a.target.y - a.y, a.target.x - a.x) - from;
+    let diff = Math.atan2(mark.y - a.y, mark.x - a.x) - from;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     const turn = Math.max(-rate * dt, Math.min(rate * dt, diff));
     a.vx = Math.cos(from + turn) * speed;
@@ -218,9 +218,10 @@ function _sagEnterPhase(phase) {
     _sag.phase = phase;
     _sag.phaseMs = 0;
     if (phase !== 'finisher') { _sag.aim = null; return; }
+    // With every foe already dead the archer still rises and looses into open sky
     const target = _sagStrongest(_sagTargets());
-    if (!target) { _sag.phase = 'outro'; return; }
-    _sag.aim = { x: target.x, y: target.y };
+    _sag.aim = target ? { x: target.x, y: target.y }
+        : { x: player.x + (player.x < canvas.width / 2 ? 0.18 : -0.18) * canvas.width, y: canvas.height * 0.16 };
     // The arrow sound starts with the bow draw: its first hit lands as the pull begins and its second as the arrow strikes
     if (window.AudioMgr) {
         window.AudioMgr.playSfxAt('sagittarius-union-end', player.x, player.y);
@@ -229,42 +230,42 @@ function _sagEnterPhase(phase) {
 }
 
 // The great arrow leaves from the drawn bow, already heading for its mark
-function _sagLoose(target) {
+function _sagLoose() {
     const bow = typeof _sagFxBowPoint === 'function' ? _sagFxBowPoint() : null;
     const x = bow ? Math.max(0, Math.min(canvas.width, bow.x)) : player.x;
     const y = bow ? Math.max(20, Math.min(canvas.height, bow.y)) : player.y - 20;
-    const angle = Math.atan2(target.y - y, target.x - x);
-    _sag.finisher = { x, y, vx: Math.cos(angle) * 22, vy: Math.sin(angle) * 22, target };
+    const angle = Math.atan2(_sag.aim.y - y, _sag.aim.x - x);
+    _sag.finisher = { x, y, vx: Math.cos(angle) * 22, vy: Math.sin(angle) * 22 };
 }
 
 function _sagUpdateFinisher(deltaTime) {
     const dt = deltaTime / 16.67;
-    let f = _sag.finisher;
-    // The bow stays drawn on the strongest foe for a beat before the arrow exists
-    if (!f) {
+    const f = _sag.finisher, aim = _sag.aim;
+    if (!f || _sagTargetLost(f.target)) {
         const target = _sagStrongest(_sagTargets());
-        if (!target) { _sagEnterPhase('outro'); return; }
-        _sag.aim.x = target.x; _sag.aim.y = target.y;
-        if (_sag.phaseMs >= SAG_DRAW_MS) _sagLoose(target);
-        return;
-    }
-    if (_sagTargetLost(f.target)) f.target = _sagStrongest(_sagTargets());
-    if (f.target) {
-        _sag.aim.x = f.target.x; _sag.aim.y = f.target.y;
-        _sagSteer(f, 0.3, dt);
-        f.x += f.vx * dt; f.y += f.vy * dt;
-        if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < (f.target.size || 30) / 2 + 24) {
-            const struck = f.target;
-            const power = _sagArts.genesis ? SAG_GREAT_ARROW_GENESIS : SAG_GREAT_ARROW;
-            _sagHit(struck, power.atk, power.hp);
-            if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(struck.x, struck.y);
-            _setShake(14, 350);
-            _sagSplitFinisher(struck.x, struck.y, struck, power.shard);
-            if (_sagArts.genesis) _sagCallThunder();
-            f.target = null;
+        if (f) f.target = target;
+        else {
+            // The bow stays drawn for a beat before the arrow exists
+            if (target) { aim.x = target.x; aim.y = target.y; }
+            if (_sag.phaseMs >= SAG_DRAW_MS) _sagLoose();
+            return;
         }
     }
-    if (!f.target || _sag.phaseMs >= SAG_DRAW_MS + SAG_FINISHER_MAX_MS) {
+    // Without a foe left the arrow flies on to where it was last aimed and bursts there
+    const struck = f.target;
+    if (struck) { aim.x = struck.x; aim.y = struck.y; }
+    _sagSteer(f, 0.3, dt, aim);
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    const landed = Math.hypot(aim.x - f.x, aim.y - f.y) < (struck ? struck.size || 30 : 0) / 2 + 24;
+    if (landed) {
+        const power = _sagArts.genesis ? SAG_GREAT_ARROW_GENESIS : SAG_GREAT_ARROW;
+        if (struck) _sagHit(struck, power.atk, power.hp);
+        if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(aim.x, aim.y);
+        _setShake(14, 350);
+        _sagSplitFinisher(aim.x, aim.y, struck, power.shard);
+        if (_sagArts.genesis) _sagCallThunder();
+    }
+    if (landed || _sag.phaseMs >= SAG_DRAW_MS + SAG_FINISHER_MAX_MS) {
         _sag.finisher = null;
         _sagEnterPhase('outro');
     }
