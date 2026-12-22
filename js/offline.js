@@ -598,6 +598,7 @@
     'js/duel/duel-gestures.js',
     'js/duel/duel-attacks.js',
     'js/duel/duel-cinematics.js',
+    'js/duel/duel-backdrop.js',
     'js/duel/duel-debug.js',
     'js/duel/duel-ui.js',
     'js/duel/duel-recap.js',
@@ -751,7 +752,7 @@
     // the SW hasn't cached anything yet (e.g. this runs before first install).
     async function _resolveCacheName() {
         const keys = await caches.keys();
-        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v800';
+        return keys.filter(k => /^pisces-cache-v\d+$/.test(k)).sort((a, b) => Number(b.split('-v')[1]) - Number(a.split('-v')[1]))[0] || 'pisces-cache-v801';
     }
 
     async function getStatus(which) {

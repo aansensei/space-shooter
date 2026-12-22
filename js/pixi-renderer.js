@@ -207,6 +207,8 @@ window._pixiRender       = null;
     function _drawNebulae() {
         _initNebulae();
         _clearLayer(nebulaLayer);
+        // the Egregor's own sky replaces this glow in Showdown phases 2 and 3
+        nebulaLayer.alpha = 1 - (window._duelBackdropCover || 0);
         const w = W(), h = H();
         for (const n of _nebulae) {
             const tex = _nebTex[n.ti];

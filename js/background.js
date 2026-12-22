@@ -797,7 +797,7 @@
         // Twice a second, in case no event announced a size change.
         if (++_sizeCheck >= 30) { _sizeCheck = 0; _syncBgSize(); }
         const throttle = window._platform === 'mobile';
-        if (window._titleDismissed !== false && !window._bgPaused && !(throttle && (_tickSkip = !_tickSkip))) {
+        if (window._titleDismissed !== false && !window._bgPaused && !window._duelBackdropSolid && !(throttle && (_tickSkip = !_tickSkip))) {
             // Advanced Graphics: Moving Nebula off hides the nebula clouds.
             nebulaLayer.visible = !window._fxOpts || window._fxOpts.nebula !== false;
             for (const g of galaxies)  g.update();

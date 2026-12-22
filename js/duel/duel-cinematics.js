@@ -168,9 +168,9 @@
         g.setTransform(frame.width / w, 0, 0, frame.height / h, 0, 0);
         g.clearRect(0, 0, w, h);
         g.fillStyle = '#030713'; g.fillRect(0, 0, w, h);
-        for (const id of ['bgCanvas', 'pixiCanvas']) {
+        for (const id of ['bgCanvas', 'duelBackdropCanvas', 'pixiCanvas']) {
             const background = document.getElementById(id);
-            if (background?.width && background?.height) g.drawImage(background, 0, 0, w, h);
+            if (background?.width && background?.height && background.style.display !== 'none') g.drawImage(background, 0, 0, w, h);
         }
         g.drawImage(ctx.canvas, 0, 0, w, h);
         ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(zoom, zoom); ctx.translate(-x, -y);
@@ -978,7 +978,7 @@
         ctx.save();
         if (!foreground) {
             if (phase) {
-                ctx.fillStyle = '#080917'; ctx.globalAlpha = .56 * envelope(time, 0, session.transitionDuration, .4);
+                ctx.fillStyle = '#080917'; ctx.globalAlpha = .56 * envelope(time, 0, 2.9, .4);
                 ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
                 if (opts.glow) glow(ctx, pos.x, pos.y, 300, color, .28 + .18 * ease(time / 2.6));
             }
@@ -1006,7 +1006,7 @@
             const mask = bossMask(nextPhase);
             if (opts.glow) {
                 ctx.globalCompositeOperation = 'lighter';
-                ctx.globalAlpha = envelope(time, 2.75, session.transitionDuration, .6) * (nextPhase === 3 ? .58 : .5);
+                ctx.globalAlpha = envelope(time, 2.75, 3.9, .55) * (nextPhase === 3 ? .20 : .26);
                 ctx.drawImage(mask, pos.x - 450, pos.y - 225);
                 ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
             }
@@ -1031,7 +1031,7 @@
     }
 
     function finalRift(ctx, pos, w, time, opts) {
-        const amount = envelope(time, .7, 4.55, .8);
+        const amount = envelope(time, .7, 2.85, .3);
         const half = w * .48 * amount, y = pos.y - 18;
         ctx.save(); ctx.globalAlpha = amount * .85;
         ctx.fillStyle = '#020109'; ctx.beginPath(); ctx.moveTo(pos.x - half, y);

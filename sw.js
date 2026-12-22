@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v800';
+const CACHE_VERSION = 'v801';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -600,6 +600,7 @@ const CORE_FILES = [
     'js/duel/duel-gestures.js',
     'js/duel/duel-attacks.js',
     'js/duel/duel-cinematics.js',
+    'js/duel/duel-backdrop.js',
     'js/duel/duel-debug.js',
     'js/duel/duel-ui.js',
     'js/duel/duel-recap.js',

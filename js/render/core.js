@@ -2525,6 +2525,7 @@ function draw(deltaTime) {
 
     // Background full canvas
     drawSpaceBackground(deltaTime);
+    if (window.DuelBackdrop) window.DuelBackdrop.frame(ctx, deltaTime);
     // Advanced Graphics: Sigil Backdrops off skips each sigil's scenery.
     if (window._runGameMode !== 'showdown') {
         if (!window._fxOpts || window._fxOpts.sigilBackdrop !== false) {

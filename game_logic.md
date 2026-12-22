@@ -1100,7 +1100,7 @@ All player projectiles utilize a pre-allocated pool of 128 elements to eliminate
 
 * **Pre-Battle Slide and Countdown**: Egregor slides smoothly downward from above the screen into patrol altitude y = 0.18H while the player ship ascends from the bottom. A dramatic 3-2-1 countdown overlay appears, skippable after 1.0 second.
 * **Spell Card Transition**: Upon depleting a boss spell card or surviving its timer, a 1.5 second resolution banner appears ("THU PHỤC PHÙ THẺ / SPELL CARD RESOLVED") while bullets clear and the next pattern prepares.
-* **Phase Transition (Phase Shift)**: Dedicated 3.5 second sequence triggered at Attack 7 (Phase 2) and Attack 14 (Phase 3). Features 0.25 second freeze frame, bass boom audio cue (dimension-break for Phase 2, egregor-death-roar for Phase 3), expanding shockwave ring, 6px screen shake, boss transformation (Phase 2 adds rage stars and expands tentacles, Phase 3 opens dimensional portals and limbs), smooth 1.2 second screen palette lerp (Phase 1 teal #00E5FF, Phase 2 violet #9C7BFF, Phase 3 crimson #FF4D6D), phase banner sweep ("PHASE II: COLLECTIVE" / "PHA II: Ý THỨC HỘI TỤ", "PHASE III: OVERMIND" / "PHA III: TÂM TRÍ TỐI CAO"), and free player shield recharge with 1.5 seconds calm breathing room before combat resumes.
+* **Phase Transition (Phase Shift)**: Dedicated sequence triggered at Attack 7 (Phase 2, 5 seconds) and Attack 14 (Phase 3, 6 seconds). Each one also replaces the sky (see Living Phase Backdrops). Features 0.25 second freeze frame, bass boom audio cue (dimension-break for Phase 2, egregor-death-roar for Phase 3), expanding shockwave ring, 6px screen shake, boss transformation (Phase 2 adds rage stars and expands tentacles, Phase 3 opens dimensional portals and limbs), smooth 1.2 second screen palette lerp (Phase 1 teal #00E5FF, Phase 2 violet #9C7BFF, Phase 3 crimson #FF4D6D), phase banner sweep ("PHASE II: COLLECTIVE" / "PHA II: Ý THỨC HỘI TỤ", "PHASE III: OVERMIND" / "PHA III: TÂM TRÍ TỐI CAO"), and free player shield recharge with 1.5 seconds calm breathing room before combat resumes.
 
 ### Boss Movement and Visual Scaling
 
@@ -1112,7 +1112,19 @@ Egregor model scaling and movement are tightly regulated:
 
 ### Truly Dark Danmaku Background
 
-To maximize bullet readability while preserving visual depth, Showdown Voyage utilizes the authentic game background dimmed with a soft translucent dark panel overlay (rgba(3, 7, 20, 0.65)), guaranteeing mean relative luminance below 0.06 across the playfield, supplemented by 40 slow floating ambient dust motes in menu screens. The backdrop keeps its parallax asteroid field exactly as in Endless Voyage.
+To maximize bullet readability while preserving visual depth, Showdown Voyage utilizes the authentic game background dimmed with a soft translucent dark panel overlay (rgba(3, 7, 20, 0.65)), guaranteeing mean relative luminance below 0.06 across the playfield, supplemented by 40 slow floating ambient dust motes in menu screens. Phase 1 keeps the parallax asteroid field exactly as in Endless Voyage.
+
+### Living Phase Backdrops
+
+Phase 2 and Phase 3 each own a moving sky, drawn by `js/duel/duel-backdrop.js` as one WebGL shader on `#duelBackdropCanvas`, between `#bgCanvas` and `#gameCanvas`. It only reads the session, so bullets, timing and hitboxes do not depend on it.
+
+* **Phase 2, Descent of Ten Thoughts**: the realm seen through the opening rift now fills the arena. Its painting drifts and breathes, pulses of light run along the threads toward Egregor, limbs sway at the rim, and ten eyes blink and follow the ship. Attack 7 starts with four eyes awake and every following attack wakes one more, so all ten are open from Attack 13.
+* **Phase 2 entrance**: the Phase 1 sky cracks outward from Egregor from 0.25s, the ten eyes glare through the gaps, and at 2.6s the panes shrink away. Six eyes fall asleep again after 4.05s.
+* **Phase 3, Voidword of the Final End**: the ten minds become one eye wider than the screen, with teeth along its lids. The fight takes place inside its black pupil. The iris streams inward, void letters turn inside it, and the eye follows the ship. It blinks during every spell transition. On Attack 18 the pupil widens and the ten eyes open around it.
+* **Phase 3 entrance**: the ten eyes turn to Egregor and shut one by one, the realm implodes into it from 2.6s to 3.55s, a line of light crosses the dark at 3.6s, the lids open from 3.96s, and the pupil snaps tight at 4.5s.
+* **Boss death**: the sky fades back to normal space between 2.1s and 4s of the victory burst.
+* **Readability**: mean relative luminance of both skies stays near 0.02 and the lower middle of the field is darker still.
+* **Settings**: Low graphics render the sky at 360 lines and every other frame. Reduced Motion freezes the drift and uses plain fades. Particles and Glow remove dust and light pulses. Without WebGL a still picture is drawn instead. `#bgCanvas` stops rendering while the sky covers it.
 
 ### Yog-Sothoth Shift Mechanics
 
@@ -1184,7 +1196,7 @@ All 18 attacks are engineered around Egregor's authentic boss identity, featurin
 * **Touhou Floating Spell Card Banner**: Attack names ("x / 18" text removed) appear as an elegant floating spell card banner at top-left (x=24, y=116, positioned 56px below the mute button and clearing the debug FPS overlay by 26px) for 2.5s before fading smoothly out of the boss movement path.
 * **Streamlined Top-Right HUD**: Displays distinct rows for match elapsed timer (monospace blue-white), remaining lives (heart icon with low HP blink), and player shield status (cyan READY or amber recharge timer).
 * **Persistent Boss Entity**: The boss object persists across all frames and phase transitions, preserving eye blink timers (`_eyeBlinkTimers`, `_eyeNextBlinks`) and visual rage states without facial distortion.
-* **Phase Transitions**: Phase shifts execute in 3.5s with full-screen palette transitions (teal to purple to crimson) and the ornate `Theme.drawPhaseShiftBanner`, replacing previous 12-second dead black screens.
+* **Phase Transitions**: Phase shifts execute in 5s (Phase 2) and 6s (Phase 3) with full-screen palette transitions (teal to purple to crimson) and the ornate `Theme.drawPhaseShiftBanner`, replacing previous 12-second dead black screens.
 
 * **Phase 1: Awakening (Attacks 1 to 6, Live bullet cap <= 45)**:
   1. *Tendril Probe / Thăm Dò Xúc Tu* (25s): Slow telegraphed Tendril Lash followed by single-point Psychic Tempest and light curved bullet fans.
