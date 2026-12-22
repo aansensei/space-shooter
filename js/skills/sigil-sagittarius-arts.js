@@ -35,10 +35,17 @@ function _sagArtsReset() {
     if (typeof _sagArtsFxReset === 'function') _sagArtsFxReset();
 }
 
-// Fusing with Phōtokrystos opens in the Genesis tier
+// A Phōtokrystos that has not powered a Genesis union yet
+function _sagFreshPhoto() {
+    return spirits.find(s => s.isPhotokrystos && !s._done && !s._sagGenesisSpent);
+}
+
+// Each Phōtokrystos opens one union in the Genesis tier. Later unions with it start normal and need a full meter again.
 function _sagArtsBegin() {
     _sagArtsRefill();
-    _sagArts.genesis = spirits.some(s => s.isPhotokrystos && !s._done);
+    const great = _sagFreshPhoto();
+    _sagArts.genesis = !!great;
+    if (great) great._sagGenesisSpent = true;
     if (_sagArts.genesis && typeof _sagFxGenesis === 'function') _sagFxGenesis(player.x, player.y);
 }
 
@@ -68,15 +75,16 @@ function _sagCastArt(key) {
 
 function _sagCanAscend() {
     return !_sagArts.genesis && _sagUnionActive() && !_sag.finisher && primevalEnergy >= 100
-        && spirits.some(s => !s.isFinishing && !s.isPhotokrystos && !s._summoningUp);
+        && spirits.some(s => !s.isFinishing && !s._summoningUp);
 }
 
-// A full Primeval meter spent mid union: the Spirit becomes Phōtokrystos inside the ship and every art comes back
+// A full Primeval meter spent mid union: a normal Spirit becomes Phōtokrystos inside the ship and every art comes back
 function _sagTryAscend() {
     if (!_sagCanAscend()) return false;
-    const spirit = spirits.find(s => !s.isFinishing && !s.isPhotokrystos);
+    const spirit = spirits.find(s => !s.isFinishing && !s._summoningUp);
     primevalEnergy = 0;
-    _becomePhotokrystos(spirit);
+    if (!spirit.isPhotokrystos) _becomePhotokrystos(spirit);
+    spirit._sagGenesisSpent = true;
     _sagArts.genesis = true;
     _sagArtsRefill();
     if (window.AudioMgr) window.AudioMgr.playSfxAt('photokrystos-summon-flash', player.x, player.y);

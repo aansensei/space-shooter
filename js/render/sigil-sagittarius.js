@@ -145,7 +145,7 @@ const _sagState = {
     riftLastY: 0,
 
     // Light lance from the bow to the struck foe, so a point blank shot still reads.
-    lanceX: 0, lanceY: 0, lanceTX: 0, lanceTY: 0, lanceMs: 0,
+    lanceX: 0, lanceY: 0, lanceTX: 0, lanceTY: 0, lanceMs: 0, lanceMax: 280,
 
     // Finisher hit mega-constellation burst state.
     hitBurstActive: false,
@@ -851,6 +851,7 @@ function _sagFxExtend(x, y) {
 // Public game hook: star arrow hit an enemy.
 function _sagFxArrowHit(x, y) {
     const lvl = _sagGfx();
+    if (_sagArts.genesis && lvl <= 2) _sagArtRing(x, y, 6, 34, 260, true, 74);
     const f = _sagAllocFx(_SAG_K_SPARK, x, y, 220);
     f.r0 = 8; f.r1 = 28;
     if (lvl >= 3) return;
@@ -870,7 +871,8 @@ function _sagFxFinisherHit(x, y) {
 
     s.lanceX = _sagWorldX(s.gripX); s.lanceY = s.gripY;
     s.lanceTX = x; s.lanceTY = y;
-    s.lanceMs = 280;
+    s.lanceMs = s.lanceMax = _sagArts.genesis ? 460 : 280;
+    if (_sagArts.genesis) _sagFxGenesisStrike(x, y);
 
     s.hitBurstActive = true;
     s.hitBurstX = x;
@@ -1141,6 +1143,11 @@ function _sagFxUpdate(dt) {
                 _sagTrailCursor=(_sagTrailCursor+1)%_SAG_TRAIL_SLOTS;
                 a._tn = 0;
                 a._th = 0;
+            }
+            // Genesis ribbons sample by time, so they are as long on a fast screen as on a slow one
+            if (_sagArts.genesis) {
+                if (a._tn && a.age - a._trailAt < 24) continue;
+                a._trailAt = a.age;
             }
             a._tx[a._th] = a.x;
             a._ty[a._th] = a.y;
@@ -1449,6 +1456,7 @@ function _sagDrawFinisherCharge(ctx, spr, view, H) {
             }
         }
     }
+    if (_sagArts.genesis) _sagDrawGenesisHead(ctx, ex, ey, s.aimAngle, ease);
     const nR=12+ease*22;ctx.globalAlpha=.8;
     ctx.drawImage(spr.glowGold,sx-nR,sy-nR,nR*2,nR*2);
     ctx.globalAlpha=.45*ease;ctx.drawImage(spr.glowMint,s.gripX-nR,s.gripY-nR,nR*2,nR*2);
@@ -1570,6 +1578,13 @@ function _sagDrawArcher(ctx, spr, view, W, H) {
     if (view.phase === 'outro') {
         const prog = _sagClamp((view.phaseMs - _SAG_HOLD_MS) / (SAG_OUTRO_MS - _SAG_HOLD_MS), 0, 1);
         alpha = 1 - prog;
+        // Wings and chart fade as a whole, outside the wipe that dissolves the body
+        if (_sagArts.genesis && lvl <= 3) {
+            ctx.save();
+            if (s.face < 0) { ctx.translate(s.chestX * 2, 0); ctx.scale(-1, 1); }
+            _sagDrawGenesisArcher(ctx, s, alpha, 1, lvl);
+            ctx.restore();
+        }
         if (!reduced) {
             const wipeY = s.chestY + (60 - prog * 120) * s.archerScale;
             ctx.beginPath();
@@ -1582,6 +1597,9 @@ function _sagDrawArcher(ctx, spr, view, W, H) {
         ctx.scale(-1, 1);
     }
 
+    if (_sagArts.genesis && lvl <= 3 && bodyProg > 0 && view.phase !== 'outro') {
+        _sagDrawGenesisArcher(ctx, s, bodyProg, drawing ? _sagEaseOutCubic(_sagChargeT(ms)) : 1, lvl);
+    }
     if (lvl <= 3 && bodyProg > 0) {
         ctx.save();
         if (bodyProg < 1) {
@@ -1634,8 +1652,9 @@ function _sagFxDrawUnder(ctx) {
 
 
     if(s.lanceMs>0){
-        const k=s.lanceMs/280;
+        const k=s.lanceMs/s.lanceMax;
         const ex=s.lanceTX+(s.lanceTX-s.lanceX)*.6,ey=s.lanceTY+(s.lanceTY-s.lanceY)*.6;
+        if (_sagArts.genesis) _sagDrawGenesisBeam(ctx, s.lanceX, s.lanceY, ex, ey, k, lvl);
         _sagDrawLance(ctx,spr,s.lanceX,s.lanceY,ex,ey,70*k,k);
     }
     if(s.hitBurstActive&&lvl<=2){
@@ -1684,7 +1703,8 @@ function _sagFxDrawArrows(ctx) {
     const H = ctx.canvas.height;
 
     const arrows = view.arrows;
-    if (arrows && arrows.length > 0) {
+    if (_sagArts.genesis && lvl <= 3) _sagDrawGenesisArrows(ctx, arrows, lvl);
+    else if (arrows && arrows.length > 0) {
         ctx.save();
         ctx.lineCap = 'round';
         for (let i = 0; i < arrows.length; i++) {
@@ -1736,6 +1756,7 @@ function _sagFxDrawArrows(ctx) {
         const tailY = fin.y - sinA * len;
 
         ctx.lineCap = 'round';
+        if (_sagArts.genesis) _sagDrawGenesisBeam(ctx, tailX, tailY, fin.x, fin.y, 1, lvl);
         _sagDrawLance(ctx,spr,tailX,tailY,fin.x,fin.y,48,.98);
         if (lvl <= 2) {
             const steps = 16;
@@ -1758,6 +1779,7 @@ function _sagFxDrawArrows(ctx) {
 
         ctx.globalAlpha=.75;
         ctx.drawImage(spr.starGold,fin.x-28,fin.y-28,56,56);
+        if (_sagArts.genesis) _sagDrawGenesisHead(ctx, fin.x, fin.y, ang, 1);
         ctx.restore();
     }
 }

@@ -525,7 +525,7 @@ the next frame populates the layer.
 ### Texture Cache
 
 Canvas 2D helper functions exported by render.js (_getBulletSprite,
-_getSpiritSprite, _getGlowSprite) produce HTMLCanvasElement objects on demand.
+_getSpiritBoltSprite, _getGlowSprite) produce HTMLCanvasElement objects on demand.
 The texture cache wraps each canvas in a PIXI.Texture.from call keyed by a
 string combining type, rounded size, and graphics level. Repeated calls with
 identical parameters return the cached texture without re-uploading to the GPU.

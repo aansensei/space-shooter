@@ -7,8 +7,9 @@ const _SAG_MINT = { main: '100,255,160', pale: '224,255,236', cool: '122,240,255
 const _SAG_TRAIL_MAX = 15;
 const _SAG_ART_RING_CAP = 56;
 const _SAG_RAIN_SLOPE = 0.42;
+const _SAG_STRIKE_MS = 1000;
 
-const _sagArtFx = { time: 0, rings: [], ringAt: 0, burstMs: -1, auraMs: 0, sprites: {}, pattern: { gold: null, mint: null }, patternCtx: null };
+const _sagArtFx = { time: 0, rings: [], ringAt: 0, burstMs: -1, auraMs: 0, strikeMs: -1, strikeX: 0, strikeY: 0, sprites: {}, pattern: { gold: null, mint: null }, patternCtx: null, volley: 0, volleyMs: 999 };
 for (let i = 0; i < _SAG_ART_RING_CAP; i++) _sagArtFx.rings.push({ life: 0, max: 1, x: 0, y: 0, r0: 0, r1: 0, mint: false, spin: 0, star: 0 });
 
 function _sagTone(c, a) { return 'rgba(' + c + ',' + a + ')'; }
@@ -188,7 +189,50 @@ function _sagBakeMintWing() {
     return c;
 }
 
-const _SAG_ART_BAKES = [];
+// Genesis star arrow facing +X, baked at twice its drawn 104 x 44: a gold veined lance head on a shaft of light, emerald feathers behind
+function _sagBakeGenesisArrow() {
+    const p = _SAG_MINT, c = _sagMakeCanvas(208, 88), g = c.getContext('2d');
+    g.scale(2, 2); g.translate(74, 22);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    _sagSoftBlob(g, 8, 0, 21, p.main, 0.85);
+    const shaft = g.createLinearGradient(-72, 0, 16, 0);
+    shaft.addColorStop(0, _sagTone(p.cool, 0)); shaft.addColorStop(0.5, _sagTone(p.cool, 0.75)); shaft.addColorStop(1, _sagTone(p.pale, 1));
+    g.fillStyle = shaft; g.beginPath(); g.moveTo(-72, 0); g.lineTo(12, -2.1); g.lineTo(12, 2.1); g.fill();
+    for (const s of [-1, 1]) {
+        // three feathers a side, the last one longest
+        for (let i = 0; i < 3; i++) {
+            const x = -18 - i * 8, r = 7 + i * 2.2;
+            const f = g.createLinearGradient(x, 0, x - 12, s * r);
+            f.addColorStop(0, _sagTone(p.pale, 1)); f.addColorStop(0.5, _sagTone(p.main, 1)); f.addColorStop(1, _sagTone('0,190,150', 0.7));
+            g.fillStyle = f; g.beginPath(); g.moveTo(x + 7, 0); g.quadraticCurveTo(x - 1, s * r * 0.55, x - 13, s * r); g.quadraticCurveTo(x - 9, s * r * 0.35, x - 6, 0); g.fill();
+        }
+        // swept barbs
+        g.fillStyle = s < 0 ? _sagTone(p.main, 1) : _sagTone('26,190,124', 1);
+        g.beginPath(); g.moveTo(17, 0); g.quadraticCurveTo(6, s * 4.5, -9, s * 13); g.quadraticCurveTo(-3, s * 5, 0, s * 1.2); g.closePath(); g.fill();
+        g.strokeStyle = _sagTone(_SAG_GOLD.main, 0.95); g.lineWidth = 0.9; g.stroke();
+        // lance facets
+        g.fillStyle = s < 0 ? '#ffffff' : _sagTone('255,232,160', 1);
+        g.beginPath(); g.moveTo(28, 0); g.lineTo(8, s * 4.2); g.lineTo(-4, 0); g.closePath(); g.fill();
+    }
+    g.strokeStyle = _sagTone(_SAG_GOLD.main, 1); g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(28, 0); g.lineTo(8, -4.2); g.lineTo(-4, 0); g.lineTo(8, 4.2); g.closePath(); g.stroke();
+    _sagSoftBlob(g, 6, 0, 7, '255,255,255', 0.9);
+    _sagSpike(g, 24, 0, 9, 3, '255,255,255', 0.95);
+    return c;
+}
+
+// The light bow that rides over the ship while the Genesis volleys leave it, drawn 150 x 70 around its string
+function _sagBakeGenesisBow() {
+    const p = _SAG_MINT, c = _sagMakeCanvas(300, 140), g = c.getContext('2d');
+    g.scale(2, 2); g.translate(75, 56); g.lineCap = 'round';
+    const limb = () => { g.beginPath(); g.moveTo(-66, -4); g.bezierCurveTo(-58, -18, -40, -16, -30, -26); g.quadraticCurveTo(0, -52, 30, -26); g.bezierCurveTo(40, -16, 58, -18, 66, -4); };
+    for (const [w, col] of [[11, _sagTone(p.main, 0.10)], [6, _sagTone(p.main, 0.28)], [2.8, _sagTone(p.pale, 0.95)]]) { limb(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); }
+    limb(); g.strokeStyle = _sagTone(_SAG_GOLD.main, 0.95); g.lineWidth = 1; g.stroke();
+    for (const [x, y, r] of [[-66, -4, 8], [66, -4, 8], [-30, -26, 7], [30, -26, 7], [0, -39, 11]]) { _sagSoftBlob(g, x, y, r, p.main, 0.8); _sagSpike(g, x, y, r, r * 0.4, '255,255,255', 0.95); }
+    return c;
+}
+
+const _SAG_ART_BAKES = [['genesisArrow', _sagBakeGenesisArrow], ['genesisBow', _sagBakeGenesisBow]];
 for (const [suffix, p] of [['Gold', _SAG_GOLD], ['Mint', _SAG_MINT]]) {
     _SAG_ART_BAKES.push(['moon' + suffix, () => _sagBakeMoon(p)], ['star' + suffix, () => _sagBakeStar(p)], ['streak' + suffix, () => _sagBakeStreak(p)],
         ['chart' + suffix, () => _sagBakeChart(p)], ['sky' + suffix, () => _sagBakeSky(p)], ['cloud' + suffix, () => _sagBakeCloud(p)], ['rays' + suffix, () => _sagBakeRays(p)]);
@@ -218,7 +262,7 @@ function _sagArtSparks(x, y, count, speed, mint) {
 
 function _sagArtsFxReset() {
     for (const r of _sagArtFx.rings) r.life = 0;
-    _sagArtFx.burstMs = -1; _sagArtFx.auraMs = 0;
+    _sagArtFx.burstMs = -1; _sagArtFx.auraMs = 0; _sagArtFx.strikeMs = -1;
 }
 
 // Public game hooks
@@ -229,6 +273,14 @@ function _sagFxGenesis(x, y) {
     _sagArtRing(x, y, 20, reach * 0.85, 950, true, 0);
     _sagArtSparks(x, y, 30, 9, true);
 }
+// The Genesis great arrow lands: a chart opens on the struck foe
+function _sagFxGenesisStrike(x, y) {
+    const fx = _sagArtFx, reach = Math.min(canvas.width, canvas.height);
+    fx.strikeMs = 0; fx.strikeX = x; fx.strikeY = y;
+    _sagArtRing(x, y, 20, reach * 0.42, 520, true, 260);
+    _sagArtRing(x, y, 10, reach * 0.68, 760, true, 0);
+    _sagArtSparks(x, y, 34, 11, true);
+}
 function _sagFxCometNode(x, y, mint) { _sagArtRing(x, y, 12, 78, 420, mint, 120); _sagArtSparks(x, y, 9, 5.5, mint); }
 function _sagFxFigureClosed(pts, mint) { for (const p of pts) { _sagArtRing(p.x, p.y, 10, 120, 560, mint, 150); _sagArtSparks(p.x, p.y, 7, 7, mint); } }
 function _sagFxStarLand(x, y, mint) { _sagArtRing(x, y, 14, 84, 400, mint, 130); _sagArtSparks(x, y, 5, 6, mint); }
@@ -237,9 +289,16 @@ function _sagArtsFxUpdate(deltaTime) {
     const fx = _sagArtFx, phase = window._sagUnionView.phase;
     fx.time += deltaTime;
     if (fx.burstMs >= 0) { fx.burstMs += deltaTime; if (fx.burstMs > 900) fx.burstMs = -1; }
+    if (fx.strikeMs >= 0) { fx.strikeMs += deltaTime; if (fx.strikeMs > _SAG_STRIKE_MS) fx.strikeMs = -1; }
     const aura = _sagArts.genesis && (phase === 'intro' || phase === 'active');
     fx.auraMs = Math.max(0, Math.min(500, fx.auraMs + (aura ? deltaTime : -deltaTime)));
     for (const r of fx.rings) if (r.life > 0) r.life -= deltaTime;
+    fx.volleyMs += deltaTime;
+    if (fx.volley !== _sag.volley) { fx.volley = _sag.volley; fx.volleyMs = 0; }
+    // Star dust shed along the Genesis arrows
+    if (_sagArts.genesis && _sagGfx() === 0 && !_sagReduced()) for (const a of _sag.arrows) {
+        if (_sagRand() < 0.14) _sagSpawnPt(a.x - a.vx, a.y - a.vy, a.vx * 0.12 + (_sagRand() - 0.5) * 1.6, a.vy * 0.12 + (_sagRand() - 0.5) * 1.6, 260 + _sagRand() * 200, 1.6 + _sagRand() * 1.8, _sagRand() < 0.3 ? 1 : 2, false, 0, 0);
+    }
     // One sprite a frame while the constellation is lit, so pressing S never pays for all of them
     if (phase === 'ready') {
         const next = _SAG_ART_BAKES.find(b => !fx.sprites[b[0]]);
@@ -283,6 +342,75 @@ function _sagBoltPath(ctx, x0, y0, x1, y1, seed, sway) {
     ctx.lineTo(x1, y1);
 }
 
+// Trail of an arrow as points with their normals, oldest first and ending on the arrow itself
+function _sagArrowSpine(a) {
+    const n = a._tn, cap = _SAG_ARROW_TRAIL_LEN, pts = [];
+    for (let k = 0; k <= n; k++) {
+        const i = (a._th - n + k + cap) % cap;
+        pts.push({ x: k < n ? a._tx[i] : a.x, y: k < n ? a._ty[i] : a.y, nx: 0, ny: 0 });
+    }
+    for (let k = 0; k <= n; k++) {
+        const p = pts[Math.max(0, k - 1)], q = pts[Math.min(n, k + 1)], d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+        pts[k].nx = (p.y - q.y) / d; pts[k].ny = (q.x - p.x) / d;
+    }
+    return pts;
+}
+
+// Smooth line through points shifted along their normals
+function _sagSpineCurve(ctx, pts, offset, back) {
+    const n = pts.length - 1, at = k => { const i = back ? n - k : k, p = pts[i], o = offset(i / n); return [p.x + p.nx * o, p.y + p.ny * o]; };
+    const first = at(0);
+    if (back) ctx.lineTo(first[0], first[1]); else ctx.moveTo(first[0], first[1]);
+    for (let k = 1; k < n; k++) { const a = at(k), b = at(k + 1); ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    const last = at(n); ctx.lineTo(last[0], last[1]);
+}
+
+// Ribbon that swells from nothing at the tail to its full width at the arrow
+function _sagFillRibbon(ctx, pts, width, tone) {
+    ctx.beginPath();
+    _sagSpineCurve(ctx, pts, u => width * 0.5 * Math.pow(u, 0.8), false);
+    _sagSpineCurve(ctx, pts, u => -width * 0.5 * Math.pow(u, 0.8), true);
+    ctx.closePath(); ctx.fillStyle = tone; ctx.fill();
+}
+
+function _sagDrawGenesisArrows(ctx, arrows, lvl) {
+    const fx = _sagArtFx, still = _sagReduced();
+    ctx.save();
+    // The bow flares and its string snaps with every volley
+    if (_sag.phase === 'active') {
+        const kick = still ? 0 : Math.max(0, 1 - fx.volleyMs / 110), k = 1 + kick * 0.07, x = player.x, y = player.y - 24;
+        ctx.globalAlpha = 0.62 + 0.38 * kick;
+        ctx.drawImage(_sagArtSprite('genesisBow'), x - 75 * k, y - 56 * k, 150 * k, 70 * k);
+        ctx.strokeStyle = _sagTone(_SAG_MINT.pale, 0.85); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x - 66 * k, y - 4 * k); ctx.quadraticCurveTo(x, y + 26 * (1 - kick), x + 66 * k, y - 4 * k); ctx.stroke();
+        if (kick > 0) for (let side = -1; side <= 1; side++) _sagArtDisc(ctx, _sagArtSprite('starMint'), x + side * 30, y - (side ? 26 : 39), 34 + 34 * kick, 0, kick * 0.9);
+    }
+    if (lvl <= 1) ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+    for (const a of arrows) {
+        if (!(a._tn >= 3)) continue;
+        const w = a.shard ? 0.75 : 1, pts = _sagArrowSpine(a);
+        _sagFillRibbon(ctx, pts, 22 * w, _sagTone(_SAG_MINT.main, 0.24));
+        _sagFillRibbon(ctx, pts, 11 * w, _sagTone(_SAG_MINT.cool, 0.42));
+        _sagFillRibbon(ctx, pts, 3.4 * w, _sagTone('255,255,255', 0.9));
+        if (lvl > 1) continue;
+        // two gold filaments bow away from the ribbon and meet again at the arrow
+        const swell = still ? 8 : 8 + 2.5 * Math.sin(fx.time * 0.012 + a.vx);
+        ctx.beginPath();
+        for (const s of [-1, 1]) _sagSpineCurve(ctx, pts, u => s * swell * w * Math.sin(Math.PI * u), false);
+        ctx.strokeStyle = _sagTone(_SAG_GOLD.main, 0.8); ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    const img = _sagArtSprite('genesisArrow');
+    for (const a of arrows) {
+        // An arrow unfolds to full size in its first moments
+        const k = (a.shard ? 0.76 : 1) * (0.55 + 0.45 * _sagClamp(a.age / 90, 0, 1));
+        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(a.vy, a.vx));
+        ctx.drawImage(img, -74 * k, -22 * k, 104 * k, 44 * k); ctx.restore();
+    }
+    ctx.restore();
+}
+
 function _sagDrawSky(ctx, mint, alpha, lvl) {
     if (alpha <= 0.01 || lvl >= 4) return;
     const W = canvas.width, h = canvas.height * 0.46, drift = _sagReduced() ? 0 : Math.sin(_sagArtFx.time * 0.0004) * W * 0.04;
@@ -312,6 +440,47 @@ function _sagDrawGenesisAura(ctx, lvl) {
                 ctx.globalAlpha = 0.82 * a; ctx.drawImage(wing, -8, -78, 168, 144); ctx.restore();
             }
         }
+    }
+    ctx.restore();
+}
+
+// Genesis archer: Phōtokrystos's wings open from its back and a chart turns around the drawn bow. Drawn in the archer's own space.
+function _sagDrawGenesisArcher(ctx, s, alpha, charge, lvl) {
+    const t = _sagReduced() ? 0 : _sagArtFx.time * 0.001, u = s.archerScale;
+    ctx.save();
+    if (lvl <= 1) _sagArtDisc(ctx, _sagArtSprite('raysMint'), s.gripX, s.gripY, 150 * u * (0.5 + 0.5 * charge), t * 0.4 + 0.001, 0.55 * alpha * charge);
+    _sagArtDisc(ctx, _sagArtSprite('chartMint'), s.gripX, s.gripY, 104 * u * (0.5 + 0.5 * charge), t * 0.9 + 0.001, 0.8 * alpha * charge);
+    if (_sagState.sprites) {
+        const wing = _sagArtSprite('mintWing'), k = u * 0.62 * (0.35 + 0.65 * charge);
+        // both wings sweep back from the shoulders, the lower one shorter
+        for (const [lift, size, phase] of [[0.42, 1, 0], [-0.22, 0.72, 1.3]]) {
+            ctx.save(); ctx.translate(s.chestX - 6 * u, s.chestY - 6 * u); ctx.scale(-k * size, k * size);
+            ctx.rotate(-lift + Math.sin(t * 2.6 + phase) * 0.05);
+            ctx.globalAlpha = 0.78 * alpha; ctx.drawImage(wing, -8, -78, 168, 144); ctx.restore();
+        }
+    }
+    ctx.restore();
+}
+
+// Emerald and gold lance head worn by the great arrow
+function _sagDrawGenesisHead(ctx, x, y, angle, k) {
+    const size = 0.5 + 1.1 * k;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.globalAlpha = _sagClamp(k * 1.4, 0, 1);
+    ctx.drawImage(_sagArtSprite('genesisArrow'), -96 * size, -22 * size, 104 * size, 44 * size);
+    ctx.restore();
+}
+
+// Emerald light around the great arrow and along the line it cut
+function _sagDrawGenesisBeam(ctx, x0, y0, x1, y1, k, lvl) {
+    if (lvl >= 4) return;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 1) return;
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+    if (lvl <= 1) ctx.globalCompositeOperation = 'lighter';
+    for (const [w, tone] of [[58, _sagTone(_SAG_MINT.main, 0.20)], [30, _sagTone(_SAG_MINT.cool, 0.34)], [10, _sagTone('255,255,255', 0.8)]]) {
+        ctx.globalAlpha = k; ctx.fillStyle = tone;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.65, -w * k, len, 0); ctx.quadraticCurveTo(len * 0.65, w * k, 0, 0); ctx.fill();
     }
     ctx.restore();
 }
@@ -346,15 +515,29 @@ function _sagDrawFigure(ctx, n, lvl) {
 }
 
 // Beneath the enemies: sky, chart, wings, and the light inside a closed figure
+// Drawn first of all, so the great arrow and its burst stay in front of the storm it calls
+function _sagArtsDrawThunderSky(ctx) {
+    const th = _sagArts.thunder;
+    if (!th) return;
+    ctx.save();
+    _sagDrawSky(ctx, true, _sagClamp(th.age / 60, 0, 1) * _sagClamp((SAG_THUNDER_STRIKES * SAG_THUNDER_GAP_MS + 320 - th.age) / 320, 0, 1), _sagGfx());
+    ctx.restore();
+}
+
 function _sagArtsDrawUnder(ctx) {
     const A = _sagArts, fx = _sagArtFx;
-    if (!A.rain && !A.thunder && !A.novas.length && fx.auraMs <= 0 && fx.burstMs < 0) return;
+    if (!A.rain && !A.novas.length && fx.auraMs <= 0 && fx.burstMs < 0 && fx.strikeMs < 0) return;
     const lvl = _sagGfx();
     ctx.save();
     if (A.rain) _sagDrawSky(ctx, A.rain.genesis, _sagClamp(A.rain.age / 260, 0, 1) * _sagClamp((SAG_RAIN_MS + 500 - A.rain.age) / 450, 0, 1), lvl);
-    if (A.thunder) _sagDrawSky(ctx, true, _sagClamp(A.thunder.age / 60, 0, 1) * _sagClamp((SAG_THUNDER_STRIKES * SAG_THUNDER_GAP_MS + 320 - A.thunder.age) / 320, 0, 1), lvl);
     for (const n of A.novas) _sagDrawFigure(ctx, n, lvl);
     _sagDrawGenesisAura(ctx, lvl);
+    if (fx.strikeMs >= 0 && lvl <= 3) {
+        const u = fx.strikeMs / _SAG_STRIKE_MS, size = Math.min(canvas.width, canvas.height) * (0.25 + 0.65 * _sagEaseOutCubic(u)), a = 1 - _sagEaseInOutQuad(u);
+        if (lvl <= 2) _sagArtDisc(ctx, _sagArtSprite('raysMint'), fx.strikeX, fx.strikeY, size * 1.25, -u * 0.6 - 0.001, 0.8 * a);
+        _sagArtDisc(ctx, _sagArtSprite('chartMint'), fx.strikeX, fx.strikeY, size, u * 1.1 + 0.001, a);
+        if (lvl <= 1) _sagArtDisc(ctx, _sagArtSprite('chartGold'), fx.strikeX, fx.strikeY, size * 0.62, -u * 1.7 - 0.001, 0.9 * a);
+    }
     if (fx.burstMs >= 0 && lvl <= 3) {
         const u = fx.burstMs / 900, size = Math.min(canvas.width, canvas.height) * (0.5 + 1.5 * _sagEaseOutCubic(u));
         if (lvl <= 2) ctx.globalCompositeOperation = 'lighter';
@@ -480,7 +663,7 @@ function _drawSagReadyPrompt() {
     if (!genesis && !_sagCanUnion()) { fx.promptAt = 0; return; }
     const now = performance.now(), vi = window._lang === 'vi';
     if (!fx.promptAt || fx.promptGenesis !== genesis) { fx.promptAt = now; fx.promptGenesis = genesis; }
-    const mint = genesis || spirits.some(s => s.isPhotokrystos), p = mint ? _SAG_MINT : _SAG_GOLD, age = now - fx.promptAt;
+    const mint = genesis || !!_sagFreshPhoto(), p = mint ? _SAG_MINT : _SAG_GOLD, age = now - fx.promptAt;
     const others = window._tidalSurgeReady || window._leoFateReady || window._muiReady || (window._bloodArrowStacks || 0) > 0
         || (typeof _greatSageGems !== 'undefined' && _greatSageGems.length > 0);
     const x = canvas.width / 2, y = canvas.height * 0.5 - (others ? 104 : 0);

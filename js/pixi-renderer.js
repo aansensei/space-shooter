@@ -6,7 +6,7 @@
 // Phase 2: ctx.shadowBlur suppressed (383 calls eliminated → 10fps→144fps)
 // Phase 3: nebula atmosphere, bullet trails, hit-flash feedback
 //
-// Depends on render.js:  _getSpiritSprite, _getGlowSprite, _getRingGlowSprite
+// Depends on render.js:  _getSpiritBoltSprite, _getGlowSprite, _getRingGlowSprite
 
 window._usePixi          = false;
 window._pixiDrawBullets  = null;
@@ -74,9 +74,11 @@ window._pixiRender       = null;
         if (_texCache[key]) return _texCache[key];
         return (_texCache[key] = PIXI.Texture.from(canvas2d));
     }
-    function _getSpiritTex(isPhoto, size) {
-        const sz = Math.max(1, Math.round(size));
-        return _canvasTex(_getSpiritSprite(isPhoto, size), 's_' + (isPhoto ? 'ph' : 'sp') + '_' + sz);
+    // Dresses a pooled sprite as a Spirit bolt, pivoting on the bolt's own centre
+    function _setSpiritBolt(s, isPhoto, size, tier) {
+        const art = _getSpiritBoltSprite(isPhoto, size, tier);
+        _setTex(s, _canvasTex(art, 's_' + (isPhoto ? 'ph' : 'sp') + '_' + Math.round(size) + '_' + tier));
+        s.anchor.set(art._cx / art.width, 0.5);
     }
     // Glow texture is generated once per COLOR at a fixed reference radius
     // and scaled per-sprite via Pixi's width/height instead of baking the
@@ -103,7 +105,7 @@ window._pixiRender       = null;
     // Sprite pool
     const _pool = [];
     function _acq() { return _pool.pop() || new PIXI.Sprite(); }
-    function _rel(s) { _pool.push(s); }
+    function _rel(s) { s.rotation = 0; _pool.push(s); }
     // Single shared sprite pool across bullets/spirits/particles/trails/
     // flashes. PixiJS remembers an explicit width/height override on a
     // sprite independently of its texture — reassigning `.texture` alone
@@ -153,8 +155,7 @@ window._pixiRender       = null;
         }
         for (const isPhoto of [false, true]) {
             const s = _acq();
-            _setTex(s, _getSpiritTex(isPhoto, 20));
-            s.anchor.set(0.5);
+            _setSpiritBolt(s, isPhoto, isPhoto ? 8 : 7.2, _spiritBoltTier());
             s.position.set(-9999, -9999);
             s.blendMode = 'add';
             spiritLayer.addChild(s);
@@ -504,10 +505,11 @@ window._pixiRender       = null;
     window._pixiDrawBullets = function(bullets, spiritBullets) {
         _spawnTrails(bullets);
         _clearLayer(spiritLayer);
+        const tier = _spiritBoltTier();
         for (const b of spiritBullets) {
             const s = _acq();
-            _setTex(s, _getSpiritTex(b.isPhoto, b.size));
-            s.anchor.set(0.5);
+            _setSpiritBolt(s, b.isPhoto, b.size, tier);
+            s.rotation = _spiritBoltAngle(b);
             s.position.set(b.x, b.y);
             s.alpha     = 1;
             s.blendMode = 'add';

@@ -267,7 +267,7 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
 
 - **Twin Blades:** the Spirit's Blade Arc fires 2 blades, Phōtokrystos throws 3 boomerangs, Skill F throws 2 boomerangs, auto fire throws an arc blade (34.5% ATK) every 7th volley and the Spinner doubles its mini blades. Every blade and boomerang hit slows by 30% for 2s. Nothing pulls.
 - **Eight Stars, charging:** a blade or boomerang cut lights 1 star, at most one every 1.5s.
-- **Eight Stars, the union:** with 8 stars, S fuses the ship with the Spirit, even while S is cooling down or the ship is silenced. It waits for a Spirit finale or Phōtokrystos beam to finish. The Spirit's own clocks pause.
+- **Eight Stars, the union:** with 8 stars, S fuses the ship with the Spirit, even while S is cooling down or the ship is silenced. It waits for a Spirit finale or Phōtokrystos beam to finish. The Spirit's own clocks pause until the archer has faded.
   - 0.6s intro, then 6s. Each kill adds 0.5s, up to 3s more.
   - The player is invincible and immune to crowd control, and enemy bullets within 260px are cleared at the start.
   - Enemies, enemy bullets, hostile zones and spawns run at half speed. Skill Shift's slowdown does not stack with it. Boss cooldowns timed by the clock are not slowed.
@@ -280,9 +280,10 @@ Summons a Spirit that orbits near you for **35 seconds**, firing homing bullets 
   - **A, Twin Moons:** 2 giant crescents sweep the field for 4.5s: 90% ATK + 0.5% Max HP per cut (each blade can cut the same enemy every 0.18s), 30% slow, bullets they touch are cleared.
   - **D, Falling Star:** a comet flies through up to 5 of the toughest enemies and back to the ship: 150% ATK + 1% Max HP to whatever it passes. Closing the loop detonates the constellation for 250% ATK + 2% Max HP on everything inside or close to its lines, and clears bullets there. Spare points land in open sky when there are fewer than 5 enemies.
   - **F, Star Rain:** 2.2s of falling stars, one every 0.055s, about 70% aimed at enemies: 50% ATK + 0.15% Max HP within 70px, clearing bullets.
-- **Eight Stars, Genesis union:** fusing with Phōtokrystos opens in this tier. A union with the normal Spirit can climb to it: with the Primeval meter full, press S again. That spends the meter, turns the Spirit into Phōtokrystos on the spot and gives all three arts back. Kills during a normal union charge the meter by 4% more.
-  - The ship also fires Phōtokrystos's homing bullets and boomerangs. Its beam and Back to Motherland wait until the union ends.
+- **Eight Stars, Genesis union:** each Phōtokrystos opens one union in this tier. Any union that started normal can climb to it: with the Primeval meter full, press S again. That spends the meter, turns a normal Spirit into Phōtokrystos on the spot and gives all three arts back. A Phōtokrystos that has already powered a Genesis union starts the next one in the normal tier, so Genesis always costs one full meter. Kills during a normal union charge the meter by 4% more.
+  - The ship also fires Phōtokrystos's homing bullets and boomerangs, as it does in any union with Phōtokrystos on the field. Its beam and Back to Motherland wait until the union ends.
   - Twin Moons sends 4 crescents. Falling Star links up to 7 enemies and flies twice. Every 4th star of Star Rain throws lightning at the 3 closest enemies for 50% ATK.
+  - The great arrow deals 450% ATK + 9% Max HP and its 6 shards 60% ATK each.
   - When the great arrow lands, thunder strikes every enemy on screen 4 times for 80% ATK + 2% Max HP each and clears all enemy bullets.
 
 **Passive: Primeval Creation**

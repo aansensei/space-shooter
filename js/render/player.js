@@ -353,128 +353,89 @@ function _drawDiamond(ctx, x, y, r) {
     ctx.fill();
 }
 
-// Spirit bullets: offscreen baked directional crystal bolts (zero per-frame grad/shadow)
+// Spirit bullets: baked directional bolts of light, so a frame only pays one drawImage each.
+// Phōtokrystos looses a gold veined leaf arrow, the normal Spirit a slimmer petal dart.
+const _SPIRIT_BOLT_TONES = {
+    p: { tail: '45,255,140', mid: '122,255,196', edge: '224,255,236', dark: '6,120,74', vein: '255,226,138' },
+    s: { tail: '214,70,255', mid: '255,120,226', edge: '255,226,250', dark: '122,20,150', vein: '255,196,244' },
+};
 const _spiritBoltCache = {};
 function _getSpiritBoltSprite(isPhoto, size, tier) {
     const sz = Math.max(4, Math.round(size || 7));
     const key = (isPhoto ? 'p' : 's') + '_' + sz + '_' + tier;
     if (_spiritBoltCache[key]) return _spiritBoltCache[key];
 
-    const tailLen = tier === 0 ? sz * 2.1 : tier === 1 ? sz * 1.7 : sz * 1.1;
-    const tipLen = sz * 1.35;
-    const halfH = tier === 0 ? sz * 1.9 : sz * 1.15;
-    const pad = 4;
-    const w = Math.ceil(tailLen + tipLen + pad * 2);
-    const h = Math.ceil(halfH * 2 + pad * 2);
-    const cx = Math.ceil(tailLen + pad);
-    const cy = Math.ceil(halfH + pad);
-
+    const c1 = _SPIRIT_BOLT_TONES[isPhoto ? 'p' : 's'];
+    const tone = (c, a) => 'rgba(' + c + ',' + a + ')';
+    const tailLen = sz * (tier === 0 ? (isPhoto ? 5.2 : 3.8) : tier === 1 ? 3 : 1.4);
+    const tipLen = sz * (isPhoto ? 1.9 : 1.6), half = sz * 1.5, pad = 3;
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    c.width = Math.ceil(tailLen + tipLen + pad * 2);
+    c.height = Math.ceil(half * 2 + pad * 2);
+    c._cx = Math.ceil(tailLen + pad);
+    c._cy = c.height / 2;
     const g = c.getContext('2d');
-    g.translate(cx, cy);
+    g.translate(c._cx, c._cy);
 
-    if (tier === 0) {
-        // I bake the outer crystal bloom once here so runtime draw only calls drawImage.
-        const haloG = g.createRadialGradient(0, 0, 0, 0, 0, sz * 1.35);
-        if (isPhoto) {
-            haloG.addColorStop(0, 'rgba(217,255,230,0.18)');
-            haloG.addColorStop(0.45, 'rgba(45,255,115,0.06)');
-            haloG.addColorStop(1, 'rgba(0,170,68,0)');
-        } else {
-            haloG.addColorStop(0, 'rgba(255,215,255,0.18)');
-            haloG.addColorStop(0.45, 'rgba(255,65,210,0.06)');
-            haloG.addColorStop(1, 'rgba(123,31,162,0)');
+    if (tier < 2) {
+        const taper = (w, len, a0, tint) => {
+            const gr = g.createLinearGradient(-len, 0, tipLen * 0.4, 0);
+            gr.addColorStop(0, tone(tint, 0)); gr.addColorStop(0.6, tone(tint, a0 * 0.4)); gr.addColorStop(1, tone(tint, a0));
+            g.fillStyle = gr;
+            g.beginPath(); g.moveTo(-len, 0); g.quadraticCurveTo(-len * 0.25, -w, tipLen * 0.4, -w * 0.5);
+            g.lineTo(tipLen * 0.4, w * 0.5); g.quadraticCurveTo(-len * 0.25, w, -len, 0); g.fill();
+        };
+        if (tier === 0) {
+            const halo = g.createRadialGradient(0, 0, 0, 0, 0, half);
+            halo.addColorStop(0, tone(c1.mid, 0.34)); halo.addColorStop(0.5, tone(c1.tail, 0.12)); halo.addColorStop(1, tone(c1.tail, 0));
+            g.fillStyle = halo; g.fillRect(-half, -half, half * 2, half * 2);
         }
-        g.fillStyle = haloG;
-        g.beginPath();
-        g.arc(0, 0, sz * 1.35, 0, Math.PI * 2);
-        g.fill();
-
-        const tailG = g.createLinearGradient(-tailLen, 0, tipLen * 0.4, 0);
-        if (isPhoto) {
-            tailG.addColorStop(0, 'rgba(45,255,115,0)');
-            tailG.addColorStop(0.65, 'rgba(74,222,128,0.55)');
-            tailG.addColorStop(1, 'rgba(255,233,133,0.9)');
-        } else {
-            tailG.addColorStop(0, 'rgba(180,0,255,0)');
-            tailG.addColorStop(0.65, 'rgba(255,85,204,0.55)');
-            tailG.addColorStop(1, 'rgba(255,210,255,0.9)');
+        taper(sz * 0.62, tailLen, 0.62, c1.tail);
+        taper(sz * 0.28, tailLen * 0.72, 0.85, c1.edge);
+        // swept fins
+        for (const s of [-1, 1]) {
+            g.fillStyle = tone(c1.tail, 0.85);
+            g.beginPath(); g.moveTo(sz * 0.55, s * sz * 0.2);
+            g.quadraticCurveTo(-sz * 0.3, s * sz * 0.55, -sz * 1.15, s * sz * (isPhoto ? 1.2 : 0.85));
+            g.quadraticCurveTo(-sz * 0.75, s * sz * 0.4, -sz * 0.5, s * sz * 0.1); g.closePath(); g.fill();
+            g.strokeStyle = tone(c1.edge, 0.8); g.lineWidth = 0.7; g.stroke();
         }
-        g.fillStyle = tailG;
-        g.beginPath();
-        g.moveTo(tipLen * 0.35, 0);
-        g.lineTo(-tailLen, -sz * 0.34);
-        g.lineTo(-tailLen * 0.55, 0);
-        g.lineTo(-tailLen, sz * 0.34);
-        g.closePath();
-        g.fill();
-    } else if (tier === 1) {
-        g.fillStyle = isPhoto ? 'rgba(45,255,115,0.45)' : 'rgba(255,85,204,0.45)';
-        g.beginPath();
-        g.moveTo(tipLen * 0.3, 0);
-        g.lineTo(-tailLen, -sz * 0.25);
-        g.lineTo(-tailLen, sz * 0.25);
-        g.closePath();
-        g.fill();
     }
-
-    // Faceted crystal bolt silhouette (kept distinct from player & enemy bullets)
-    g.fillStyle = isPhoto ? '#2dff73' : '#ff55cc';
-    g.beginPath();
-    g.moveTo(tipLen, 0);
-    g.lineTo(0, -sz * 0.62);
-    g.lineTo(-sz * 0.95, 0);
-    g.lineTo(0, sz * 0.62);
-    g.closePath();
-    g.fill();
-
-    // Inner white-hot core + gold/lavender facet highlight
-    g.fillStyle = isPhoto ? 'rgba(255,233,133,0.75)' : 'rgba(255,184,255,0.75)';
-    g.beginPath();
-    g.moveTo(tipLen * 0.85, 0);
-    g.lineTo(0, -sz * 0.42);
-    g.lineTo(-sz * 0.45, 0);
-    g.lineTo(0, sz * 0.42);
-    g.closePath();
-    g.fill();
-
+    // blade: a lit facet, a shaded facet and the vein between them
+    for (const s of [-1, 1]) {
+        g.fillStyle = s < 0 ? tone(c1.edge, 1) : tone(c1.mid, 1);
+        g.beginPath(); g.moveTo(tipLen, 0); g.quadraticCurveTo(sz * 0.7, s * sz * 0.62, -sz * 0.2, s * sz * 0.5);
+        g.lineTo(-sz * 1.0, 0); g.closePath(); g.fill();
+    }
+    g.strokeStyle = tone(c1.dark, 0.55); g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(sz * 0.6, sz * 0.38); g.lineTo(-sz * 0.2, sz * 0.5); g.lineTo(-sz * 1.0, 0); g.stroke();
+    g.strokeStyle = tone(c1.vein, 1); g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(-sz * 1.3, 0); g.lineTo(tipLen * 0.9, 0); g.stroke();
     g.fillStyle = '#ffffff';
-    g.beginPath();
-    g.moveTo(tipLen * 0.58, 0);
-    g.lineTo(0, -sz * 0.24);
-    g.lineTo(-sz * 0.32, 0);
-    g.lineTo(0, sz * 0.24);
-    g.closePath();
-    g.fill();
+    g.beginPath(); g.moveTo(tipLen, 0); g.lineTo(sz * 0.4, -sz * 0.18); g.lineTo(-sz * 0.35, 0); g.lineTo(sz * 0.4, sz * 0.18); g.closePath(); g.fill();
 
-    c._cx = cx;
-    c._cy = cy;
     _spiritBoltCache[key] = c;
     return c;
 }
 
+function _spiritBoltAngle(b) {
+    if (b.target) return b._ang = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+    if (b.vx !== undefined && b.vy !== undefined) return Math.atan2(b.vy, b.vx);
+    return b._ang !== undefined ? b._ang : -Math.PI / 2;
+}
+
+function _spiritBoltTier() {
+    const opts = window._fxOpts || {};
+    if (_mobPerf || _gfxLevel >= 2 || opts.trails === false) return 2;
+    return _gfxLevel === 1 || opts.glow === false ? 1 : 0;
+}
+
 function drawSpiritBullet(b) {
-    let ang;
-    if (b.vx !== undefined && b.vy !== undefined && b.target === null) {
-        ang = Math.atan2(b.vy, b.vx);
-    } else if (b.target) {
-        ang = Math.atan2(b.target.y - b.y, b.target.x - b.x);
-        b._ang = ang;
-    } else {
-        ang = b._ang !== undefined ? b._ang : -Math.PI / 2;
-    }
-
-    const allowGlow = !(typeof window !== 'undefined' && window._fxOpts && window._fxOpts.glow === false);
-    const allowTrails = !(typeof window !== 'undefined' && window._fxOpts && window._fxOpts.trails === false);
-    const tier = (_mobPerf || _gfxLevel >= 2 || !allowTrails) ? 2 : (_gfxLevel === 1 || !allowGlow ? 1 : 0);
-    const sp = _getSpiritBoltSprite(b.isPhoto, b.size, tier);
-
+    const sp = _getSpiritBoltSprite(b.isPhoto, b.size, _spiritBoltTier());
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
     ctx.translate(b.x, b.y);
-    ctx.rotate(ang);
+    ctx.rotate(_spiritBoltAngle(b));
     ctx.drawImage(sp, -sp._cx, -sp._cy);
     ctx.restore();
 }

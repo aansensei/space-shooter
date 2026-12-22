@@ -469,35 +469,6 @@ function _getBulletSprite(type, size, gfxLvl) {
     return c;
 }
 
-// Spirit bullet sprite cache (full quality, drawn with lighter blendMode)
-const _spiritSpriteCache = {};
-function _getSpiritSprite(isPhoto, size) {
-    const sz = Math.max(1, Math.round(size));
-    const key = (isPhoto ? 'ph' : 'sp') + '_' + sz;
-    if (_spiritSpriteCache[key]) return _spiritSpriteCache[key];
-    const pad = Math.ceil(sz * 1.6);
-    const dim = sz * 2 + pad * 2;
-    const c = document.createElement('canvas');
-    c.width = c.height = dim;
-    const cx = c.getContext('2d');
-    const ctr = dim / 2;
-    cx.fillStyle = isPhoto ? 'rgba(0,180,60,0.15)' : 'rgba(255,80,200,0.15)';
-    cx.beginPath(); cx.arc(ctr, ctr, sz * 1.4, 0, Math.PI * 2); cx.fill();
-    const sg = cx.createRadialGradient(ctr - sz * 0.2, ctr - sz * 0.2, 0, ctr, ctr, sz);
-    if (isPhoto) {
-        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.3, '#80ff90');
-        sg.addColorStop(0.7, '#00aa30'); sg.addColorStop(1, 'rgba(0,40,10,0.5)');
-    } else {
-        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.3, '#ff88dd');
-        sg.addColorStop(0.7, '#cc00aa'); sg.addColorStop(1, 'rgba(80,0,60,0.5)');
-    }
-    cx.fillStyle = sg; cx.beginPath(); cx.arc(ctr, ctr, sz, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = isPhoto ? 'rgba(200,255,210,0.55)' : 'rgba(255,220,240,0.55)';
-    cx.beginPath(); cx.ellipse(ctr - sz * 0.2, ctr - sz * 0.2, sz * 0.2, sz * 0.12, -0.8, 0, Math.PI * 2); cx.fill();
-    _spiritSpriteCache[key] = c;
-    return c;
-}
-
 // Enemy bullet sprite cache: static body (glow halo, gradient core, outline,
 // inner spark, highlight) pre-rendered once per (isLarge, size, quality).
 // The pulsing blink ring and the velocity-facing motion trail change every
@@ -2595,6 +2566,7 @@ function draw(deltaTime) {
         marchosiasBlades.forEach(_drawMarchoBlade);
         if (typeof _drawThaelisWaves === 'function') _drawThaelisWaves();
         scatteredProjectiles.forEach(drawScatteredProjectile);
+        if (typeof _sagArtsDrawThunderSky === 'function') _sagArtsDrawThunderSky(ctx);
         if (typeof _sagFxDrawUnder === 'function') _sagFxDrawUnder(ctx);
         if (typeof _sagArtsDrawUnder === 'function') _sagArtsDrawUnder(ctx);
         _drawDimensionalRiftsCtx(); // always on ctx, drawn before enemies so rift appears behind them
@@ -2661,7 +2633,7 @@ function draw(deltaTime) {
         } else {
             spiritBullets.forEach(drawSpiritBullet);
         }
-        if (!_sagUnionActive()) spirits.forEach(drawSpirit);
+        if (!_sagSpiritAway()) spirits.forEach(drawSpirit);
         photoBrangs.forEach(drawPhotoBrang);
         if (primevalSummonEffect) drawPrimevalSummonEffect(primevalSummonEffect);
         if (typeof _drawSkillSVfx === 'function') _urielDrawCut(_drawSkillSVfx);

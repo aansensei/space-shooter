@@ -68,7 +68,7 @@ function updateSpirits(deltaTime) {
         const spirit = spirits[i];
 
         // Fused into the ship: the Spirit holds its place and its own clocks wait
-        if (_sagUnionActive()) {
+        if (_sagSpiritAway()) {
             spirit.x = player.x; spirit.y = player.y;
             spirit.spawnGameTime += deltaTime;
             if (spirit._combatStartTime) spirit._combatStartTime += deltaTime;
@@ -413,7 +413,7 @@ function updatePhotokrystos(spirit, deltaTime) {
     _photoAttack(spirit, deltaTime);
 }
 
-// Phōtokrystos's guns and boomerangs, also fired from the ship during a Genesis union
+// Phōtokrystos's guns and boomerangs, also fired from the ship while it is fused with Phōtokrystos
 function _photoAttack(spirit, deltaTime) {
     // Attack: 3 homing bullets per volley at 42ms
     spirit.shootTimer -= deltaTime;

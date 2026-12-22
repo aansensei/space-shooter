@@ -274,179 +274,181 @@ function _sGetSpiritShardSprite(size, emerald) {
     return c;
 }
 
+// Phōtokrystos in parts, baked at three times its drawn size so the feathers stay sharp.
+// Every part is drawn around its own joint: wings and plumes hinge at the origin, the body sits on its centre.
 function _sGetPhotoSprites() {
     if (_sCache.photo) return _sCache.photo;
-    const size = 18.2;
-
-    // 1. Outer aura
-    const auraR = Math.ceil(size * 3.4);
-    const aura = document.createElement('canvas');
-    aura.width = aura.height = auraR * 2;
-    const ag = aura.getContext('2d');
-    const auraGrad = ag.createRadialGradient(auraR, auraR, 0, auraR, auraR, size * 2.8);
-    auraGrad.addColorStop(0, 'rgba(45,255,115,0.1)');
-    auraGrad.addColorStop(0.5, 'rgba(45,255,115,0.02)');
-    auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ag.fillStyle = auraGrad;
-    ag.beginPath();
-    ag.arc(auraR, auraR, size * 2.8, 0, Math.PI * 2);
-    ag.fill();
-
-    // 2. Tail plumage
-    const tailW = Math.ceil(size * 2.4), tailH = Math.ceil(size * 4.0);
-    const tail = document.createElement('canvas');
-    tail.width = tailW; tail.height = tailH;
-    const tg = tail.getContext('2d');
-    tg.translate(tailW / 2, 6);
-    const tg1 = tg.createLinearGradient(0, 0, 0, size * 3.5);
-    tg1.addColorStop(0, 'rgba(112,255,170,0.88)');
-    tg1.addColorStop(0.6, 'rgba(25,204,90,0.52)');
-    tg1.addColorStop(1, 'rgba(0,0,0,0)');
-    tg.fillStyle = tg1;
-    tg.globalAlpha = 0.85;
-    tg.beginPath();
-    tg.moveTo(0, size * 0.8);
-    tg.bezierCurveTo(size * 0.4, size * 2, size * 0.5, size * 2.8, 0, size * 3.5);
-    tg.bezierCurveTo(-size * 0.5, size * 2.8, -size * 0.4, size * 2, 0, size * 0.8);
-    tg.closePath();
-    tg.fill();
-    tg.globalAlpha = 0.62;
-    tg.beginPath();
-    tg.moveTo(-size * 0.2, size * 0.9);
-    tg.bezierCurveTo(-size * 0.8, size * 2, -size, size * 2.8, -size * 0.4, size * 3.2);
-    tg.bezierCurveTo(-size * 0.2, size * 2.5, 0, size * 1.8, -size * 0.2, size * 0.9);
-    tg.closePath();
-    tg.fill();
-    tg.beginPath();
-    tg.moveTo(size * 0.2, size * 0.9);
-    tg.bezierCurveTo(size * 0.8, size * 2, size, size * 2.8, size * 0.4, size * 3.2);
-    tg.bezierCurveTo(size * 0.2, size * 2.5, 0, size * 1.8, size * 0.2, size * 0.9);
-    tg.closePath();
-    tg.fill();
-    tg.globalAlpha = 0.45;
-    tg.strokeStyle = '#ffe985';
-    tg.lineWidth = 0.9;
-    tg.beginPath();
-    tg.moveTo(0, size * 0.9);
-    tg.lineTo(0, size * 3.1);
-    tg.stroke();
-
-    // 3. Left wing (mirrored via scale(-wingScale, 1) for right wing)
-    const wPad = 16;
-    const wingW = Math.ceil(size * 2.5 + wPad * 2);
-    const wingH = Math.ceil(size * 2.2 + wPad * 2);
-    const wingOx = wingW - wPad;
-    const wingOy = Math.ceil(wingH * 0.52);
-    const wing = document.createElement('canvas');
-    wing.width = wingW; wing.height = wingH;
-    const wg = wing.getContext('2d');
-    wg.translate(wingOx, wingOy);
-    wg.shadowColor = 'rgba(167,255,197,0.85)';
-    wg.shadowBlur = 2;
-    const wg1 = wg.createLinearGradient(-size * 1.8, -size * 0.5, 0, size * 0.5);
-    wg1.addColorStop(0, 'rgba(230,255,240,0.92)');
-    wg1.addColorStop(0.42, 'rgba(77,255,145,0.72)');
-    wg1.addColorStop(1, 'rgba(0,102,42,0.12)');
-    wg.fillStyle = wg1;
-    wg.beginPath();
-    wg.moveTo(-size * 0.3, -size * 0.3);
-    wg.bezierCurveTo(-size * 1.5, -size * 0.8, -size * 2.2, -size * 0.3, -size * 2.2, size * 0.6);
-    wg.bezierCurveTo(-size * 1.2, size * 0.8, -size * 0.5, size * 0.6, -size * 0.1, size * 0.2);
-    wg.closePath();
-    wg.fill();
-    wg.shadowBlur = 0;
-    wg.strokeStyle = 'rgba(167,255,197,0.75)';
-    wg.lineWidth = 2.4;
-    wg.lineCap = 'round';
-    wg.beginPath();
-    wg.moveTo(-size * 0.3, -size * 0.3);
-    wg.bezierCurveTo(-size * 1.2, -size * 0.5, -size * 1.8, size * 0.1, -size * 2, size * 0.5);
-    wg.stroke();
-    wg.lineWidth = 1.6;
-    wg.beginPath();
-    wg.moveTo(-size * 0.25, 0);
-    wg.bezierCurveTo(-size, -size * 0.3, -size * 1.5, size * 0.2, -size * 1.8, size * 0.6);
-    wg.stroke();
-    wg.strokeStyle = 'rgba(255,233,133,0.45)';
-    wg.lineWidth = 1.0;
-    wg.beginPath();
-    wg.moveTo(-size * 0.35, -size * 0.26);
-    wg.bezierCurveTo(-size * 1.1, -size * 0.44, -size * 1.6, size * 0.05, -size * 1.9, size * 0.45);
-    wg.stroke();
-
-    // 4. Crystal body
-    const bodyDim = Math.ceil(size * 4);
-    const bodyCtr = bodyDim / 2;
-    const body = document.createElement('canvas');
-    body.width = body.height = bodyDim;
-    const bg = body.getContext('2d');
-    bg.translate(bodyCtr, bodyCtr);
-    bg.shadowColor = '#a7ffc5';
-    bg.shadowBlur = 3;
-    const cg = bg.createRadialGradient(0, 0, 0, 0, 0, size);
-    cg.addColorStop(0, 'rgba(255,255,255,1)');
-    cg.addColorStop(0.3, 'rgba(167,255,197,0.9)');
-    cg.addColorStop(0.7, 'rgba(45,255,115,0.4)');
-    cg.addColorStop(1, 'rgba(10,77,34,0)');
-    bg.fillStyle = cg;
-    bg.beginPath();
-    bg.arc(0, 0, size, 0, Math.PI * 2);
-    bg.fill();
-
-    const bodyG = bg.createRadialGradient(-size * 0.2, -size * 0.3, 0, 0, 0, size * 0.9);
-    bodyG.addColorStop(0, '#ccffe0');
-    bodyG.addColorStop(0.5, '#4dff91');
-    bodyG.addColorStop(1, 'rgba(0,50,20,0.3)');
-    bg.fillStyle = bodyG;
-    bg.beginPath();
-    bg.moveTo(0, -size * 0.9);
-    bg.lineTo(size * 0.35, -size * 0.45);
-    bg.lineTo(size * 0.35, size * 0.45);
-    bg.lineTo(0, size * 0.9);
-    bg.lineTo(-size * 0.35, size * 0.45);
-    bg.lineTo(-size * 0.35, -size * 0.45);
-    bg.closePath();
-    bg.fill();
-
-    bg.strokeStyle = 'rgba(255,255,255,0.85)';
-    bg.lineWidth = 2;
-    bg.beginPath();
-    bg.moveTo(0, -size * 0.85);
-    bg.lineTo(0, size * 0.85);
-    bg.stroke();
-
-    // Top gem with subtle gold crown bezel
-    bg.fillStyle = '#ffe985';
-    bg.beginPath();
-    bg.moveTo(0, -size * 1.15);
-    bg.lineTo(size * 0.25, -size * 0.9);
-    bg.lineTo(0, -size * 0.66);
-    bg.lineTo(-size * 0.25, -size * 0.9);
-    bg.closePath();
-    bg.fill();
-
-    bg.fillStyle = '#ffffff';
-    bg.beginPath();
-    bg.moveTo(0, -size * 1.1);
-    bg.lineTo(size * 0.22, -size * 0.9);
-    bg.lineTo(0, -size * 0.7);
-    bg.lineTo(-size * 0.22, -size * 0.9);
-    bg.closePath();
-    bg.fill();
-
-    bg.shadowBlur = 0;
-    bg.fillStyle = 'rgba(255,255,255,0.55)';
-    bg.beginPath();
-    bg.ellipse(-size * 0.18, -size * 0.22, size * 0.28, size * 0.16, -Math.PI / 4, 0, Math.PI * 2);
-    bg.fill();
-
-    _sCache.photo = {
-        aura, auraR,
-        tail, tailCx: tailW / 2, tailCy: 6,
-        wing, wingOx, wingOy,
-        body, bodyCtr
+    const s = 18.2, K = 3;
+    const part = (x0, y0, w, h, paint) => {
+        const c = document.createElement('canvas');
+        c.width = Math.ceil(w * K); c.height = Math.ceil(h * K);
+        const g = c.getContext('2d');
+        g.scale(K, K); g.translate(-x0, -y0);
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        paint(g);
+        return { c, x: x0, y: y0, w, h };
     };
+    const glow = (g, x, y, r, rgb, a) => {
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(0.45, 'rgba(' + rgb + ',' + a * 0.35 + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    // One feather along +X from the origin, bent by `curl`
+    const feather = (g, len, wid, curl, tones) => {
+        const gr = g.createLinearGradient(0, 0, len, 0);
+        gr.addColorStop(0, tones[0]); gr.addColorStop(0.45, tones[1]); gr.addColorStop(0.88, tones[2]); gr.addColorStop(1, '#f4fff8');
+        g.fillStyle = gr;
+        g.beginPath(); g.moveTo(0, 0);
+        g.bezierCurveTo(len * 0.3, -wid, len * 0.8, -wid * 0.9 + curl, len, curl);
+        g.bezierCurveTo(len * 0.8, wid * 0.55 + curl, len * 0.35, wid * 0.8, 0, 0); g.fill();
+        g.strokeStyle = 'rgba(4,74,44,0.55)'; g.lineWidth = 0.45; g.stroke();
+        g.strokeStyle = 'rgba(236,255,244,0.85)'; g.lineWidth = 0.5;
+        g.beginPath(); g.moveTo(len * 0.1, 0); g.quadraticCurveTo(len * 0.6, curl * 0.2, len * 0.96, curl); g.stroke();
+        g.strokeStyle = 'rgba(8,110,64,0.4)'; g.lineWidth = 0.3;
+        for (let i = 2; i < 8; i++) {
+            const u = i / 9, x = len * u, y = curl * u * u;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + len * 0.08, y - wid * 0.55); g.moveTo(x, y); g.lineTo(x + len * 0.08, y + wid * 0.4); g.stroke();
+        }
+    };
+    const fan = (g, n, a0, a1, l0, l1, wid, curl, tones) => {
+        for (let i = n - 1; i >= 0; i--) {
+            const u = i / (n - 1);
+            g.save(); g.translate(-s * 0.28, -s * 0.12); g.rotate(a0 + (a1 - a0) * u);
+            feather(g, l0 + (l1 - l0) * Math.pow(u, 0.8), wid * (1 - u * 0.25), curl, tones); g.restore();
+        }
+    };
+
+    const aura = part(-s * 3, -s * 3, s * 6, s * 6, g => {
+        glow(g, 0, 0, s * 3, '45,255,130', 0.24);
+        glow(g, 0, -s * 0.5, s * 1.7, '255,233,150', 0.16);
+    });
+
+    const plume = part(-s * 0.7, -2, s * 1.4, s * 3.7, g => {
+        g.save(); g.rotate(Math.PI / 2);
+        const len = s * 3.05, gr = g.createLinearGradient(0, 0, len, 0);
+        gr.addColorStop(0, 'rgba(150,255,196,0.95)'); gr.addColorStop(0.55, 'rgba(34,214,120,0.72)'); gr.addColorStop(1, 'rgba(16,150,110,0.4)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0);
+        g.bezierCurveTo(len * 0.35, -s * 0.12, len * 0.7, -s * 0.52, len, 0);
+        g.bezierCurveTo(len * 0.7, s * 0.52, len * 0.35, s * 0.12, 0, 0); g.fill();
+        g.strokeStyle = 'rgba(210,255,228,0.4)'; g.lineWidth = 0.4;
+        for (let i = 5; i < 13; i++) {
+            const x = len * i / 14, w = s * 0.34 * Math.sin(Math.PI * Math.pow(i / 14, 1.6));
+            g.beginPath(); g.moveTo(x, 0); g.lineTo(x + s * 0.2, -w); g.moveTo(x, 0); g.lineTo(x + s * 0.2, w); g.stroke();
+        }
+        g.strokeStyle = 'rgba(255,226,138,0.9)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(2, 0); g.lineTo(len * 0.8, 0); g.stroke();
+        // star eye near the tip
+        const ex = len * 0.84;
+        glow(g, ex, 0, s * 0.55, '122,255,196', 0.75);
+        g.fillStyle = '#0a6a4c'; g.beginPath(); g.ellipse(ex, 0, s * 0.24, s * 0.17, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#ffe28a'; g.lineWidth = 0.9; g.stroke();
+        g.fillStyle = '#b8ffe0'; g.beginPath(); g.moveTo(ex + s * 0.17, 0); g.lineTo(ex, -s * 0.08); g.lineTo(ex - s * 0.17, 0); g.lineTo(ex, s * 0.08); g.fill();
+        g.restore();
+    });
+
+    // Left wing in two layers, mirrored for the right one
+    const DEEP = ['rgba(10,104,66,0.95)', 'rgba(32,206,116,0.95)', 'rgba(150,255,200,0.96)'];
+    const LIGHT = ['rgba(34,170,104,0.95)', 'rgba(118,255,176,0.97)', 'rgba(226,255,238,1)'];
+    const wingBox = [-s * 3.0, -s * 1.7, s * 3.2, s * 3.6];
+    const wingFar = part(...wingBox, g => fan(g, 8, Math.PI * 1.10, Math.PI * 0.64, s * 2.45, s * 1.25, s * 0.30, s * 0.16, DEEP));
+    const wingNear = part(...wingBox, g => {
+        fan(g, 6, Math.PI * 1.08, Math.PI * 0.68, s * 1.5, s * 0.8, s * 0.26, s * 0.1, LIGHT);
+        // gilded leading edge with three set stones
+        const edge = () => { g.beginPath(); g.moveTo(-s * 0.2, -s * 0.2); g.bezierCurveTo(-s * 0.8, -s * 0.62, -s * 1.5, -s * 0.86, -s * 2.2, -s * 0.8); };
+        edge(); g.strokeStyle = 'rgba(150,96,20,0.8)'; g.lineWidth = 2.3; g.stroke();
+        edge(); g.strokeStyle = '#ffe28a'; g.lineWidth = 1.5; g.stroke();
+        edge(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 0.4; g.stroke();
+        for (const [x, y, r] of [[-0.62, -0.47, 0.13], [-1.12, -0.69, 0.11], [-1.6, -0.79, 0.09]]) {
+            glow(g, x * s, y * s, r * s * 2.6, '122,255,196', 0.7);
+            g.fillStyle = '#e8fff2'; g.strokeStyle = '#ffe28a'; g.lineWidth = 0.6;
+            g.beginPath(); g.moveTo(x * s, (y - r) * s); g.lineTo((x + r * 0.7) * s, y * s); g.lineTo(x * s, (y + r) * s); g.lineTo((x - r * 0.7) * s, y * s); g.closePath(); g.fill(); g.stroke();
+        }
+    });
+
+    const body = part(-s * 1.3, -s * 2, s * 2.6, s * 3.4, g => {
+        const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } };
+        glow(g, 0, 0, s * 1.25, '77,255,150', 0.5);
+        // sun halo behind the head
+        glow(g, 0, -s * 0.98, s * 0.85, '255,226,138', 0.45);
+        g.strokeStyle = '#ffe28a'; g.lineWidth = 0.8; g.beginPath(); g.arc(0, -s * 0.98, s * 0.5, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6, r1 = s * (i % 3 ? 0.62 : 0.76);
+            g.lineWidth = i % 3 ? 0.5 : 0.9; g.beginPath();
+            g.moveTo(Math.cos(a) * s * 0.55, -s * 0.98 + Math.sin(a) * s * 0.55); g.lineTo(Math.cos(a) * r1, -s * 0.98 + Math.sin(a) * r1); g.stroke();
+        }
+        // cut crystal torso, light from the upper left
+        const T = [0, -0.92], W = [0, 1.0];
+        poly([T, [-0.36, -0.42], [-0.13, -0.1]], '#f2fff7');
+        poly([T, [-0.13, -0.1], [0.13, -0.1]], '#c4ffdc');
+        poly([T, [0.13, -0.1], [0.36, -0.42]], '#74f0a8');
+        poly([[-0.36, -0.42], [-0.32, 0.36], [-0.13, -0.1]], '#9dffc6');
+        poly([[0.36, -0.42], [0.32, 0.36], [0.13, -0.1]], '#1fb872');
+        poly([[-0.13, -0.1], [-0.32, 0.36], W], '#5cf09c');
+        poly([[-0.13, -0.1], [0.13, -0.1], W], '#d8ffe8');
+        poly([[0.13, -0.1], [0.32, 0.36], W], '#0f8f5a');
+        poly([T, [0.36, -0.42], [0.32, 0.36], W, [-0.32, 0.36], [-0.36, -0.42]]);
+        g.strokeStyle = 'rgba(244,255,248,0.95)'; g.lineWidth = 0.7; g.stroke();
+        // gilded collar and waist
+        g.strokeStyle = '#ffe28a'; g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(-s * 0.44, -s * 0.5); g.quadraticCurveTo(0, -s * 0.12, s * 0.44, -s * 0.5); g.stroke();
+        g.lineWidth = 0.8; g.beginPath(); g.moveTo(-s * 0.33, s * 0.34); g.quadraticCurveTo(0, s * 0.62, s * 0.33, s * 0.34); g.stroke();
+        // heart stone
+        glow(g, 0, -s * 0.2, s * 0.42, '255,255,255', 0.95);
+        poly([[0, -0.4], [0.13, -0.2], [0, 0.02], [-0.13, -0.2]], '#ffffff');
+        g.strokeStyle = '#ffd866'; g.lineWidth = 0.6; g.stroke();
+        // crown stone
+        poly([[-0.3, -0.82], [-0.34, -1.2], [-0.16, -1.02], [0, -1.42], [0.16, -1.02], [0.34, -1.2], [0.3, -0.82], [0, -0.7]], '#ffe28a');
+        g.strokeStyle = 'rgba(150,96,20,0.75)'; g.lineWidth = 0.5; g.stroke();
+        poly([[0, -1.26], [0.13, -1.0], [0, -0.78], [-0.13, -1.0]], '#ffffff');
+        poly([[0, -1.26], [0.13, -1.0], [0, -0.78]], '#a8ffd0');
+    });
+
+    _sCache.photo = { aura, plume, wingFar, wingNear, body };
     return _sCache.photo;
+}
+
+function _sDrawPart(p) { ctx.drawImage(p.c, p.x, p.y, p.w, p.h); }
+
+// Ribbon of light a Spirit leaves while it circles the ship. Samples live on the spirit as x, y pairs.
+const _S_RIBBON_POINTS = 16;
+function _sDrawRibbon(spirit, now, moving, photo, alpha) {
+    if (_mobPerf || _gfxLevel >= 2 || !_sAllowTrails() || _sReducedMotion()) { spirit._sTrail = null; return; }
+    const t = spirit._sTrail || (spirit._sTrail = []);
+    if (moving && now - (spirit._sTrailAt || 0) >= 30) {
+        // A jump longer than any real step means the Spirit was moved, so the old ribbon is dropped
+        if (t.length && Math.hypot(spirit.x - t[t.length - 2], spirit.y - t[t.length - 1]) > 90) t.length = 0;
+        t.push(spirit.x, spirit.y); spirit._sTrailAt = now;
+        if (t.length > _S_RIBBON_POINTS * 2) t.splice(0, 2);
+    }
+    const n = t.length / 2;
+    if (n < 4) return;
+    const px = i => i < n ? t[i * 2] : spirit.x, py = i => i < n ? t[i * 2 + 1] : spirit.y;
+    const strands = photo ? [[0, 9, '45,255,140', 0.20], [0, 3.2, '190,255,220', 0.5], [7, 1.5, '255,226,138', 0.75], [-7, 1.5, '122,255,230', 0.65]]
+        : [[0, 8, '224,64,251', 0.20], [0, 2.8, '255,184,255', 0.5], [6, 1.3, '255,214,250', 0.6]];
+    ctx.save();
+    for (const [off, w, rgb, a] of strands) {
+        const left = [], right = [];
+        for (let i = 0; i <= n; i++) {
+            const j = Math.max(1, i), dx = px(j) - px(j - 1), dy = py(j) - py(j - 1), d = Math.hypot(dx, dy) || 1;
+            const u = i / n, sway = off * Math.sin(i * 0.55 + now * 0.004) * (1 - u * 0.6), h = w * u * 0.5;
+            const x = px(i) - dy / d * sway, y = py(i) + dx / d * sway;
+            left.push(x - dy / d * h, y + dx / d * h); right.push(x + dy / d * h, y - dx / d * h);
+        }
+        ctx.globalAlpha = a * alpha; ctx.fillStyle = 'rgb(' + rgb + ')';
+        ctx.beginPath(); ctx.moveTo(left[0], left[1]);
+        for (let i = 2; i < left.length; i += 2) ctx.lineTo(left[i], left[i + 1]);
+        for (let i = right.length - 2; i >= 0; i -= 2) ctx.lineTo(right[i], right[i + 1]);
+        ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+}
+
+// Slow breath of light: one ring that opens and fades around a Spirit
+function _sDrawBreath(kind, now, period, r0, r1, alpha) {
+    if (_sReducedMotion()) return;
+    const u = (now % period) / period, r = r0 + (r1 - r0) * u, full = r * 96 / 68;
+    ctx.globalAlpha = alpha * (1 - u) * Math.min(1, u * 6);
+    ctx.drawImage(_sGetRingSprite(kind), -full, -full, full * 2, full * 2);
+    ctx.globalAlpha = 1;
 }
 
 function _sGetAtomSprite() {
@@ -1317,8 +1319,11 @@ function _drawNormalSpirit(spirit) {
     const floatOffset = reduced ? 0 : Math.sin(now / 500) * (size * 0.25);
     const sx = spirit.x, sy = spirit.y + floatOffset;
 
+    if (!spirit.isFinishing) _sDrawRibbon(spirit, now, emit, false, bright);
+
     ctx.save();
     ctx.translate(sx, sy);
+    if (!low) _sDrawBreath('spirit', now, 1800, size * 1.2, size * 3.4, 0.55 * bright);
 
     // Background glow behind the halo (cached sprites, zero shadowBlur)
     const bgR = size * 2.7;
@@ -1367,6 +1372,12 @@ function _drawNormalSpirit(spirit) {
         ctx.beginPath();
         ctx.arc(nx, ny, 3.0, 0, Math.PI * 2);
         ctx.fill();
+        if (!low) {
+            const fr = 11 + (reduced ? 0 : 3 * Math.sin(now / 260 + i * 2.1));
+            ctx.globalAlpha = 0.75 * bright;
+            ctx.drawImage(_sGetFlareSprite('spirit'), nx - fr, ny - fr, fr * 2, fr * 2);
+            ctx.globalAlpha = 1;
+        }
     }
     ctx.restore();
 
@@ -1623,8 +1634,8 @@ function drawPhotokrystos(spirit) {
     if (reduced) spirit._dntSpiritRot = _dntRotTarget;
     else spirit._dntSpiritRot += _dntRotDiff * (1 - Math.pow(1 - _dntRotSpeed, rotationDt / 16.67));
 
-    // Summoning announcement (gameElapsedTime freezes on pause)
-    if (spirits.length > 0 && spirit === spirits[spirits.length - 1]) {
+    // Summoning announcement (gameElapsedTime freezes on pause). A Phōtokrystos that has powered a Genesis union needs no introduction.
+    if (!spirit._sagGenesisSpent && spirits.length > 0 && spirit === spirits[spirits.length - 1]) {
         const elapsed = Math.max(0, gameElapsedTime - spirit.spawnGameTime);
         const textT = elapsed < 1500 ? Math.min(elapsed / 150, 1) * Math.max(0, 1 - (elapsed - 150) / 1250) : 0;
         if (textT > 0.02) {
@@ -1830,9 +1841,8 @@ function drawPhotokrystos(spirit) {
     // Main Phōtokrystos body (baked sprites, zero per-frame gradients or shadowBlur)
     const ps = _sGetPhotoSprites();
     const wingFlap = reduced ? 0.65 : Math.cos(t * (Math.PI * 2 / 4));
-    const wingScale = 0.55 + 0.45 * Math.abs(wingFlap);
-    const tailFloat = reduced ? 0 : Math.sin(t * (Math.PI * 2 / 4)) * 0.04;
-    const bodyFloat = reduced ? 0 : Math.sin(t * (Math.PI * 2 / 4)) * 3;
+    const bodyFloat = reduced ? 0 : Math.sin(t * (Math.PI * 2 / 4)) * 1.6;
+    if (!spirit._btmStarted) _sDrawRibbon(spirit, now, emit, true, bright);
 
     ctx.save();
     ctx.globalAlpha = departAlpha;
@@ -1841,7 +1851,8 @@ function drawPhotokrystos(spirit) {
     ctx.rotate(spirit._dntSpiritRot);
 
     // Aura
-    ctx.drawImage(ps.aura, -ps.auraR, -ps.auraR);
+    _sDrawPart(ps.aura);
+    if (!low) { _sDrawBreath('photo', now, 2200, size * 1.4, size * 3.5, 0.5 * departAlpha); ctx.globalAlpha = departAlpha; }
 
     // Departing halo burst when releasing
     if (spirit._btmPhase === 'releasing') {
@@ -1867,35 +1878,68 @@ function drawPhotokrystos(spirit) {
         ctx.restore();
     }
 
-    // Tail plumage
-    ctx.save();
-    ctx.rotate(tailFloat);
-    ctx.drawImage(ps.tail, -ps.tailCx, -ps.tailCy);
-    ctx.restore();
-
-    // Left & Right Wings
-    ctx.save();
-    ctx.scale(wingScale, 1);
-    ctx.drawImage(ps.wing, -ps.wingOx, -ps.wingOy);
-    ctx.restore();
-
-    ctx.save();
-    ctx.scale(-wingScale, 1);
-    ctx.drawImage(ps.wing, -ps.wingOx, -ps.wingOy);
-    ctx.restore();
-
     if (!low) {
-        const sealR = size * 2.1;
-        ctx.globalAlpha = departAlpha * 0.5;
+        const sealR = size * 2.3;
+        ctx.save();
+        ctx.rotate(reduced ? 0 : -t * 0.25);
+        ctx.globalAlpha = departAlpha * 0.55;
         ctx.drawImage(_sGetSealSprite(true), -sealR, -sealR, sealR * 2, sealR * 2);
-        ctx.globalAlpha = departAlpha;
+        ctx.restore();
     }
 
-    // Crystal body
+    // Two genesis shards circle on a tilted orbit, behind the body for half of it
+    const drawShards = front => {
+        if (low) return;
+        const shard = _sGetSpiritShardSprite(15, true);
+        for (let i = 0; i < 2; i++) {
+            const a = (reduced ? 0.6 : t * 1.7) + i * Math.PI, z = Math.sin(a);
+            if ((z > 0) !== front) continue;
+            const k = 0.8 + 0.3 * z, w = shard.width * k, h = shard.height * k;
+            ctx.globalAlpha = departAlpha * (0.65 + 0.35 * z);
+            ctx.drawImage(shard, Math.cos(a) * size * 2.5 - w / 2, z * size * 0.7 - h / 2, w, h);
+        }
+        ctx.globalAlpha = departAlpha;
+    };
+    drawShards(false);
+
+    // Tail: each plume hangs from the waist and sways a beat after its neighbour
+    const plumes = low ? 3 : 5;
+    for (let i = 0; i < plumes; i++) {
+        const k = i - (plumes - 1) / 2, sway = reduced ? 0 : Math.sin(t * 1.9 - Math.abs(k) * 0.7 + (k < 0 ? 0.4 : 0)) * 0.07;
+        const len = 1 - Math.abs(k) * 0.13;
+        ctx.save();
+        ctx.translate(k * size * 0.1, size * 0.62 + bodyFloat);
+        ctx.rotate(-k * 0.25 + sway);
+        ctx.scale(len, len);
+        _sDrawPart(ps.plume);
+        ctx.restore();
+    }
+
+    // Wings: the long feathers follow the near layer a moment late
+    for (let side = 1; side >= -1; side -= 2) {
+        for (const [layer, lag] of [[ps.wingFar, 0.45], [ps.wingNear, 0]]) {
+            const f = reduced ? 0.65 : Math.cos(t * (Math.PI * 2 / 4) - lag);
+            ctx.save();
+            ctx.translate(0, bodyFloat * 0.6);
+            ctx.scale(side * (0.66 + 0.34 * Math.abs(f)), 1);
+            ctx.rotate((1 - Math.abs(f)) * -0.16);
+            _sDrawPart(layer);
+            ctx.restore();
+        }
+    }
+
+    // Crystal body and the heartbeat of its stone
     ctx.save();
     ctx.translate(0, bodyFloat);
-    ctx.drawImage(ps.body, -ps.bodyCtr, -ps.bodyCtr);
+    _sDrawPart(ps.body);
+    if (!low) {
+        const beat = reduced ? 0.5 : Math.pow(0.5 + 0.5 * Math.sin(t * 4.2), 3), hr = size * (0.5 + 0.35 * beat);
+        if (allowGlow) ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = departAlpha * (0.35 + 0.5 * beat) * bright;
+        ctx.drawImage(_sGetFlareSprite('gold'), -hr, -size * 0.2 - hr, hr * 2, hr * 2);
+    }
     ctx.restore();
+    drawShards(true);
 
     ctx.restore(); // end body transform
 

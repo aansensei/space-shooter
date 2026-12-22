@@ -14,6 +14,8 @@ const SAG_REST_MS = 10000;
 const SAG_VOLLEY_MS = 120;
 const SAG_ARROW_LIFE_MS = 1800;
 const SAG_FOE_SPEED = 0.5;
+const SAG_GREAT_ARROW = { atk: 3.00, hp: 0.06, shard: 0.40 };
+const SAG_GREAT_ARROW_GENESIS = { atk: 4.50, hp: 0.09, shard: 0.60 };
 const SAG_CLEAR_RADIUS = 260;
 
 // Read by the drawing code: stars lit, the phase the union is in, and everything in flight
@@ -27,6 +29,11 @@ let _sagStarWaitMs = 0, _sagRestMs = 0, _sagVolleyMs = 0, _sagExtendedMs = 0, _s
 
 function _sagUnionActive() {
     return _sag.phase === 'intro' || _sag.phase === 'active' || _sag.phase === 'finisher';
+}
+
+// The Spirit is the archer, so it stays away from the ship until the archer has faded
+function _sagSpiritAway() {
+    return _sagUnionActive() || (_sag.phase === 'outro' && _sag.phaseMs < SAG_OUTRO_MS);
 }
 
 // Hostile things run at half speed during the union. Skill Shift already slows the world further, so it does not stack.
@@ -188,7 +195,7 @@ function _sagUpdateArrows(deltaTime) {
             if (t && !_sagTargetLost(t) && Math.hypot(t.x - a.x, t.y - a.y) < (t.size || 30) / 2 + 9) hit = true;
         }
         if (hit) {
-            _sagHit(a.target, 0.40, a.shard ? 0 : 0.0025);
+            _sagHit(a.target, a.shard || 0.40, a.shard ? 0 : 0.0025);
             if (typeof _sagFxArrowHit === 'function') _sagFxArrowHit(a.x, a.y);
         }
         const gone = a.age > SAG_ARROW_LIFE_MS || a.x < -60 || a.x > canvas.width + 60 || a.y < -60 || a.y > canvas.height + 60;
@@ -196,13 +203,13 @@ function _sagUpdateArrows(deltaTime) {
     }
 }
 
-function _sagSplitFinisher(x, y, struck) {
+function _sagSplitFinisher(x, y, struck, atkShare) {
     const targets = _sagTargets().filter(e => e !== struck);
     for (let i = 0; i < 6; i++) {
         const angle = -Math.PI / 2 + i * Math.PI / 3;
         _sag.arrows.push({
             x, y, vx: Math.cos(angle) * 17, vy: Math.sin(angle) * 17,
-            target: targets.length ? targets[i % targets.length] : null, age: 0, shard: true,
+            target: targets.length ? targets[i % targets.length] : null, age: 0, shard: atkShare,
         });
     }
 }
@@ -248,10 +255,11 @@ function _sagUpdateFinisher(deltaTime) {
         f.x += f.vx * dt; f.y += f.vy * dt;
         if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < (f.target.size || 30) / 2 + 24) {
             const struck = f.target;
-            _sagHit(struck, 3.00, 0.06);
+            const power = _sagArts.genesis ? SAG_GREAT_ARROW_GENESIS : SAG_GREAT_ARROW;
+            _sagHit(struck, power.atk, power.hp);
             if (typeof _sagFxFinisherHit === 'function') _sagFxFinisherHit(struck.x, struck.y);
             _setShake(14, 350);
-            _sagSplitFinisher(struck.x, struck.y, struck);
+            _sagSplitFinisher(struck.x, struck.y, struck, power.shard);
             if (_sagArts.genesis) _sagCallThunder();
             f.target = null;
         }
