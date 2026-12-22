@@ -731,6 +731,15 @@ window.debugSetYuukiBonus = function () {
         </div>
         <div class="dbg-note dbg-note-flush">Every button equips Sagittarius first. "Fuse Now" lights all eight stars and fuses at once; the Genesis one brings Phōtokrystos along. While fused, A, D and F cast the union arts. "Clear State" ends the union and empties the stars and the rest timer.</div>
       </div>
+      <div id="dbgTaurusSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12);">
+        <div class="dbg-h" style="font-size:10px;">TAURUS, YUUSHA PARTY</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugTaurusAction('bull')">Bull Now</button>
+          <button class="dbg-btn" onclick="debugTaurusAction('chain')">Chain Now</button>
+          <button class="dbg-btn" onclick="debugTaurusAction('clear')">Clear State</button>
+        </div>
+        <div class="dbg-note dbg-note-flush">Every button equips Taurus first. "Bull Now" fills the meter and lets the charge start. "Chain Now" starts a Chain Strike at once. "Clear State" empties the meter, the chain and the bull.</div>
+      </div>
       <div id="dbgTySection" style="margin-top:8px;display:none;">
         <div class="dbg-h">UMBRAL SERPENT</div>
         <div id="dbgTyState" style="font-size:10px;"></div>
@@ -1449,6 +1458,7 @@ window.debugSetYuukiBonus = function () {
                 window._playerSigils.splice(i, 1);
                 if (sigilId === 'mui' && typeof _muiReset === 'function') _muiReset();
                 if (sigilId === 'aquarius' && typeof _aqReset === 'function') _aqReset();
+                if (sigilId === 'taurus' && typeof _taurusReset === 'function') _taurusReset();
             }
         }
         _refreshSigilSections();
@@ -1968,6 +1978,16 @@ window.debugSetYuukiBonus = function () {
             }];
             activateSkillS();
         }
+    };
+
+    window.debugTaurusAction = function (action) {
+        if (typeof _hasSigil === 'function' && !_hasSigil('taurus') && typeof window.debugToggleSigil === 'function') {
+            window.debugToggleSigil('taurus', true);
+            if (typeof syncSigilCheckboxes === 'function') syncSigilCheckboxes();
+        }
+        if (action === 'clear') { if (typeof _taurusReset === 'function') _taurusReset(); return; }
+        if (action === 'bull') { if (typeof _taurusDebugFill === 'function') _taurusDebugFill(); return; }
+        if (action === 'chain' && typeof _taurusDebugChain === 'function') _taurusDebugChain();
     };
 
     window.debugMuiAction = function (action) {

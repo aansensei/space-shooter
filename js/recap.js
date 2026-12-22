@@ -172,6 +172,8 @@ const LABEL_VI = {
   "Aries: Gate of Babylon": "Cổng Babylon",
   "Aries: Enuma Elish": "Enuma Elish",
   "Sigil: Yuusha Party": "Tổ Đội Dũng Giả",
+  "Sigil: Squad Synergy": "Hiệp Lực Tổ Đội",
+  "Sigil: Taurus Charge": "Kim Ngưu Xung Phong",
   "Sigil: Mirror Laser": "Gương Quang Tuyến",
   "Sigil: Blood Arrow": "Huyết Tiễn",
   "Shadow Twin": "Ảnh Song",

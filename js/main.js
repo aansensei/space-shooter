@@ -3415,8 +3415,9 @@ function _updateSigilPassives(now, deltaTime) {
         const _yuT0 = performance.now();
         updateYuushaParty(deltaTime);
         const _yuDt = performance.now() - _yuT0;
-        if (_yuDt > 10) console.warn('[YUUSHA] updateYuushaParty took ' + _yuDt.toFixed(0) + 'ms (blades=' + (window._yuushaBlades || []).length + ', projs=' + (window._yuushaProjectiles || []).length + ', zones=' + (window._yuushaDotZones || []).length + ', particles=' + (window._yuushaParticles || []).length + ', enemies=' + (typeof enemies !== 'undefined' ? enemies.length : '?') + ')');
+        if (_yuDt > 10) console.warn('[YUUSHA] updateYuushaParty took ' + _yuDt.toFixed(0) + 'ms (blades=' + (window._yuushaBlades || []).length + ', projs=' + (window._yuushaProjectiles || []).length + ', zones=' + (window._yuushaDotZones || []).length + ', enemies=' + (typeof enemies !== 'undefined' ? enemies.length : '?') + ')');
     }
+    if (_hasBuff('hiep_luc') && typeof _taurusUpdate === 'function') _taurusUpdate(deltaTime);
 
     if (typeof _aqUpdate === 'function') _aqUpdate(deltaTime);
 
@@ -3836,10 +3837,9 @@ function startGame() {
         }
     }
     window._yuushaSquad = [];
-    window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaParticles = [];
-    window._yuushaDotZones = []; window._yuushaBurstRays = [];
-    window._yuushaFloatingTexts = [];
+    window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaDotZones = [];
     window._yuushaMageCasts = 0;
+    if (typeof _taurusReset === 'function') _taurusReset();
     window._yuushaReplenishLastCheck = 0; window._yuushaReplenishCooldownEnd = 0;
     window._coiMongEndTime = 0;
     window._coiMongCooldownEnd = 0;

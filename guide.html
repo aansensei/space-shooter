@@ -744,7 +744,7 @@
     }
   </script>
   <script src="js/canvas-guard.js?v=20261217-load1"></script>
-  <script src="js/render/core.js?v=20261222-genesis2"></script>
+  <script src="js/render/core.js?v=20261222-taurus2"></script>
   <script>
     // the guide runs no game loop, so the effect clock follows real time here
     function _fxNow() { return performance.now(); }
@@ -969,8 +969,8 @@
 <div class="sfc-inner"><div class="sfc-front">
 <canvas class="sfc-glyph-cv" data-sigil="taurus"></canvas><div class="sfc-name">TAURUS</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">SQUAD FORMATION</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Yuusha Party</b> <span class="sbd">Summon a squad of 4 Sentinels that follow in formation above the player, one of each role (Tank 300 HP, Support/Marksman/Mage 200 HP each). Each member has its own HP bar and role-specific weapon, respawns 5s after falling (same role), and shares every buff real Sentinels get (Blessing, Gaia Protection/Barrier, Lunar Aegis, Last Stand, Glory for Justice). Enemy bullets passing near the squad can strike a member: Tanks draw ~75% of it. Piercing enemy attacks that would cost the player a life instead strike every living squad member at once, each taking 1.5x that same attack's real-Sentinel damage (non-piercing hits are unaffected). Every 1s, if no real Sentinels remain, 2 are spawned back in (2s cooldown).</span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Squad Synergy</b> <span class="sbd">Tank: absorb meter fills from squad damage and from the share it soaks (30%) off each hit real Sentinels take; at 100 fires a piercing SentinelBlade sweep (6% ATK true dmg + 4% of current Primeval Energy, per enemy) and self-heals up to 3% ATK (capped at 8% of its own Max HP). Support: heals the 2 lowest-HP% targets across both the squad and real Sentinels for up to 7.5% ATK each (capped at 20% of their own Max HP, never the player). Marksman: auto-fires a piercing arrow every 0.3s (11.2% ATK + 5% of current Primeval Energy). Mage: orbiting crystal flies to the nearest enemy roughly every 1s and detonates an arcane AoE zone (3s, 7.5% ATK + 4% of current Primeval Energy/tick).</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Yuusha Party</b> <span class="sbd">Summons Tank, Support, Marksman and Mage above the ship. They share Sentinel buffs, soak nearby bullets and piercing hits meant for the ship, and return 5s after falling.</span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Squad Synergy</b> <span class="sbd">Each role still fights on its own. Every 4.5s the squad Chain Strikes the densest pack, and a full meter fuses them into Taurus Charge.</span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="taurus"></canvas>
@@ -1382,6 +1382,7 @@
 <div class="ul-date">2026-11-29 &middot; Marchosias is rebuilt with forged swords and its own voice, the Spirit climaxes get an astral stage, and Skill A and Skill S are redrawn</div>
 <p class="det-short ul-summary">Marchosias fights with a forged wolf sword, a death zone and its own sounds. The Spirit's self destruction and Back to Motherland now take over the screen with an ornate astral frame, Thunder Orbs and both Spirits are redrawn, the Legion of Souls paints the battlefield, Ammit is easier to bring down and the title card shows what it is loading. Aquarius is rebuilt around twin poles and the Astral Amphora.</p>
 <ul class="det-full">
+<li><span class="ul-tag tag-buff">BUFF</span> <b>Taurus:</b> Squad Synergy now Chain Strikes the densest pack, and a full meter becomes Taurus Charge. Kim Ngưu: Hiệp Lực Tổ Đội giờ Liên Kích cụm địch đông nhất, thanh đầy thì hóa Kim Ngưu Xung Phong.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Sagittarius, Twin Blades:</b> every cut now always slows by 30%.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Libra, Blood Arrow:</b> a demon eye steers each arrow after its mark and picks a new one if the mark dies or vanishes.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Marchosias Sword:</b> direct Sentinel damage is about 8% higher (1.75 / 1.49 / 1.36 ATK); rain stays at 0.25 ATK per beat. The windup is 750ms, with 5 paid casts per barrier cycle and a gold I to V counter. In flight, Swords cut ordinary player and Sentinel auto shots, and leave a 120px Scorched Ground circle on first impact: 2s duration, 0.6s warning, four rain beats, 25% slow for 0.75s, at most one player hit attempt per zone and one Sentinel rain hit per 350ms across overlapping zones.</li>
@@ -1429,6 +1430,7 @@
 <li><span class="ul-tag tag-feat">FEAT</span> <b>New song:</b> Behind the Mask, a vocal track, joins the in-game playlist and the Music Archive.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Starport jumps:</b> the tear in space now cracks, rips, scatters glittering motes and snaps shut with its own sounds. Another dimension shows through the opening.
 <li><span class="ul-tag tag-perf">PERF</span> <b>First load:</b> the game opens far sooner on phones and downloads the rest quietly while you are in the menu or playing.
+<li><span class="ul-tag tag-fix">FIX</span> <b>Taurus, Marksman:</b> the Marksman now fires every 0.3s. The shot pose had lasted longer than the cycle, so every other arrow was skipped. Marksman Kim Ngưu giờ bắn mỗi 0,3s, vì tư thế bắn từng dài hơn chu kỳ nên cứ hai nhịp mất một mũi.</li>
 <li><span class="ul-tag tag-fix">FIX</span> <b>Sagittarius, Genesis union:</b> one full Primeval meter could pay for several Genesis unions while the same Phōtokrystos lived. Each Phōtokrystos now opens only one. The storm no longer hides the great arrow, and the Spirit returns only after the archer has faded. The archer now also rises and shoots when every enemy is already dead, and turns to keep its bow on the mark.</li>
 <li><span class="ul-tag tag-fix">FIX</span> <b>Pause screen:</b> its buttons make sound again, while the battle stays silent.
 <li><span class="ul-tag tag-fix">FIX</span> <b>Starport Zenith:</b> the sparks and shock rings of the station now show.
@@ -2803,8 +2805,8 @@
 <div class="sfc-inner"><div class="sfc-front">
 <canvas class="sfc-glyph-cv" data-sigil="taurus"></canvas><div class="sfc-name">KIM NGƯU</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">ĐỘI HÌNH CHIẾN ĐẤU</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tổ Đội Dũng Giả</b> <span class="sbd">Triệu hồi đội hình 4 Vệ Binh bám theo đội hình phía trên người chơi, đủ 4 vai trò (Tank 300 HP, Support/Marksman/Mage mỗi con 200 HP). Mỗi thành viên có thanh HP riêng, vũ khí theo vai trò, hồi sinh sau 5s nếu gục (giữ nguyên vai trò cũ), và nhận đủ mọi buff mà Vệ Binh thật có (Blessing, Gaia Protection/Barrier, Lunar Aegis, Last Stand, Glory for Justice). Đạn địch bay gần đội hình có thể trúng 1 thành viên: Tank hứng ~75% số đó. Đòn tấn công xuyên (piercing) của địch đáng lẽ khiến người chơi mất mạng sẽ đánh trúng CẢ 4 thành viên còn sống cùng lúc, mỗi đứa chịu 1.5 lần sát thương mà chính đòn đó gây lên Vệ Binh thật (đạn/đòn thường không xuyên thì không có cơ chế này). Mỗi 1s, nếu bản đồ không còn Vệ Binh thật nào thì tự động spawn lại 2 con (hồi chiêu 2s).</span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Hiệp Lực Tổ Đội</b> <span class="sbd">Tank: thanh hấp thụ đầy từ sát thương đội hình VÀ sát thương Vệ Binh thật nhận phải; đầy 100 → phóng lưỡi chém xuyên SentinelBlade (6% ATK sát thương chuẩn + 4% Năng Lượng Nguyên Thủy hiện có, mỗi kẻ địch) kèm tự hồi tối đa 3% ATK (giới hạn 8% Max HP của chính nó). Support: hồi máu cho 2 mục tiêu %HP thấp nhất trong CẢ đội hình lẫn Vệ Binh thật (không phải người chơi), mỗi người tối đa 7.5% ATK (giới hạn 20% Max HP của mục tiêu). Marksman: tự động bắn mũi tên xuyên mỗi 0.3s (11.2% ATK + 5% Năng Lượng Nguyên Thủy hiện có). Mage: ngọc vệ tinh bay đến kẻ địch gần nhất khoảng mỗi 1s và nổ vùng arcane AoE (3s, 7.5% ATK + 4% Năng Lượng Nguyên Thủy hiện có/tick).</span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tổ Đội Dũng Giả</b> <span class="sbd">Triệu hồi Tank, Support, Marksman và Mage phía trên tàu. Cả đội nhận buff Vệ Binh, đỡ đạn gần đó và đòn xuyên nhắm vào tàu, gục thì 5s sau quay lại.</span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Hiệp Lực Tổ Đội</b> <span class="sbd">Mỗi vai vẫn tự đánh. Mỗi 4,5s cả đội Liên Kích cụm địch đông nhất, thanh đầy thì hợp thành Kim Ngưu Xung Phong.</span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="taurus"></canvas>

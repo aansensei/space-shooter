@@ -152,15 +152,16 @@ function _onSigilApplied(sigilId, buffId) {
     if (buffId === 'lai_kep' || buffId === 'thai_son_ap_dinh') { if (typeof _capSprites === 'function') _capSprites(); }
     if (buffId === 'doi_hinh_chien') {
         window._yuushaSquad = [];
-        window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaParticles = [];
-        window._yuushaDotZones = []; window._yuushaBurstRays = [];
-        window._yuushaFloatingTexts = [];
+        window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaDotZones = [];
         window._yuushaReplenishLastCheck = 0; window._yuushaReplenishCooldownEnd = 0;
         if (typeof _spawnYuushaMember === 'function') {
             ['Tank', 'Support', 'Marksman', 'Mage'].forEach(role => _spawnYuushaMember(role));
         }
     }
-    if (buffId === 'hiep_luc') { /* synergy — no separate state, keyed off doi_hinh_chien arrays */ }
+    if (buffId === 'hiep_luc') {
+        if (typeof _taurusReset === 'function') _taurusReset();
+        if (typeof _taurusSprites === 'function') _taurusSprites();
+    }
     if (buffId === 'su_tu_hong')   { window._sthBurning = new Map(); }
     if (buffId === 'hoan_sinh')    { if (typeof lives !== 'undefined') lives = Math.min(MAX_LIVES, lives + 4); } // docs/combat-scaling-rebalance.md Part 5
     if (buffId === 'kim_ke_bao_hieu') {

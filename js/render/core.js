@@ -2569,6 +2569,7 @@ function draw(deltaTime) {
         if (typeof _sagArtsDrawThunderSky === 'function') _sagArtsDrawThunderSky(ctx);
         if (typeof _sagFxDrawUnder === 'function') _sagFxDrawUnder(ctx);
         if (typeof _sagArtsDrawUnder === 'function') _sagArtsDrawUnder(ctx);
+        if (typeof _taurusFxDrawUnder === 'function') _taurusFxDrawUnder(ctx);
         _drawDimensionalRiftsCtx(); // always on ctx, drawn before enemies so rift appears behind them
         // A Phantom Portal is scenery: it sits under every bullet, ship and enemy
         enemies.forEach(e => { if (e.type === 'veilshroud_echo') drawEnemy(e); });
@@ -2624,6 +2625,7 @@ function draw(deltaTime) {
         if (typeof _sagArtsDrawOver === 'function') _sagArtsDrawOver(ctx);
         if (typeof _sagFxDrawArrows === 'function') _sagFxDrawArrows(ctx);
         if (typeof _sagFxDrawOver === 'function') _sagFxDrawOver(ctx);
+        if (typeof _taurusFxDrawOver === 'function') _taurusFxDrawOver(ctx);
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
         if (window._usePixi && window._pixiDrawBullets) {
             const _pxbT0 = performance.now();

@@ -437,6 +437,20 @@ The Fate meter and its ATK bonus need both Leo skills. It does not charge while 
 **Mountainfall (SPEC):** Every stack fills 2.5% of the Ley meter (40 stacks fill it). When full, Space or the mobile CHARGE button drops a mountain on the densest enemy group at least 200px above the ship (an 80px grid search, ties broken by total HP). After 350ms it lands for **12x ATK + 4% Max HP** to every enemy within 170px and buries them for **1.5s** (Dominant, the same hold as Leo's petrify and the Pisces fish stun). Stacks are kept. The mountain splits into three rock screens in an arc along its foot that block from 600ms to 4900ms: enemy bullets are erased, launched skills (Marchosias blades, Uriel swords, Raphael orbs, Dargruel chains) are stopped, enemy bodies are held on the far side, and any hit whose attacker sits behind a screen (beams, shockwaves) is stopped by the line of sight check in playerTakesHit. Allied shots pass through. Goliath keeps his own rules: his meteors and Verdict orbs break a screen, while his body and ordinary shots pass through. With Cancer or Leo also ready, one press releases Cancer, then Leo, then Mountainfall.
 
 
+### Taurus
+
+Element: **Earth**, with **+5% ATK**.
+
+**Yuusha Party (SPEC):** summons Tank (300 HP), Support, Marksman and Mage (200 HP each) above the ship. They share Sentinel buffs, soak nearby enemy bullets (the Tank takes about 75% of those hits) and take piercing hits that would cost the ship a life, each member taking 1.5x that attack's Sentinel damage. A fallen member returns after **5s**. If no real Sentinels remain, 2 spawn back in every 1s, with a 2s cooldown. The Tank also soaks 30% of hits on real Sentinels. Regular attacks stay: Tank blade **6% ATK**, Marksman arrow **11.2% ATK** every **0.3s**, Mage zone **7.5% ATK** per tick, Support heal up to **7.5% ATK**.
+
+**Squad Synergy (ATK):** every **4.5s**, if a foe can be targeted, the squad Chain Strikes the densest pack. A downed member skips that beat and the chain continues.
+* **Mage, 0ms:** opens a Gravity Seal of radius **280px** that pulls foes for **900ms**. Goliath and CC immune foes stay put. The seal ticks **0.7 ATK + 0.1% Max HP** every **400ms**. With no Tank, it fades after **2s**.
+* **Marksman, 600ms:** a great arrow bursts at the centre of the seal, hits foes within **160px** for **10 ATK + 1% Max HP**, then splits into 3 homing arrows of **9 ATK + 1.2% Max HP**.
+* **Tank, 1100ms:** a great slash of **14 ATK + 1.4% Max HP** detonates the seal for **36 ATK + 1.5% Max HP** in radius **300px**.
+* **Support, 1600ms:** a heal wave restores the current Support heal to the squad and the 4 weakest Sentinels.
+
+A **100** point meter fills from squad HP lost (at most 8 points a second), **14** per chain beat that hits, and **3** per foe in the Tank blast, at most **12**. When full, and at least one member lives, Taurus Charge runs: gather **600ms**, charge **900ms**, outro **500ms**, then a **10s** rest. Heading locks at charge start, at most **35** degrees off vertical. An empty field still charges straight up the middle. Each foe is hit once for **60 ATK + 8% Max HP**, or **1.5% Max HP** on Goliath. Ordinary foes are knocked **120px** over **250ms**. Enemy bullets inside the bull are erased. During gather and charge the squad takes no damage. The ship does not.
+
 ### Aquarius
 
 Element: **Air**, with **+9% ATK**.
