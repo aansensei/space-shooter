@@ -4,28 +4,27 @@
 
 > *The Virtual Cosmos is under siege. Entities of pure information, born of the most advanced civilizations across countless worlds, have poured through every gate and swallowed the stars in silence. One ship still stands against them: the Pisces Interceptor, small against the tide but armed with the powers of the Zodiac Sigils. Every wave you survive is a breath won back from the void. Fight on, pilot, until the very last second.*
 
-[![Play now](https://img.shields.io/badge/play-aansensei.dev%2Fspace--shooter-00e5ff?style=flat-square)](https://aansensei.dev/space-shooter/)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-ffd700?style=flat-square)](LICENSE)
-![Made with](https://img.shields.io/badge/made%20with-JavaScript%20%C2%B7%20Canvas%20%C2%B7%20WebGL-7c4dff?style=flat-square)
-![PWA](https://img.shields.io/badge/PWA-installable%20and%20offline-2ea043?style=flat-square)
-[![Commits](https://img.shields.io/badge/commits-900%2B-ff7a45?style=flat-square)](https://github.com/aansensei/space-shooter/commits/main)
-[![Stars](https://img.shields.io/github/stars/aansensei/space-shooter?style=flat-square&color=ebc870)](https://github.com/aansensei/space-shooter/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/aansensei/space-shooter?style=flat-square&color=00b8a9)](https://github.com/aansensei/space-shooter/commits/main)
+[![Play: aansensei.dev/space-shooter](assets/images/site/readme/badges/play.svg)](https://aansensei.dev/space-shooter/)
+[![License: PolyForm Noncommercial 1.0.0](assets/images/site/readme/badges/license.svg)](LICENSE)
+![PWA: Installable / offline](assets/images/site/readme/badges/pwa.svg)
+[![Commits: 1,000+](assets/images/site/readme/badges/commits.svg)](https://github.com/aansensei/space-shooter/commits/main)
+[![Source: GitHub](assets/images/site/readme/badges/source.svg)](https://github.com/aansensei/space-shooter)
 
-![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?style=flat-square&logo=javascript&logoColor=black)
-![Canvas](https://img.shields.io/badge/Canvas-2D-f06529?style=flat-square&logo=html5&logoColor=white)
-![PixiJS](https://img.shields.io/badge/PixiJS-8%20%2F%20WebGL-e91e63?style=flat-square)
-![Web Audio](https://img.shields.io/badge/Web%20Audio-spatial%20effects-9c64ff?style=flat-square)
-![No backend](https://img.shields.io/badge/backend-none-607d8b?style=flat-square)
-![Touch and keyboard](https://img.shields.io/badge/input-touch%20%2B%20keyboard-18c6d6?style=flat-square)
+![JavaScript: Vanilla](assets/images/site/readme/badges/javascript.svg)
+![Canvas: 2D](assets/images/site/readme/badges/canvas.svg)
+![PixiJS: 8 / WebGL](assets/images/site/readme/badges/pixijs.svg)
+![Web Audio: Spatial effects](assets/images/site/readme/badges/audio.svg)
+![Backend: None](assets/images/site/readme/badges/backend.svg)
+![Build: No bundler](assets/images/site/readme/badges/build.svg)
+![Input: Touch + keyboard](assets/images/site/readme/badges/input.svg)
 
-![Bullet hell](https://img.shields.io/badge/combat-bullet%20hell-c653cb?style=flat-square)
-![Boss encounters](https://img.shields.io/badge/bosses-10-ef5350?style=flat-square)
-![Zodiac](https://img.shields.io/badge/loadout-Zodiac%20Sigils-49d3a0?style=flat-square)
-![Voyage modes](https://img.shields.io/badge/modes-4-559dff?style=flat-square)
-![Languages](https://img.shields.io/badge/languages-EN%20%7C%20VI-8295fa?style=flat-square)
-![Free](https://img.shields.io/badge/cost-free-2ea043?style=flat-square)
-![No account](https://img.shields.io/badge/account-not%20required-78909c?style=flat-square)
+![Combat: Bullet hell](assets/images/site/readme/badges/combat.svg)
+![Bosses: 10](assets/images/site/readme/badges/bosses.svg)
+![Loadout: Zodiac Sigils](assets/images/site/readme/badges/sigils.svg)
+![Voyages: 4](assets/images/site/readme/badges/modes.svg)
+![Languages: EN / VI](assets/images/site/readme/badges/languages.svg)
+![Cost: Free](assets/images/site/readme/badges/cost.svg)
+![Account: Not required](assets/images/site/readme/badges/account.svg)
 
 **Author:** An Nguyen
 
@@ -60,16 +59,16 @@ Four ways into the Virtual Cosmos: endless progression, an intense duel, a guide
 
 <p align="center"><img src="assets/images/site/gameplay.png" width="900" alt="Pisces gameplay screenshot"></p>
 
-<p align="center"><img src="assets/images/site/readme/legion-hd.webp" width="900" alt="The Wraith Warden calls the Legion of Souls, unleashing spectral blades across the battlefield."></p>
+<p align="center"><img src="assets/images/site/readme/legion-full-quality.webp" width="900" alt="The Wraith Warden calls the Legion of Souls, unleashing spectral blades across the battlefield."></p>
 
-**Wraith Warden: Legion of Souls.** Five seconds of spectral blades cross the battlefield, captured directly in the game with its live WebGL nebula, starfield, asteroids and combat HUD. [View the full-resolution GIF (1600x900)](assets/images/site/legion.gif).
+**Wraith Warden: Legion of Souls.** Five seconds of spectral blades cross the battlefield, captured directly in the game at full graphics quality with its live WebGL nebula, starfield, asteroids and combat HUD. [View the full-resolution GIF (1600x900)](assets/images/site/legion.gif).
 
 ## Features
 
-<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/atlas-phone.svg"><img src="assets/images/site/readme/atlas.svg" width="900" alt="Zodiac Sigil atlas. Twelve Western signs surround the Pisces Interceptor; Aquarius, Mùi and Taurus represent lightning poles, the Legion of Souls and the stellar bull."></picture></p>
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/atlas-phone.svg"><img src="assets/images/site/readme/atlas.svg" width="900" alt="Zodiac Sigil atlas. Twelve Western signs surround the Pisces Interceptor; Aquarius, Wraith Warden and Sagittarius represent lightning poles, the Legion of Souls and Eight Stars."></picture></p>
 
 - **Ten boss-class enemies.** Veilshroud, Uriel, Thaelis, Raphael, Marchosias, Egregor, Ammit, Dargruel, Leviathan and Goliath each break a different rule: barriers, shields that heal, rifts, gateways, waves you must read.
-- **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, most recently Mùi, the Wraith Warden, who calls a Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
+- **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, including Wraith Warden, who calls the Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
 - **Skills and Sentinels.** Six active skills on the keyboard, and Sentinels that join you, throw golden spears and form a network that shares damage.
 - **Showpiece moments.** Skills and bosses are staged like set pieces. The Remembrance Spirit's self destruction and Back to Motherland take over the screen with an ornate astral frame and a crystal nova, and Marchosias fights with a forged wolf sword that leaves a rain of blades behind, all with its own sound set.
 - **Readable danger.** Every strong area attack shows the same warning language: a zone, a closing ring and a tick clock. Enemy bullets always sit on top and glow, so dense screens stay fair.
@@ -83,11 +82,11 @@ Four ways into the Virtual Cosmos: endless progression, an intense duel, a guide
 
 A few of the ten boss encounters, each with its own combat identity, attack patterns and visual language.
 
-### Taurus: Stellar Bull
+### Sagittarius: Eight Stars (Genesis Union)
 
-<p align="center"><img src="assets/images/site/readme/taurus-hd.webp" width="900" alt="Taurus summons the Stellar Bull during live gameplay, with the cosmic backdrop and combat HUD visible."></p>
+<p align="center"><img src="assets/images/site/readme/sagittarius-hd.webp" width="900" alt="Sagittarius in Genesis Union, casting celestial crescents, constellations, falling stars and a great arrow against enemies."></p>
 
-*The Taurus sigil unleashes its stellar bull across the battlefield, recorded in the game sandbox.*
+*Eight Stars: the Interceptor and its Spirit fuse into the Celestial Archer. In Genesis Union, Twin Moons, Falling Star and Star Rain sweep the battlefield before the great arrow finishes the attack. Captured in the game sandbox with the live cosmic background.*
 
 ### Back to Motherland
 
