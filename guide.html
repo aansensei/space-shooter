@@ -272,6 +272,26 @@
       margin-bottom: 5px
     }
 
+    .card .install-steps {
+      padding-left: 1.5em;
+      margin: 10px 0;
+      list-style: decimal;
+    }
+
+    .card .install-steps li {
+      padding-left: 4px;
+      margin-bottom: 7px;
+    }
+
+    .card .install-steps li::before {
+      display: none;
+    }
+
+    .card .install-steps li::marker {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
     .hi {
       color: var(--cyan);
       font-weight: 600
@@ -744,7 +764,7 @@
     }
   </script>
   <script src="js/canvas-guard.js?v=20261217-load1"></script>
-  <script src="js/render/core.js?v=20261222-taurus2"></script>
+  <script src="js/render/core.js?v=20261226-thin2"></script>
   <script>
     // the guide runs no game loop, so the effect clock follows real time here
     function _fxNow() { return performance.now(); }
@@ -782,6 +802,18 @@
     // TABS_VI is defined further down, right after this object closes.
     const TABS_EN = {
       basics: `
+<div class="card">
+<h2 style="color:var(--cyan)">INSTALL ON iPHONE &amp; iPAD</h2>
+<p>Add Pisces to your Home Screen and launch it like an app. No App Store download is needed.</p>
+<ol class="install-steps">
+<li>Open the main game page in <span class="hi">Safari</span>.</li>
+<li>Find <span class="hi">Share <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span> in the Safari toolbar or the More menu.</li>
+<li>Scroll through the available actions and choose <span class="hi">Add to Home Screen</span>. If necessary, open View More or Edit Actions.</li>
+<li>Enable <span class="hi">Open as Web App</span> if available, then confirm with <span class="hi">Add</span>.</li>
+<li>Launch Pisces using its new Home Screen icon.</li>
+</ol>
+<p><b>Play offline:</b> Open the installed game while connected to the internet, go to Settings → Offline Play, and download your preferred package before going offline.</p>
+</div>
 <div class="card">
 <h2 style="color:var(--cyan)">YOUR SHIP</h2>
 <div class="sub">PISCES-CLASS INTERCEPTOR</div>
@@ -1154,7 +1186,11 @@
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Beneath the cold stars of the Ghost Mansion, the Wraith Warden stands before a gate no one else dares to hold. When he lifts his hand the dead remember that they were soldiers: blades rise behind him, a bronze drum answers eight times, and an entire army marches to keep one living commander safe.</div>
-<div class="sfc-hint">click to return</div></div></div></div>
+<div class="sfc-hint">click to return</div></div></div>
+<div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
+<div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">RIFT SOVEREIGN</div><div class="sfc-el">Voidrending</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div>
+<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Riftwyrm</b> <span class="sbd">Permanent 3D dragon (50,000 HP) absorbs 90% Vanguard damage (40% DR), blocks lethal hits (10% HP), reaps souls (1.5%/s) and revives in 30s.</span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Riftwyrm Arts</b> <span class="sbd">Seven piercing arts (35% cap leak, 4 true damage); Space or 4s auto-cast unleashes Convergence of Worlds.</span></div></div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">A dragon born in two worlds seals their broken borders.</div></div></div></div>
+</div>
 
 </div>`,
 
@@ -1415,6 +1451,7 @@
 <li><span class="ul-tag tag-balance">BALANCE</span> <b>Aquarius rebuilt:</b> Chain Lightning and Magnetic Field are replaced by Twin Pole Verdict and Celestial Libation. Skill G still charges 35% faster and its ATK damage is 40% higher with Twin Pole Verdict. In Stack Overflow, Storm Authority (normally 10 stacks) takes Chain Lightning's place.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Marchosias Sword and Shield effects:</b> cached jade and flame fang blades, wing-like barrier plates, local impact ripples, Last Ward, distinct full-cycle breaks, recovery, minion wards and scorched sword rain. Danger lanes match the full 88px blade radius; essential warnings remain on every graphics tier. Goliath's Joker copy keeps its original kit and art.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Legion battlefield effect:</b> when the 0.5s windup ends and the Legion begins, a jade flash and three bronze drum rings sweep the whole screen. For the 5s that follow, breathing jade mist hugs the edges and a faint rotating sigil spreads behind the battlefield, and when the time runs out a bronze ring closes back onto the ship. It is drawn beneath enemies, bullets and red danger warnings, and it scales down on lower graphics levels and in reduced motion.</li>
+<li><span class="ul-tag tag-feat">FEAT</span> <b>Rift Sovereign:</b> a permanent dimensional dragon with Death Qi, seven arts and automatic rebirth.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Wraith Warden call:</b> the Legion now bursts with its own sound, a layered blend of a deep gong, a jade bell, a war drum, a surge of power and a noble call that blooms near the end.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Umbral Serpent hiss:</b> opening the Serpent Array now plays a signature serpent cry.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Egregor form roars:</b> each form of Egregor now roars in its own voice in Showdown. The first form roars as the fight begins, and the second and third answer a moment after the evolve roar as their new shape appears, louder so they are heard over the mix.</li>
@@ -2996,7 +3033,11 @@
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Dưới những vì sao lạnh của Quỷ Tú, Quỷ Kim Tinh Quan đứng trước cánh cổng không ai dám giữ. Khi người giơ tay, những kẻ đã khuất nhớ ra mình từng là chiến sĩ: gươm trỗi dậy sau lưng, trống đồng vang tám lần, và cả một đạo quân tiến lên che chở cho một người còn sống.</div>
-<div class="sfc-hint">click để quay lại</div></div></div></div>
+<div class="sfc-hint">click để quay lại</div></div></div>
+<div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
+<div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">CANG KIM TINH QUAN</div><div class="sfc-el">Liệt Không Thuật</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div>
+<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tử Đoạt Long</b> <span class="sbd">Rồng 3D bất tử (50.000 máu) gánh 90% sát thương Vệ Binh (DR 40%), chặn đòn mất mạng (10% HP), thu hồn hồi máu (1.5%/giây) và hồi sinh sau 30 giây.</span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Giới Liệt Không</b> <span class="sbd">Bảy chiêu xuyên lọt 35% trần HP (4 chiêu sát thương chuẩn); nhấn Space hoặc tự tung sau 4 giây.</span></div></div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Long thần sinh giữa hai thế giới, bảo vệ ranh giới của chúng.</div></div></div></div>
+</div>
 
 </div>`,
 
@@ -3158,6 +3199,18 @@
 </ul></div>`,
 
       basics: `
+<div class="card">
+<h2 style="color:var(--cyan)">CÀI GAME TRÊN iPHONE &amp; iPAD</h2>
+<p>Thêm Pisces vào màn hình chính để mở game như một ứng dụng. Không cần tải qua App Store.</p>
+<ol class="install-steps">
+<li>Mở trang chính của game bằng <span class="hi">Safari</span>.</li>
+<li>Tìm nút <span class="hi">Chia sẻ (Share) <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span> trên thanh công cụ Safari hoặc trong menu Thêm.</li>
+<li>Cuộn danh sách thao tác và chọn <span class="hi">Thêm vào MH chính (Add to Home Screen)</span>. Nếu chưa thấy, chọn Xem thêm hoặc Sửa tác vụ.</li>
+<li>Bật <span class="hi">Mở dưới dạng ứng dụng web (Open as Web App)</span> nếu có, rồi xác nhận bằng nút <span class="hi">Thêm (Add)</span>.</li>
+<li>Mở Pisces từ biểu tượng vừa được thêm vào màn hình chính.</li>
+</ol>
+<p><b>Chơi ngoại tuyến:</b> Mở game đã cài khi còn kết nối mạng, vào Cài đặt (Settings) → Chơi ngoại tuyến (Offline Play) và tải gói tài nguyên mong muốn trước khi ngắt mạng.</p>
+</div>
 <div class="card">
 <h2 style="color:var(--cyan)">PHI THUYỀN CỦA BẠN</h2>
 <div class="sub">TIÊM KÍCH ĐÁNH CHẶN LỚP PISCES</div>
@@ -6587,7 +6640,7 @@ c.textAlign = 'left';
         // (language switch, etc.) doesn't re-create/re-decode the Images.
         if (!window._guideZodiacImgs) {
           window._guideZodiacImgs = {};
-          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(zid => {
+          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui', 'thin'].forEach(zid => {
             const img = new Image();
             img.addEventListener('load', () => {
               document.querySelectorAll('.sfc-glyph-cv[data-sigil="' + zid + '"], .sfc-glyph-sm-cv[data-sigil="' + zid + '"]').forEach(cv => {
