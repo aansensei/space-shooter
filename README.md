@@ -1,6 +1,6 @@
-![Pisces: Space Journey](assets/images/site/pisces_banner.png)
+<p align="center"><a href="https://aansensei.dev/space-shooter/"><img src="assets/images/site/readme/hero.svg" width="900" alt="Pisces Interceptor flies into the Virtual Cosmos against Egregor, surrounded by pulsing stars and portals."></a></p>
 
-# Pisces: Space Journey
+<h1 align="center">Pisces: Space Journey</h1>
 
 > *The Virtual Cosmos is under siege. Entities of pure information, born of the most advanced civilizations across countless worlds, have poured through every gate and swallowed the stars in silence. One ship still stands against them: the Pisces Interceptor, small against the tide but armed with the powers of the Zodiac Sigils. Every wave you survive is a breath won back from the void. Fight on, pilot, until the very last second.*
 
@@ -33,13 +33,15 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 | **Cost** | Free and non-commercial. No ads, no sales |
 | **Built with** | Plain JavaScript, HTML5 Canvas and WebGL (PixiJS). No framework, no bundler, no backend |
 
-![Gameplay](assets/images/site/gameplay.png)
+<p align="center"><img src="assets/images/site/gameplay.png" width="900" alt="Pisces gameplay screenshot"></p>
 
-![The Wraith Warden calls the Legion of Souls](assets/images/site/legion.gif)
+<p align="center"><img src="assets/images/site/readme/legion-hd.webp" width="900" alt="The Wraith Warden calls the Legion of Souls, unleashing spectral blades across the battlefield."></p>
 
-*The Wraith Warden sigil calling the Legion of Souls: five seconds of spectral blades across the whole battlefield.*
+*The Wraith Warden sigil calling the Legion of Souls: five seconds of spectral blades across the whole battlefield.* [View the full-resolution GIF (1600×900)](assets/images/site/legion.gif).
 
 ## Features
+
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/atlas-phone.svg"><img src="assets/images/site/readme/atlas.svg" width="900" alt="Zodiac Sigil atlas. Twelve Western signs surround the Pisces Interceptor; Aquarius, Mùi and Taurus represent lightning poles, the Legion of Souls and the stellar bull."></picture></p>
 
 - **Ten boss-class enemies.** Veilshroud, Uriel, Thaelis, Raphael, Marchosias, Egregor, Ammit, Dargruel, Leviathan and Goliath each break a different rule: barriers, shields that heal, rifts, gateways, waves you must read.
 - **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, most recently Mùi, the Wraith Warden, who calls a Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
@@ -50,15 +52,15 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - **A guided start.** The Tutorial teaches movement, every skill and how to read warnings, and awards a Voyage Pilot Licence you can save as an image.
 - **Smooth on modest hardware.** Five graphics levels, a Smart Quality mode that adjusts itself, and switches for each heavy effect.
 
-![Back to Motherland under its astral frame](assets/images/site/spirit-stage.jpg)
+<p align="center"><img src="assets/images/site/spirit-stage.jpg" width="900" alt="Back to Motherland under its astral frame"></p>
 
 *Back to Motherland: the Primordial Spirit takes the centre while the astral frame closes around the screen.*
 
-![The ship docked at Starport Zenith with four sigil crystals lit](assets/images/site/starport-arrival.jpg)
+<p align="center"><img src="assets/images/site/starport-arrival.jpg" width="900" alt="The ship docked at Starport Zenith with four sigil crystals lit"></p>
 
 *Starport Zenith: the ship jumps in and docks while four sigil crystals light up, then you make your pick.*
 
-![Showdown Voyage duel against Egregor in its last phase](assets/images/site/showdown-voyage.jpg)
+<p align="center"><img src="assets/images/site/showdown-voyage.jpg" width="900" alt="Showdown Voyage duel against Egregor in its last phase"></p>
 
 *Showdown Voyage: a one on one duel against Egregor. This is the last phase, under Voidword of the Final End.*
 
@@ -83,6 +85,8 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - Enemy bullets always render on top of all effects and are outlined with a **pulsing white glow** so they remain visible in dense situations.
 - The game automatically **pauses** if you switch tabs, and resumes cleanly with no time skips.
 - The bar above **Initiate Hyperjump** picks the voyage: **Endless Voyage** is the standard run, **Tutorial** is a short guided lesson with Kanade that teaches movement, every skill and how to read attack warnings, **Showdown Voyage** (tagged High difficulty, right after Endless Voyage) is a boss duel against Egregor played on a computer (the Mobile tab shows it as Soon and locks it), and **Custom Voyage** is the debug sandbox (it opens the debug console, and on the live site the backquote key answers only while Custom Voyage is chosen).
+
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/kanade-phone.svg"><img src="assets/images/site/readme/kanade.svg" width="900" alt="Kanade, the tutorial guide, reaches toward a luminous world while galaxies and starlight move around her."></picture></p>
 
 Tutorial awards a bilingual Voyage Pilot Licence after a clean pass through every dodge lesson. The licence records calibration results and can be saved as a PNG.
 
@@ -170,6 +174,8 @@ Commercial use of the author's material requires separate permission from the au
 ## License
 
 Released under the [PolyForm Noncommercial License 1.0.0](LICENSE). Third-party material is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the full upstream licenses are in the [LICENSES](LICENSES) folder.
+
+<p align="center"><a href="https://aansensei.dev/space-shooter/"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/hyperjump-phone.svg"><img src="assets/images/site/readme/hyperjump.svg" width="900" alt="Initiate Hyperjump. Play Pisces in your browser, free and without an account."></picture></a></p>
 
 ## Contact
 
