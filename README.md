@@ -9,6 +9,23 @@
 ![Made with](https://img.shields.io/badge/made%20with-JavaScript%20%C2%B7%20Canvas%20%C2%B7%20WebGL-7c4dff?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-installable%20and%20offline-2ea043?style=flat-square)
 [![Commits](https://img.shields.io/badge/commits-900%2B-ff7a45?style=flat-square)](https://github.com/aansensei/space-shooter/commits/main)
+[![Stars](https://img.shields.io/github/stars/aansensei/space-shooter?style=flat-square&color=ebc870)](https://github.com/aansensei/space-shooter/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/aansensei/space-shooter?style=flat-square&color=00b8a9)](https://github.com/aansensei/space-shooter/commits/main)
+
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-f7df1e?style=flat-square&logo=javascript&logoColor=black)
+![Canvas](https://img.shields.io/badge/Canvas-2D-f06529?style=flat-square&logo=html5&logoColor=white)
+![PixiJS](https://img.shields.io/badge/PixiJS-8%20%2F%20WebGL-e91e63?style=flat-square)
+![Web Audio](https://img.shields.io/badge/Web%20Audio-spatial%20effects-9c64ff?style=flat-square)
+![No backend](https://img.shields.io/badge/backend-none-607d8b?style=flat-square)
+![Touch and keyboard](https://img.shields.io/badge/input-touch%20%2B%20keyboard-18c6d6?style=flat-square)
+
+![Bullet hell](https://img.shields.io/badge/combat-bullet%20hell-c653cb?style=flat-square)
+![Boss encounters](https://img.shields.io/badge/bosses-10-ef5350?style=flat-square)
+![Zodiac](https://img.shields.io/badge/loadout-Zodiac%20Sigils-49d3a0?style=flat-square)
+![Voyage modes](https://img.shields.io/badge/modes-4-559dff?style=flat-square)
+![Languages](https://img.shields.io/badge/languages-EN%20%7C%20VI-8295fa?style=flat-square)
+![Free](https://img.shields.io/badge/cost-free-2ea043?style=flat-square)
+![No account](https://img.shields.io/badge/account-not%20required-78909c?style=flat-square)
 
 **Author:** An Nguyen
 
@@ -33,11 +50,19 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 | **Cost** | Free and non-commercial. No ads, no sales |
 | **Built with** | Plain JavaScript, HTML5 Canvas and WebGL (PixiJS). No framework, no bundler, no backend |
 
+### Choose your voyage
+
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/mode-cards-phone.svg"><img src="assets/images/site/readme/mode-cards.svg" width="900" alt="Animated mission cards for Endless Voyage, Showdown Voyage, Tutorial and Custom Voyage"></picture></p>
+
+Four ways into the Virtual Cosmos: endless progression, an intense duel, a guided introduction, or a sandbox to experiment with the combat system.
+
+### Battlefield showcase
+
 <p align="center"><img src="assets/images/site/gameplay.png" width="900" alt="Pisces gameplay screenshot"></p>
 
 <p align="center"><img src="assets/images/site/readme/legion-hd.webp" width="900" alt="The Wraith Warden calls the Legion of Souls, unleashing spectral blades across the battlefield."></p>
 
-*The Wraith Warden sigil calling the Legion of Souls: five seconds of spectral blades across the whole battlefield.* [View the full-resolution GIF (1600×900)](assets/images/site/legion.gif).
+**Wraith Warden: Legion of Souls.** Five seconds of spectral blades cross the battlefield, captured directly in the game with its live WebGL nebula, starfield, asteroids and combat HUD. [View the full-resolution GIF (1600x900)](assets/images/site/legion.gif).
 
 ## Features
 
@@ -52,19 +77,41 @@ It is a hobby project made for the love of the genre. The bullet-hell spirit (a 
 - **A guided start.** The Tutorial teaches movement, every skill and how to read warnings, and awards a Voyage Pilot Licence you can save as an image.
 - **Smooth on modest hardware.** Five graphics levels, a Smart Quality mode that adjusts itself, and switches for each heavy effect.
 
+### Combat dossiers
+
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/boss-cards-phone.svg"><img src="assets/images/site/readme/boss-cards.svg" width="900" alt="Animated boss dossiers featuring actual game art for Egregor, Marchosias, Thaelis and Uriel"></picture></p>
+
+A few of the ten boss encounters, each with its own combat identity, attack patterns and visual language.
+
+### Taurus: Stellar Bull
+
+<p align="center"><img src="assets/images/site/readme/taurus-hd.webp" width="900" alt="Taurus summons the Stellar Bull during live gameplay, with the cosmic backdrop and combat HUD visible."></p>
+
+*The Taurus sigil unleashes its stellar bull across the battlefield, recorded in the game sandbox.*
+
+### Back to Motherland
+
 <p align="center"><img src="assets/images/site/spirit-stage.jpg" width="900" alt="Back to Motherland under its astral frame"></p>
 
 *Back to Motherland: the Primordial Spirit takes the centre while the astral frame closes around the screen.*
 
-<p align="center"><img src="assets/images/site/starport-arrival.jpg" width="900" alt="The ship docked at Starport Zenith with four sigil crystals lit"></p>
+### Starport: Zenith
 
-*Starport Zenith: the ship jumps in and docks while four sigil crystals light up, then you make your pick.*
+<p align="center"><img src="assets/images/site/readme/zenith-hd.webp" width="900" alt="Animated Starport Zenith arrival, luminous sigil crystals and the Pisces Interceptor docked inside the station."></p>
+
+*An actual in-game recording of Starport Zenith, from docking and lighting four sigil crystals to absorbing the chosen crystal and initiating hyperjump.*
+
+### Showdown Voyage
 
 <p align="center"><img src="assets/images/site/showdown-voyage.jpg" width="900" alt="Showdown Voyage duel against Egregor in its last phase"></p>
 
 *Showdown Voyage: a one on one duel against Egregor. This is the last phase, under Voidword of the Final End.*
 
 ## How to Play
+
+### Active skill cards
+
+<p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/skill-cards-phone.svg"><img src="assets/images/site/readme/skill-cards.svg" width="900" alt="Animated active-skill cards for Shift, A, S, D, F and G, with their gameplay roles"></picture></p>
 
 | Input | Action |
 |---|---|
