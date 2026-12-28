@@ -292,6 +292,13 @@
       font-weight: 700;
     }
 
+    .card .install-os {
+      margin: 14px 0 0;
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
     .hi {
       color: var(--cyan);
       font-weight: 600
@@ -764,7 +771,7 @@
     }
   </script>
   <script src="js/canvas-guard.js?v=20261217-load1"></script>
-  <script src="js/render/core.js?v=20261226-thin2"></script>
+  <script src="js/render/core.js?v=20261222-taurus2"></script>
   <script>
     // the guide runs no game loop, so the effect clock follows real time here
     function _fxNow() { return performance.now(); }
@@ -803,16 +810,27 @@
     const TABS_EN = {
       basics: `
 <div class="card">
-<h2 style="color:var(--cyan)">INSTALL ON iPHONE &amp; iPAD</h2>
-<p>Add Pisces to your Home Screen and launch it like an app. No App Store download is needed.</p>
+<h2 style="color:var(--cyan)">INSTALL THE GAME</h2>
+<p>Put Pisces on your device and open it like an app. It is free, small, and needs no app store.</p>
+<h3 class="install-os">iPhone and iPad</h3>
 <ol class="install-steps">
-<li>Open the main game page in <span class="hi">Safari</span>.</li>
-<li>Find <span class="hi">Share <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span> in the Safari toolbar or the More menu.</li>
-<li>Scroll through the available actions and choose <span class="hi">Add to Home Screen</span>. If necessary, open View More or Edit Actions.</li>
-<li>Enable <span class="hi">Open as Web App</span> if available, then confirm with <span class="hi">Add</span>.</li>
-<li>Launch Pisces using its new Home Screen icon.</li>
+<li>Open the game page in <span class="hi">Safari</span>.</li>
+<li>Tap <span class="hi">Share <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span>. If you do not see it, open the More menu first.</li>
+<li>Choose <span class="hi">Add to Home Screen</span>, keep <span class="hi">Open as Web App</span> on if it is shown, then tap <span class="hi">Add</span>.</li>
 </ol>
-<p><b>Play offline:</b> Open the installed game while connected to the internet, go to Settings → Offline Play, and download your preferred package before going offline.</p>
+<h3 class="install-os">Android</h3>
+<ol class="install-steps">
+<li>Open the game page in <span class="hi">Chrome</span>.</li>
+<li>Open the <span class="hi">⋮</span> menu at the top right.</li>
+<li>Choose <span class="hi">Add to Home screen</span> or <span class="hi">Install app</span>, then <span class="hi">Install</span>.</li>
+</ol>
+<h3 class="install-os">Windows</h3>
+<ol class="install-steps">
+<li>Open the game page in <span class="hi">Chrome</span> or <span class="hi">Edge</span>.</li>
+<li>Click the <span class="hi">install icon</span> at the right end of the address bar, then <span class="hi">Install</span>.</li>
+<li>No icon? In Chrome open <span class="hi">⋮ → Cast, save, and share → Install page as app</span>. In Edge open <span class="hi">⋯ → Apps → Install this site as an app</span> (some versions keep Apps under More tools).</li>
+</ol>
+<p><b>Play offline:</b> open the installed game while online, go to Settings → Offline Play and download a package.</p>
 </div>
 <div class="card">
 <h2 style="color:var(--cyan)">YOUR SHIP</h2>
@@ -1186,11 +1204,7 @@
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Beneath the cold stars of the Ghost Mansion, the Wraith Warden stands before a gate no one else dares to hold. When he lifts his hand the dead remember that they were soldiers: blades rise behind him, a bronze drum answers eight times, and an entire army marches to keep one living commander safe.</div>
-<div class="sfc-hint">click to return</div></div></div>
-<div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
-<div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">RIFT SOVEREIGN</div><div class="sfc-el">Voidrending</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div>
-<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Riftwyrm</b> <span class="sbd">Permanent 3D dragon (50,000 HP) absorbs 90% Vanguard damage (40% DR), blocks lethal hits (10% HP), reaps souls (1.5%/s) and revives in 30s.</span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Riftwyrm Arts</b> <span class="sbd">Seven piercing arts (35% cap leak, 4 true damage); Space or 4s auto-cast unleashes Convergence of Worlds.</span></div></div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">A dragon born in two worlds seals their broken borders.</div></div></div></div>
-</div>
+<div class="sfc-hint">click to return</div></div></div></div>
 
 </div>`,
 
@@ -1423,6 +1437,7 @@
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Sagittarius, Twin Blades:</b> every blade and boomerang hit now slows by 30%.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Libra, Blood Arrow:</b> a demon eye steers each arrow after its mark and picks a new one if the mark dies or vanishes.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Sagittarius cleanup:</b> Arctic Chill is gone with its pull and fire rate bonus, the random third blade and bonus boomerangs are gone, and the Spinner no longer homes or stacks damage.</li>
+<li><span class="ul-tag tag-feat">FEAT</span> <b>Install guide:</b> the title screen links to short steps for iPhone, iPad, Android and Windows.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, Eight Stars:</b> blade and boomerang cuts light a constellation. With all eight stars, S fuses ship and Spirit for 6s, longer with kills: invincibility, a half speed world, crescent shots and star arrows that ignore every damage cap.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, union arts:</b> while fused, A sends Twin Moons, D draws a constellation with a Falling Star and F calls a Star Rain, once each. A message in the middle of the screen says when the union is ready.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, Genesis union:</b> fuse with a new Phōtokrystos, or press S mid union with a full Primeval meter. The ship also fires Phōtokrystos's bullets and boomerangs, the arts grow stronger, and the great arrow hits 50% harder and calls down thunder. Each Phōtokrystos opens it once.</li>
@@ -1451,7 +1466,6 @@
 <li><span class="ul-tag tag-balance">BALANCE</span> <b>Aquarius rebuilt:</b> Chain Lightning and Magnetic Field are replaced by Twin Pole Verdict and Celestial Libation. Skill G still charges 35% faster and its ATK damage is 40% higher with Twin Pole Verdict. In Stack Overflow, Storm Authority (normally 10 stacks) takes Chain Lightning's place.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Marchosias Sword and Shield effects:</b> cached jade and flame fang blades, wing-like barrier plates, local impact ripples, Last Ward, distinct full-cycle breaks, recovery, minion wards and scorched sword rain. Danger lanes match the full 88px blade radius; essential warnings remain on every graphics tier. Goliath's Joker copy keeps its original kit and art.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Legion battlefield effect:</b> when the 0.5s windup ends and the Legion begins, a jade flash and three bronze drum rings sweep the whole screen. For the 5s that follow, breathing jade mist hugs the edges and a faint rotating sigil spreads behind the battlefield, and when the time runs out a bronze ring closes back onto the ship. It is drawn beneath enemies, bullets and red danger warnings, and it scales down on lower graphics levels and in reduced motion.</li>
-<li><span class="ul-tag tag-feat">FEAT</span> <b>Rift Sovereign:</b> a permanent dimensional dragon with Death Qi, seven arts and automatic rebirth.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Wraith Warden call:</b> the Legion now bursts with its own sound, a layered blend of a deep gong, a jade bell, a war drum, a surge of power and a noble call that blooms near the end.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Umbral Serpent hiss:</b> opening the Serpent Array now plays a signature serpent cry.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Egregor form roars:</b> each form of Egregor now roars in its own voice in Showdown. The first form roars as the fight begins, and the second and third answer a moment after the evolve roar as their new shape appears, louder so they are heard over the mix.</li>
@@ -3033,11 +3047,7 @@
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="mui"></canvas>
 <div class="sfc-story">Dưới những vì sao lạnh của Quỷ Tú, Quỷ Kim Tinh Quan đứng trước cánh cổng không ai dám giữ. Khi người giơ tay, những kẻ đã khuất nhớ ra mình từng là chiến sĩ: gươm trỗi dậy sau lưng, trống đồng vang tám lần, và cả một đạo quân tiến lên che chở cho một người còn sống.</div>
-<div class="sfc-hint">click để quay lại</div></div></div>
-<div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
-<div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">CANG KIM TINH QUAN</div><div class="sfc-el">Liệt Không Thuật</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div>
-<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tử Đoạt Long</b> <span class="sbd">Rồng 3D bất tử (50.000 máu) gánh 90% sát thương Vệ Binh (DR 40%), chặn đòn mất mạng (10% HP), thu hồn hồi máu (1.5%/giây) và hồi sinh sau 30 giây.</span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Giới Liệt Không</b> <span class="sbd">Bảy chiêu xuyên lọt 35% trần HP (4 chiêu sát thương chuẩn); nhấn Space hoặc tự tung sau 4 giây.</span></div></div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Long thần sinh giữa hai thế giới, bảo vệ ranh giới của chúng.</div></div></div></div>
-</div>
+<div class="sfc-hint">click để quay lại</div></div></div></div>
 
 </div>`,
 
@@ -3200,16 +3210,27 @@
 
       basics: `
 <div class="card">
-<h2 style="color:var(--cyan)">CÀI GAME TRÊN iPHONE &amp; iPAD</h2>
-<p>Thêm Pisces vào màn hình chính để mở game như một ứng dụng. Không cần tải qua App Store.</p>
+<h2 style="color:var(--cyan)">CÀI GAME VÀO MÁY</h2>
+<p>Đưa Pisces vào máy và mở như một ứng dụng. Miễn phí, nhẹ, không cần kho ứng dụng.</p>
+<h3 class="install-os">iPhone và iPad</h3>
 <ol class="install-steps">
-<li>Mở trang chính của game bằng <span class="hi">Safari</span>.</li>
-<li>Tìm nút <span class="hi">Chia sẻ (Share) <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span> trên thanh công cụ Safari hoặc trong menu Thêm.</li>
-<li>Cuộn danh sách thao tác và chọn <span class="hi">Thêm vào MH chính (Add to Home Screen)</span>. Nếu chưa thấy, chọn Xem thêm hoặc Sửa tác vụ.</li>
-<li>Bật <span class="hi">Mở dưới dạng ứng dụng web (Open as Web App)</span> nếu có, rồi xác nhận bằng nút <span class="hi">Thêm (Add)</span>.</li>
-<li>Mở Pisces từ biểu tượng vừa được thêm vào màn hình chính.</li>
+<li>Mở trang game bằng <span class="hi">Safari</span>.</li>
+<li>Bấm <span class="hi">Chia sẻ (Share) <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V2m-5 5 5-5 5 5M7 9H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/></svg></span>. Nếu không thấy, mở menu Thêm trước.</li>
+<li>Chọn <span class="hi">Thêm vào MH chính (Add to Home Screen)</span>, để bật <span class="hi">Mở dưới dạng ứng dụng web (Open as Web App)</span> nếu có, rồi bấm <span class="hi">Thêm (Add)</span>.</li>
 </ol>
-<p><b>Chơi ngoại tuyến:</b> Mở game đã cài khi còn kết nối mạng, vào Cài đặt (Settings) → Chơi ngoại tuyến (Offline Play) và tải gói tài nguyên mong muốn trước khi ngắt mạng.</p>
+<h3 class="install-os">Android</h3>
+<ol class="install-steps">
+<li>Mở trang game bằng <span class="hi">Chrome</span>.</li>
+<li>Mở menu <span class="hi">⋮</span> ở góc trên bên phải.</li>
+<li>Chọn <span class="hi">Thêm vào màn hình chính (Add to Home screen)</span> hoặc <span class="hi">Cài đặt ứng dụng (Install app)</span>, rồi bấm <span class="hi">Cài đặt (Install)</span>.</li>
+</ol>
+<h3 class="install-os">Windows</h3>
+<ol class="install-steps">
+<li>Mở trang game bằng <span class="hi">Chrome</span> hoặc <span class="hi">Edge</span>.</li>
+<li>Bấm <span class="hi">biểu tượng cài đặt</span> ở cuối thanh địa chỉ, rồi bấm <span class="hi">Cài đặt (Install)</span>.</li>
+<li>Không thấy biểu tượng? Chrome: <span class="hi">⋮ → Truyền, lưu và chia sẻ (Cast, save, and share) → Cài đặt trang dưới dạng ứng dụng (Install page as app)</span>. Edge: <span class="hi">⋯ → Ứng dụng (Apps) → Install this site as an app</span> (một số bản để mục Ứng dụng trong Công cụ khác).</li>
+</ol>
+<p><b>Chơi ngoại tuyến:</b> mở game đã cài khi còn mạng, vào Cài đặt → Chơi ngoại tuyến rồi tải một gói.</p>
 </div>
 <div class="card">
 <h2 style="color:var(--cyan)">PHI THUYỀN CỦA BẠN</h2>
@@ -6640,7 +6661,7 @@ c.textAlign = 'left';
         // (language switch, etc.) doesn't re-create/re-decode the Images.
         if (!window._guideZodiacImgs) {
           window._guideZodiacImgs = {};
-          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui', 'thin'].forEach(zid => {
+          ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(zid => {
             const img = new Image();
             img.addEventListener('load', () => {
               document.querySelectorAll('.sfc-glyph-cv[data-sigil="' + zid + '"], .sfc-glyph-sm-cv[data-sigil="' + zid + '"]').forEach(cv => {
