@@ -292,6 +292,38 @@
       font-weight: 700;
     }
 
+    .install-drop summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      cursor: pointer;
+    }
+
+    .install-drop summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .install-drop summary h2 {
+      margin: 0;
+    }
+
+    .install-drop[open] summary {
+      margin-bottom: 10px;
+    }
+
+    .install-chev {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      color: var(--cyan);
+      transition: transform .25s;
+    }
+
+    .install-drop[open] .install-chev {
+      transform: rotate(180deg);
+    }
+
     .card .install-os {
       margin: 14px 0 0;
       color: var(--gold);
@@ -809,8 +841,8 @@
     // TABS_VI is defined further down, right after this object closes.
     const TABS_EN = {
       basics: `
-<div class="card">
-<h2 style="color:var(--cyan)">INSTALL THE GAME</h2>
+<details class="card install-drop">
+<summary><h2 style="color:var(--cyan)">HOW TO INSTALL</h2><svg class="install-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <p>Put Pisces on your device and open it like an app. It is free, small, and needs no app store.</p>
 <h3 class="install-os">iPhone and iPad</h3>
 <ol class="install-steps">
@@ -831,7 +863,7 @@
 <li>No icon? In Chrome open <span class="hi">⋮ → Cast, save, and share → Install page as app</span>. In Edge open <span class="hi">⋯ → Apps → Install this site as an app</span> (some versions keep Apps under More tools).</li>
 </ol>
 <p><b>Play offline:</b> open the installed game while online, go to Settings → Offline Play and download a package.</p>
-</div>
+</details>
 <div class="card">
 <h2 style="color:var(--cyan)">YOUR SHIP</h2>
 <div class="sub">PISCES-CLASS INTERCEPTOR</div>
@@ -1437,7 +1469,7 @@
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Sagittarius, Twin Blades:</b> every blade and boomerang hit now slows by 30%.</li>
 <li><span class="ul-tag tag-buff">BUFF</span> <b>Libra, Blood Arrow:</b> a demon eye steers each arrow after its mark and picks a new one if the mark dies or vanishes.</li>
 <li><span class="ul-tag tag-nerf">NERF</span> <b>Sagittarius cleanup:</b> Arctic Chill is gone with its pull and fire rate bonus, the random third blade and bonus boomerangs are gone, and the Spinner no longer homes or stacks damage.</li>
-<li><span class="ul-tag tag-feat">FEAT</span> <b>Install guide:</b> the title screen links to short steps for iPhone, iPad, Android and Windows.</li>
+<li><span class="ul-tag tag-feat">FEAT</span> <b>Install guide:</b> the first page of the Guide has a How to install bar that opens short steps for iPhone, iPad, Android and Windows.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, Eight Stars:</b> blade and boomerang cuts light a constellation. With all eight stars, S fuses ship and Spirit for 6s, longer with kills: invincibility, a half speed world, crescent shots and star arrows that ignore every damage cap.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, union arts:</b> while fused, A sends Twin Moons, D draws a constellation with a Falling Star and F calls a Star Rain, once each. A message in the middle of the screen says when the union is ready.</li>
 <li><span class="ul-tag tag-feat">FEAT</span> <b>Sagittarius, Genesis union:</b> fuse with a new Phōtokrystos, or press S mid union with a full Primeval meter. The ship also fires Phōtokrystos's bullets and boomerangs, the arts grow stronger, and the great arrow hits 50% harder and calls down thunder. Each Phōtokrystos opens it once.</li>
@@ -3209,8 +3241,8 @@
 </ul></div>`,
 
       basics: `
-<div class="card">
-<h2 style="color:var(--cyan)">CÀI GAME VÀO MÁY</h2>
+<details class="card install-drop">
+<summary><h2 style="color:var(--cyan)">CÁCH CÀI GAME VÀO MÁY</h2><svg class="install-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <p>Đưa Pisces vào máy và mở như một ứng dụng. Miễn phí, nhẹ, không cần kho ứng dụng.</p>
 <h3 class="install-os">iPhone và iPad</h3>
 <ol class="install-steps">
@@ -3231,7 +3263,7 @@
 <li>Không thấy biểu tượng? Chrome: <span class="hi">⋮ → Truyền, lưu và chia sẻ (Cast, save, and share) → Cài đặt trang dưới dạng ứng dụng (Install page as app)</span>. Edge: <span class="hi">⋯ → Ứng dụng (Apps) → Install this site as an app</span> (một số bản để mục Ứng dụng trong Công cụ khác).</li>
 </ol>
 <p><b>Chơi ngoại tuyến:</b> mở game đã cài khi còn mạng, vào Cài đặt → Chơi ngoại tuyến rồi tải một gói.</p>
-</div>
+</details>
 <div class="card">
 <h2 style="color:var(--cyan)">PHI THUYỀN CỦA BẠN</h2>
 <div class="sub">TIÊM KÍCH ĐÁNH CHẶN LỚP PISCES</div>
