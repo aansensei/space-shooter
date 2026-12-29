@@ -3903,9 +3903,16 @@ function _thinFrameFit(W, H) {
     else c.drawImage(_thinFrameImg, 0, 0, W, H);
     return cv;
 }
-// over: the frame closes in from outside the screen, breathes while the worlds converge, then draws back
+// the frame answers the three greatest moments: the convergence, the third breath and the self destruct
+function _thinFrameLevel(v) {
+    const swell = (now, end, rise, fall) => _thinEase(_thinClamp(now / rise, 0, 1)) * _thinEase(_thinClamp((end - now) / fall, 0, 1));
+    if (v.phase === 'nova') return swell(v.phaseMs, 3000, 260, 620);
+    if (v.phase === 'alive' && v.act === 'breath' && v.step === 3) return swell(v.actMs, _thinArtLength(v), 420, 520);
+    return _thinUltLevel(v);
+}
+// over: the frame closes in from outside the screen, breathes while the moment lasts, then draws back
 function _thinUltFrame(ctx, s, v, g) {
-    const a = _thinUltLevel(v);
+    const a = _thinFrameLevel(v);
     if (a <= 0.01) return;
     const W = canvas.width, H = canvas.height, cv = _thinFrameFit(W, H);
     if (!cv) return;
@@ -4996,7 +5003,6 @@ function _thinFxDrawOver(ctx) {
     if (v.phase === 'alive' && v.act !== 'claw' && v.act !== 'breath') {
         ctx.save(); ctx.globalAlpha *= g.bright ?? 1; _thinArts(ctx, s, v, g); ctx.restore();
     }
-    _thinUltFrame(ctx, s, v, g);
     if (v.phase === 'spawn' || v.phase === 'nova' || v.phase === 'rebirth') {
         const reb = v.phase === 'rebirth', nova = v.phase === 'nova';
         const p = reb ? v.rebirth : nova ? _thinClamp(t / _THIN_NOVA_MS, 0, 1) : _thinClamp(t / _THIN_SPAWN_MS, 0, 1);
@@ -5241,6 +5247,8 @@ function _thinFxDrawOver(ctx) {
     ctx.restore();
     _thinRiftDraw(ctx, s, _thinGfx(), true);
     _thinDarkContacts(ctx, s, false);
+    // last, so nothing of the dragon paints over the frame
+    _thinUltFrame(ctx, s, v, g);
 }
 
 // HUD and sigil symbol.
