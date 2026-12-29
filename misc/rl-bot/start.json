@@ -1,0 +1,64 @@
+{
+ "names": [
+  "dangerW",
+  "aimW",
+  "travelW",
+  "margin",
+  "marginPerLoss",
+  "urgency",
+  "bossBias",
+  "centerW",
+  "shiftAt",
+  "teleportAt",
+  "minForD",
+  "minForF"
+ ],
+ "theta": [
+  19.41270789283576,
+  0.0024366341305966394,
+  0.0007370831963388247,
+  33.449151210606644,
+  3.850032450910784,
+  19.569907101871998,
+  243.17039669976535,
+  0.00025064435386245855,
+  0.9137864367232886,
+  2.0714936007087994,
+  1.3310032884801106,
+  1.2635262947044417
+ ],
+ "log": [
+  {
+   "gen": 1,
+   "best": 1525,
+   "bestWaves": [
+    11,
+    10
+   ],
+   "meanCandidate": 580,
+   "meanWaves": [
+    5,
+    5
+   ],
+   "population": 731,
+   "fails": 0,
+   "sec": 361
+  },
+  {
+   "gen": 2,
+   "best": 1086,
+   "bestWaves": [
+    11,
+    5
+   ],
+   "meanCandidate": 751,
+   "meanWaves": [
+    7,
+    5
+   ],
+   "population": 729,
+   "fails": 0,
+   "sec": 417
+  }
+ ]
+}

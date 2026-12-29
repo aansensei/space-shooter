@@ -1,0 +1,104 @@
+name: Bot training
+
+on:
+  push:
+    branches: [rl-train]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        island: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.65.1
+      - run: npx playwright install --with-deps chromium
+      - run: node misc/rl-bot/train.cjs 40 24 4
+        env:
+          ISLAND: ${{ matrix.island }}
+          BUDGET_MIN: 120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: island-${{ matrix.island }}
+          path: misc/rl-bot/policy.json
+
+  pick:
+    needs: train
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.65.1
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: island-*
+          path: islands
+      - run: node misc/rl-bot/ci.cjs pick islands
+      - uses: actions/upload-artifact@v4
+        with:
+          name: best-policy
+          path: misc/rl-bot/policy.json
+
+  dragon:
+    needs: pick
+    if: ${{ !cancelled() && needs.pick.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [hand, trained]
+        seed: [9001, 9002, 9003, 9004, 9005, 9006]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.65.1
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: best-policy
+          path: misc/rl-bot
+      - run: node misc/rl-bot/ci.cjs dragon ${{ matrix.pilot }} ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dragon-${{ matrix.pilot }}-${{ matrix.seed }}
+          path: misc/rl-bot/dragon-*.json
+
+  report:
+    needs: dragon
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.65.1
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dragon-*
+          path: results
+      - run: node misc/rl-bot/ci.cjs report results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results
