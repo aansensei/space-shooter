@@ -73,7 +73,7 @@
     // Music is big, so it queues behind every short cue and only one runs at a time.
     function _decodePriority(src) {
         if (/\/bgm\/(?!egregor-opening)|ingame\.mp3/.test(src)) return 0;
-        return /\/(click|hover|overlay|sigil-|new-wave|autoshot|enemy-|shield-hit|life-lost|skill-ready|port-)/.test(src) ? 2 : 1;
+        return /\/(click|hover|overlay|sigil-|new-wave|autoshot|enemy-|shield-hit|life-lost|skill-ready|port-|thin-)/.test(src) ? 2 : 1;
     }
     function _queueDecode(load, priority = 1) {
         return new Promise(resolve => {
@@ -768,6 +768,7 @@
         'mui-blade-launch': 0.65, 'mui-iron-block': 0.85, 'mui-legion-end': 0.85,
         'mui-qi-ready': 0.75, 'mui-root-bind': 0.80, 'mui-blade-hit': 0.60,
         'mui-pool-echo': 0.70,
+        'thin-claw-1': 1, 'thin-claw-2': 1, 'thin-claw-3': 1, 'thin-breath-1': 1, 'thin-breath-2': 1, 'thin-breath-3': 1, 'thin-tail': 1, 'thin-dive': 1, 'thin-rain': 0.95, 'thin-lock': 1, 'thin-ult': 1, 'thin-nova': 1, 'thin-spawn': 1, 'thin-qi-ready': 1, 'thin-counter': 0.75, 'thin-wing-1': 0.65, 'thin-wing-2': 0.65, 'thin-wing-3': 0.65, 'thin-hit-1': 0.7, 'thin-hit-2': 0.7, 'thin-hit-3': 0.7, 'thin-shard-1': 0.48, 'thin-shard-2': 0.48, 'thin-shard-3': 0.48, 'thin-echo': 0.7, 'thin-rend': 0.55, 'thin-cost': 0.6, 'thin-soul': 0.55, 'thin-link': 0.55, 'thin-save': 1, 'thin-turn': 0.5, 'thin-growl': 0.75, 'thin-low': 0.8, 'thin-egg-beat': 0.7, 'thin-egg-crack': 0.9, 'thin-idle-1': 0.6, 'thin-idle-2': 0.6,
         // the zodiac cries: Mui's horn call when the Legion bursts, Ty's hiss when the Serpent Array opens
         'mui-warden-cry': 0.90, 'ty-serpent-cry': 0.90,
     };
@@ -917,7 +918,7 @@
         ['ambience', /^(menu-space|ingame)/],
         ['player', /^(autoshot|engine|charg|laser|shift-|yog-|maou-haki)/],
         ['skills', /^(skill-|spirit-|spinner-|photokrystos-|tesla-|chain-lightning|dimensional-rift)/],
-        ['sigils', /^(aquarius-|blood-arrow-|cancer-|dau-|mui-|ty-|enuma-elish-|gate-of-babylon|great-sage-)/],
+        ['sigils', /^(aquarius-|blood-arrow-|cancer-|dau-|mui-|thin-|ty-|enuma-elish-|gate-of-babylon|great-sage-)/],
         ['enemies/ammit', /^ammit-/],
         ['enemies/dargruel', /^dargruel-/],
         ['enemies/egregor', /^(egregor-|dimension-break)/],
@@ -977,7 +978,7 @@
         if (_gameplayPrepared) return;
         _gameplayPrepared = true;
         if (state.ambientEl) state.ambientEl.prepare();
-        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|march-|aquarius-|sagittarius-)/;
+        const enemy = /^(tut-|ammit|egregor|dimension|goliath|dargruel|leviathan|uriel|raphael|phantom|veilshroud|kanade|stack-overflow|timeline-distortion|dau-|ty-|mui-|thin-|march-|aquarius-|sagittarius-)/;
         for (const key of Object.keys(state.pool)) if (!enemy.test(key) && !_duelSounds[key]) _decodeBuffer(state.pool[key].src);
     }
     // Short menu and station cues are ready before the first gesture.
@@ -999,7 +1000,8 @@
         if (window.AssetMgr) window.AssetMgr.prepareSigil(id);
         if (id === 'ty') _tyPreparers.splice(0).forEach(prepare => prepare());
         if (id === 'aquarius' && state.aquariusIdleEl) state.aquariusIdleEl.prepare();
-        if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui' || id === 'sagittarius') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
+        if (id === 'thin' && state.pool['thin-spawn']) _decodeBuffer(state.pool['thin-spawn'].src, !!state.pool['thin-spawn'].optional);
+        if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui' || id === 'thin' || id === 'sagittarius') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
     }
 
     // Kanade's boss-wave cutscene stops time, and nothing is allowed to make a
@@ -1108,7 +1110,7 @@
         'mui-root-bind': 100,
         'mui-pool-echo': 75,
         'mui-iron-block': 110,
-        'mui-qi-ready': 140,
+        'mui-qi-ready': 140, 'thin-counter': 250,
     };
     const _sfxLastAt = {};
     function _sfxTooSoon(key) {
@@ -1558,7 +1560,8 @@
         if (_timeFrozen) return;
         const p = state.pool[key];
         if (!p) return;
-        const cue = BOSS_CUE_SFX.has(key);
+        // the dragon's large calls also play at full level wherever it flies
+        const cue = BOSS_CUE_SFX.has(key) || /^thin-(claw|breath|tail|dive|rain|ult|nova|spawn|qi|growl|idle|wing|save)/.test(key);
         let g = sfxGain(key) * (cue ? 1 : _distanceGain(x, y));
         if (key.startsWith('march-')) g = Math.min(g, MARCH_MAX_GAIN);
         if (g <= 0.005) return;
@@ -2139,6 +2142,43 @@
         _makePool('mui-iron-block', 'assets/audio/sfx/sigils/mui-iron-block.mp3', 3, false, true);
         _makePool('mui-legion-end', 'assets/audio/sfx/sigils/mui-legion-end.mp3', 1, false, true);
         _makePool('mui-qi-ready', 'assets/audio/sfx/sigils/mui-qi-ready.mp3', 1, false, true);
+        _makePool('thin-claw-1', 'assets/audio/sfx/sigils/thin-claw-1.mp3', 1, false, true);
+        _makePool('thin-claw-2', 'assets/audio/sfx/sigils/thin-claw-2.mp3', 1, false, true);
+        _makePool('thin-claw-3', 'assets/audio/sfx/sigils/thin-claw-3.mp3', 1, false, true);
+        _makePool('thin-breath-1', 'assets/audio/sfx/sigils/thin-breath-1.mp3', 1, false, true);
+        _makePool('thin-breath-2', 'assets/audio/sfx/sigils/thin-breath-2.mp3', 1, false, true);
+        _makePool('thin-breath-3', 'assets/audio/sfx/sigils/thin-breath-3.mp3', 1, false, true);
+        _makePool('thin-tail', 'assets/audio/sfx/sigils/thin-tail.mp3', 1, false, true);
+        _makePool('thin-dive', 'assets/audio/sfx/sigils/thin-dive.mp3', 3, false, true);
+        _makePool('thin-rain', 'assets/audio/sfx/sigils/thin-rain.mp3', 1, false, true);
+        _makePool('thin-lock', 'assets/audio/sfx/sigils/thin-lock.mp3', 1, false, true);
+        _makePool('thin-ult', 'assets/audio/sfx/sigils/thin-ult.mp3', 1, false, true);
+        _makePool('thin-nova', 'assets/audio/sfx/sigils/thin-nova.mp3', 1, false, true);
+        _makePool('thin-spawn', 'assets/audio/sfx/sigils/thin-spawn.mp3', 1, false, true);
+        _makePool('thin-qi-ready', 'assets/audio/sfx/sigils/thin-qi-ready.mp3', 1, false, true);
+        _makePool('thin-counter', 'assets/audio/sfx/sigils/thin-counter.mp3', 2, false, true);
+        _makePool('thin-wing-1', 'assets/audio/sfx/sigils/thin-wing-1.mp3', 1, false, true);
+        _makePool('thin-wing-2', 'assets/audio/sfx/sigils/thin-wing-2.mp3', 1, false, true);
+        _makePool('thin-wing-3', 'assets/audio/sfx/sigils/thin-wing-3.mp3', 1, false, true);
+        _makePool('thin-hit-1', 'assets/audio/sfx/sigils/thin-hit-1.mp3', 2, false, true);
+        _makePool('thin-hit-2', 'assets/audio/sfx/sigils/thin-hit-2.mp3', 2, false, true);
+        _makePool('thin-hit-3', 'assets/audio/sfx/sigils/thin-hit-3.mp3', 2, false, true);
+        _makePool('thin-shard-1', 'assets/audio/sfx/sigils/thin-shard-1.mp3', 3, false, true);
+        _makePool('thin-shard-2', 'assets/audio/sfx/sigils/thin-shard-2.mp3', 3, false, true);
+        _makePool('thin-shard-3', 'assets/audio/sfx/sigils/thin-shard-3.mp3', 3, false, true);
+        _makePool('thin-echo', 'assets/audio/sfx/sigils/thin-echo.mp3', 2, false, true);
+        _makePool('thin-rend', 'assets/audio/sfx/sigils/thin-rend.mp3', 1, false, true);
+        _makePool('thin-cost', 'assets/audio/sfx/sigils/thin-cost.mp3', 1, false, true);
+        _makePool('thin-soul', 'assets/audio/sfx/sigils/thin-soul.mp3', 1, false, true);
+        _makePool('thin-link', 'assets/audio/sfx/sigils/thin-link.mp3', 1, false, true);
+        _makePool('thin-save', 'assets/audio/sfx/sigils/thin-save.mp3', 1, false, true);
+        _makePool('thin-turn', 'assets/audio/sfx/sigils/thin-turn.mp3', 1, false, true);
+        _makePool('thin-growl', 'assets/audio/sfx/sigils/thin-growl.mp3', 1, false, true);
+        _makePool('thin-low', 'assets/audio/sfx/sigils/thin-low.mp3', 1, false, true);
+        _makePool('thin-egg-beat', 'assets/audio/sfx/sigils/thin-egg-beat.mp3', 1, false, true);
+        _makePool('thin-egg-crack', 'assets/audio/sfx/sigils/thin-egg-crack.mp3', 1, false, true);
+        _makePool('thin-idle-1', 'assets/audio/sfx/sigils/thin-idle-1.mp3', 1, false, true);
+        _makePool('thin-idle-2', 'assets/audio/sfx/sigils/thin-idle-2.mp3', 1, false, true);
         _makePool('mui-root-bind', 'assets/audio/sfx/sigils/mui-root-bind.mp3', 3, false, true);
         _makePool('mui-blade-hit', 'assets/audio/sfx/sigils/mui-blade-hit.mp3', 4, false, true);
         _makePool('mui-pool-echo', 'assets/audio/sfx/sigils/mui-pool-echo.mp3', 3, false, true);

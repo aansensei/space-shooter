@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v807';
+const CACHE_VERSION = 'v820';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -358,6 +358,45 @@ const CORE_FILES = [
     'assets/images/game/weapons/9-quan-dao.webp',
     'assets/images/game/weapons/10-dong-son-kiem.webp',
     'assets/images/game/zodiac/zodiac_mui.webp',
+    'assets/images/game/zodiac/zodiac_thin.webp',
+    'assets/images/game/zodiac/zodiac_thin.png',
+    'assets/audio/sfx/sigils/thin-claw-1.mp3',
+    'assets/audio/sfx/sigils/thin-claw-2.mp3',
+    'assets/audio/sfx/sigils/thin-claw-3.mp3',
+    'assets/audio/sfx/sigils/thin-breath-1.mp3',
+    'assets/audio/sfx/sigils/thin-breath-2.mp3',
+    'assets/audio/sfx/sigils/thin-breath-3.mp3',
+    'assets/audio/sfx/sigils/thin-tail.mp3',
+    'assets/audio/sfx/sigils/thin-dive.mp3',
+    'assets/audio/sfx/sigils/thin-rain.mp3',
+    'assets/audio/sfx/sigils/thin-lock.mp3',
+    'assets/audio/sfx/sigils/thin-ult.mp3',
+    'assets/audio/sfx/sigils/thin-nova.mp3',
+    'assets/audio/sfx/sigils/thin-spawn.mp3',
+    'assets/audio/sfx/sigils/thin-qi-ready.mp3',
+    'assets/audio/sfx/sigils/thin-counter.mp3',
+    'assets/audio/sfx/sigils/thin-wing-1.mp3',
+    'assets/audio/sfx/sigils/thin-wing-2.mp3',
+    'assets/audio/sfx/sigils/thin-wing-3.mp3',
+    'assets/audio/sfx/sigils/thin-hit-1.mp3',
+    'assets/audio/sfx/sigils/thin-hit-2.mp3',
+    'assets/audio/sfx/sigils/thin-hit-3.mp3',
+    'assets/audio/sfx/sigils/thin-shard-1.mp3',
+    'assets/audio/sfx/sigils/thin-shard-2.mp3',
+    'assets/audio/sfx/sigils/thin-shard-3.mp3',
+    'assets/audio/sfx/sigils/thin-echo.mp3',
+    'assets/audio/sfx/sigils/thin-rend.mp3',
+    'assets/audio/sfx/sigils/thin-cost.mp3',
+    'assets/audio/sfx/sigils/thin-soul.mp3',
+    'assets/audio/sfx/sigils/thin-link.mp3',
+    'assets/audio/sfx/sigils/thin-save.mp3',
+    'assets/audio/sfx/sigils/thin-turn.mp3',
+    'assets/audio/sfx/sigils/thin-growl.mp3',
+    'assets/audio/sfx/sigils/thin-low.mp3',
+    'assets/audio/sfx/sigils/thin-egg-beat.mp3',
+    'assets/audio/sfx/sigils/thin-egg-crack.mp3',
+    'assets/audio/sfx/sigils/thin-idle-1.mp3',
+    'assets/audio/sfx/sigils/thin-idle-2.mp3',
     'assets/images/game/sigils/mui/mui-goat-skull.webp',
     'assets/images/game/sigils/mui/mui-blade-trail.webp',
     'assets/images/game/sigils/mui/mui-hit-slash.webp',
@@ -366,6 +405,20 @@ const CORE_FILES = [
     'assets/images/game/sigils/mui/mui-call-sigil.webp',
     'assets/images/game/sigils/mui/mui-iron-orb.webp',
     'assets/images/game/sigils/mui/mui-ghost-soldier.webp',
+    'assets/images/game/sigils/thin/vfx_bolt_1.webp',
+    'assets/images/game/sigils/thin/vfx_bolt_2.webp',
+    'assets/images/game/sigils/thin/vfx_bolt_3.webp',
+    'assets/images/game/sigils/thin/vfx_bolt_4.webp',
+    'assets/images/game/sigils/thin/vfx_fire_1.webp',
+    'assets/images/game/sigils/thin/vfx_fire_2.webp',
+    'assets/images/game/sigils/thin/vfx_fire_4.webp',
+    'assets/images/game/sigils/thin/vfx_fire_6.webp',
+    'assets/images/game/sigils/thin/vfx_nova_core.webp',
+    'assets/images/game/sigils/thin/vfx_ring_1.webp',
+    'assets/images/game/sigils/thin/vfx_ring_2.webp',
+    'assets/images/game/sigils/thin/vfx_ring_3.webp',
+    'assets/images/game/sigils/thin/vfx_slash_1.webp',
+    'assets/images/game/sigils/thin/vfx_slash_2.webp',
     'assets/images/game/sigils/cancer-whirlpool-oceanfloor.webp',
     'assets/images/game/sigils/tidal-meter-frame.webp',
     'assets/images/game/sigils/leo-meter-frame.webp',
@@ -520,6 +573,7 @@ const CORE_FILES = [
     'js/sigils/than.js',
     'js/sigils/dau.js',
     'js/sigils/mui.js',
+    'js/sigils/thin.js',
     'js/sigils/ty.js',
     'js/yuusha-party.js',
     'js/skills/skill-a.js',
@@ -530,6 +584,7 @@ const CORE_FILES = [
     'js/skills/sigil-leo.js',
     'js/skills/sigil-dau.js',
     'js/skills/sigil-mui.js',
+    'js/skills/sigil-thin.js',
     'js/skills/sigil-aquarius.js',
     'js/skills/sigil-pisces.js',
     'js/skills/sigil-capricorn.js',
@@ -584,6 +639,7 @@ const CORE_FILES = [
     'js/render/sigil-mui-meter.js',
     'js/render/sigil-mui-ui.js',
     'js/render/sigil-mui.js',
+    'js/render/sigil-thin.js',
     'js/render/sigil-aquarius.js',
     'js/render/sigil-pisces.js',
     'js/render/sigil-capricorn.js',
@@ -686,7 +742,30 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
-    if (!req.url.startsWith(self.location.origin)) return;
+    const requestUrl = new URL(req.url);
+    if (requestUrl.origin !== self.location.origin) return;
+
+    // The guide changes independently of the game shell. Revalidate it online,
+    // and keep the last successful copy for offline play.
+    const guideUrl = new URL('guide.html', self.registration.scope);
+    if (requestUrl.pathname === guideUrl.pathname) {
+        event.respondWith((async () => {
+            const cache = await caches.open(CACHE_NAME);
+            try {
+                const response = await fetch(req, { cache: 'no-cache' });
+                if (response.status === 200) {
+                    await cache.put(guideUrl.href, response.clone()).catch(() => {});
+                    return response;
+                }
+                return (await cache.match(guideUrl.href, { ignoreSearch: true })) || response;
+            } catch (error) {
+                const cached = await cache.match(guideUrl.href, { ignoreSearch: true });
+                if (cached) return cached;
+                throw error;
+            }
+        })());
+        return;
+    }
 
     event.respondWith(
         caches.open(CACHE_NAME).then(cache => cache.match(req, { ignoreSearch: true })).then((cached) => {

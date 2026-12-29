@@ -269,7 +269,7 @@ const SIGIL_ATK_BONUS = {
     aries: 0.08, taurus: 0.05, gemini: 0.09, cancer: 0.04, leo: 0.06,
     virgo: 0.06, libra: 0.10, scorpio: 0.06, sagittarius: 0.10,
     capricorn: 0.05, aquarius: 0.09, pisces: 0.20, than: 0.08, dau: 0.05,
-    mui: 0.12,
+    mui: 0.12, thin: 0.06,
 };
 function _sigilAtkMult() {
     const sigils = (typeof window !== 'undefined' && window._playerSigils) || [];

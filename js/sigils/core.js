@@ -15,7 +15,7 @@ const SIGIL_ORDER = ['aries','taurus','gemini','cancer','leo','virgo',
 // currently just Great Sage) - appended into the random pool at run start
 // alongside SIGIL_ORDER (see window._sigilPool in main.js) rather than
 // interleaved into that fixed sequence.
-const SIGIL_EXTRA = ['than', 'dau', 'ty', 'mui'];
+const SIGIL_EXTRA = ['than', 'dau', 'ty', 'mui', 'thin'];
 
 // Vietnamese display text for the sigil picker (name/element/buff name/buff
 // desc only) — SIGIL_DEFS above stays English and is what all game LOGIC
@@ -169,6 +169,7 @@ function _onSigilApplied(sigilId, buffId) {
         // Baked here, at the pick, so no player without the sigil pays for it.
         if (typeof _dauSprites === 'function') _dauSprites();
     }
+    if (buffId === 'tu_doat_long' && typeof _thinMSpawn === 'function') { _thinMReset(); _thinMSpawn(); }
     if (buffId === 'quy_mon_diem_quan') {
         if (typeof _muiReset === 'function') _muiReset();
         if (typeof _muiSprites === 'function') _muiSprites();
@@ -818,7 +819,7 @@ function _drawSigilCard(cx, cy, w, h, sigilId, def, isHovered, isSelected, now, 
     ctx.fill();
 
     const borderAlpha = isSelected ? 1.0 : (isHovered ? 0.92 : 0.65);
-    ctx.strokeStyle = `rgba(${r},${g},${b},${borderAlpha})`;
+    ctx.strokeStyle = _sigilInk(sigilId, `rgba(${r},${g},${b},${borderAlpha})`, x, y, x + w, y + h);
     ctx.lineWidth = isSelected ? 2.5 : (isHovered ? 1.8 : 1.2);
     _drawRoundRect(x, y, w, h, 8);
     ctx.stroke();
@@ -855,7 +856,7 @@ function _drawSigilCard(cx, cy, w, h, sigilId, def, isHovered, isSelected, now, 
     ctx.font = `bold ${compact ? 11 : 13}px "Courier New", monospace`;
     ctx.fillText(def.name, cx, compact ? y + 62 : y + 116);
 
-    ctx.fillStyle = `rgba(${r},${g},${b},1.0)`;
+    ctx.fillStyle = _sigilInk(sigilId, `rgba(${r},${g},${b},1.0)`, cx - w * 0.3, 0, cx + w * 0.3, 0);
     ctx.font = `${compact ? 9 : 10}px "Courier New", monospace`;
     ctx.fillText(def.element, cx, compact ? y + 71 : y + 130);
 
@@ -886,7 +887,7 @@ function _drawSigilCardMobile(cx, cy, w, h, sigilId, def, now) {
     ctx.fill();
 
     const pulse = 0.5 + 0.5 * Math.sin(now / 500);
-    ctx.strokeStyle = `rgba(${r},${g},${b},${0.75 + 0.25 * pulse})`;
+    ctx.strokeStyle = _sigilInk(sigilId, `rgba(${r},${g},${b},${0.75 + 0.25 * pulse})`, x, y, x + w, y + h);
     ctx.lineWidth = 2;
     _drawRoundRect(x, y, w, h, 10);
     ctx.stroke();
@@ -1263,7 +1264,7 @@ function _drawShipEntry(p, elapsed) {
 // Cached per (sigil, color) since the same pair redraws every frame.
 const _zodiacGlyphImgs = {};
 const _zodiacTintCache = {};
-['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui'].forEach(id => {
+['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces', 'than', 'dau', 'ty', 'mui', 'thin'].forEach(id => {
     const img = new Image();
     img.src = 'assets/images/game/zodiac/zodiac_' + id + '.webp';
     img.decode().catch(() => {});
@@ -1277,6 +1278,14 @@ const _zodiacTintCache = {};
 // repeatedly (each step a clean 2:1 reduction, well within what one bilinear
 // pass handles correctly) approximates a real mipmap chain and keeps the
 // lines solid all the way down.
+// The Rift Sovereign is painted in the three colours of the torn sky, every other sigil in its own single colour
+function _sigilInk(id, color, x0, y0, x1, y1, target = ctx) {
+    if (id !== 'thin') return color;
+    const g = target.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0.12, '#ff3b5c'); g.addColorStop(0.5, '#a855f7'); g.addColorStop(0.88, '#2f9bff');
+    return g;
+}
+
 function _downscaleStepwise(img, targetSize) {
     let srcCanvas = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
     while (w > targetSize * 2) {
@@ -1309,7 +1318,8 @@ function _getTintedZodiacGlyph(id, color, displaySize) {
     const octx = off.getContext('2d');
     octx.drawImage(small, 0, 0);
     octx.globalCompositeOperation = 'source-atop';
-    octx.fillStyle = color;
+    const own = typeof SIGIL_DEFS !== 'undefined' && SIGIL_DEFS[id] && SIGIL_DEFS[id].color === color;
+    octx.fillStyle = own ? _sigilInk(id, color, 0, 0, off.width, off.height, octx) : color;
     octx.fillRect(0, 0, off.width, off.height);
     _zodiacTintCache[key] = off;
     return off;

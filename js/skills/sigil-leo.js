@@ -256,6 +256,7 @@ function _releaseReadySpaceSigil() {
         return true;
     }
     if (window._leoFateReady) return _releaseLeoFate();
+    if (window._thinReady && typeof _thinMRelease === 'function' && _thinMRelease()) return true;
     return _releaseCapricorn();
 }
 

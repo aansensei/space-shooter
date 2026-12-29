@@ -263,15 +263,24 @@ function _ammitWrapSoak(enemy, source, dmg) {
 
 // Rolling limit on health lost: a burst can take at most 28% of Max HP at once, then 28% more for every 2.5s that pass, so no
 // stack of true damage or damage amplifiers can empty Ammit before it has cast anything.
-function _ammitClampHpLoss(enemy, dmg) {
+function _ammitClampHpLoss(enemy, dmg, source) {
     if (enemy.type !== 'ammit' || !enemy._amReal) return dmg;
     if (!(dmg > 0) || !Number.isFinite(dmg)) return 0;
-    dmg = Math.min(dmg, Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP));
+    const hitCap = Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP);
+    dmg = typeof _applyCapLeak === 'function' ? _applyCapLeak(dmg, hitCap, source) : Math.min(dmg, hitCap);
     const now = _ammitPassiveNow(enemy), cap = Math.ceil(enemy.maxHp * AMMIT_LOSS_CAP_FRAC);
     const last = Number.isFinite(enemy._amLossAt) ? enemy._amLossAt : now;
     const tokens = Math.min(cap, (enemy._amLossTokens === undefined ? cap : enemy._amLossTokens) + Math.max(0, now - last) * cap / AMMIT_LOSS_WINDOW);
     const granted = Math.min(tokens, dmg);
     enemy._amLossTokens = tokens - granted; enemy._amLossAt = now;
+    if (dmg > granted && source && source._capLeak > 0) {
+        const bCap = Math.ceil(cap * 0.5);
+        const bLast = Number.isFinite(enemy._amLossBonusAt) ? enemy._amLossBonusAt : now;
+        const bTok = Math.min(bCap, (enemy._amLossBonusTokens === undefined ? bCap : enemy._amLossBonusTokens) + Math.max(0, now - bLast) * bCap / AMMIT_LOSS_WINDOW);
+        const bGrant = Math.min(bTok, dmg - granted);
+        enemy._amLossBonusTokens = bTok - bGrant; enemy._amLossBonusAt = now;
+        return Math.max(0, granted + bGrant);
+    }
     return Math.max(0, granted);
 }
 

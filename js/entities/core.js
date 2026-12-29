@@ -136,6 +136,7 @@ function handleEnemyKill(enemy) {
     if (typeof _sagOnKill === 'function') _sagOnKill(enemy);
     if (typeof _aqOnEnemyKill === 'function') _aqOnEnemyKill(enemy);
     if (typeof _muiOnEnemyKill === 'function') _muiOnEnemyKill(enemy);
+    if (typeof _thinMOnKill === 'function') _thinMOnKill(enemy);
     if (window.AudioMgr) {
         window.AudioMgr.playSfxAt('enemy-death', enemy.x, enemy.y);
         // Layered on top of the generic death sfx for enemies killed by
@@ -608,11 +609,20 @@ function spawnBossShockwave(x, y, ownerType, dmg) {
 // Blood Arrow's 5-arrow volley) can't add up to more than that regardless of
 // how many separate hits it takes to get there. Once the barrier/tentacles
 // are gone this cap no longer applies at all.
-function _capPierceBurstDamage(enemy, dmg) {
+function _applyCapLeak(raw, cap, source) {
+    if (!(raw > cap)) return raw;
+    if (source && source._sagUnion) return raw;
+    const leak = source && source._capLeak;
+    if (leak > 0) return Math.min(raw, Math.ceil(cap * 2), Math.ceil(cap + (raw - cap) * leak));
+    return Math.ceil(cap);
+}
+
+function _capPierceBurstDamage(enemy, dmg, source) {
     const now = performance.now();
     enemy._pierceBurstHits = (enemy._pierceBurstHits || []).filter(h => now - h.t < 700);
     const dealtSoFar = enemy._pierceBurstHits.reduce((s, h) => s + h.dmg, 0);
-    const allowed = Math.max(0, Math.min(dmg, Math.ceil(enemy.maxHp * 0.20) - dealtSoFar));
+    const room = Math.max(0, Math.ceil(enemy.maxHp * 0.20) - dealtSoFar);
+    const allowed = Math.max(0, _applyCapLeak(dmg, room, source));
     enemy._pierceBurstHits.push({ t: now, dmg: allowed });
     return allowed;
 }
@@ -1063,6 +1073,7 @@ function dealDamage(enemy, source) {
     }
 
     if (!isSentinel && !isSpaceship) totalDamage = Math.ceil(totalDamage * _tyDamageMult());
+    if (!isSentinel && !isSpaceship && typeof _thinMDomain === 'function') totalDamage = Math.ceil(totalDamage * _thinMDomain(enemy));
 
     // Compound Interest stacks: +0.5% damage each, up to +40%.
     if (_hasBuff('lai_kep') && window._capStacks > 0) {
@@ -1210,7 +1221,7 @@ function dealDamage(enemy, source) {
                 Math.ceil(enemy.maxHp * 0.20)
             );
             if (!_egSundered && enemy._nullSlashPhase === 'charging') _pierceDmg = Math.ceil(_pierceDmg * 0.70);
-            if (!source._sagUnion) _pierceDmg = _capPierceBurstDamage(enemy, _pierceDmg);
+            if (!source._sagUnion) _pierceDmg = _capPierceBurstDamage(enemy, _pierceDmg, source);
             enemy.hp = Math.max(0, enemy.hp - _pierceDmg);
             if (_wasAliveBeforeHit && _pierceDmg > 0) enemy._lastDamageSrc = (source && typeof source._statSrc === 'string') ? source._statSrc : '';
             enemy._egBodyHitAt = performance.now();
@@ -1629,7 +1640,7 @@ function dealDamage(enemy, source) {
         const _mkPierceGuard = enemy.type === 'marchosias' && enemy.arcBarrier && enemy.arcBarrier.hp > 0;
         const _egPierceGuard = enemy.type === 'egregor' && enemy._tentacleHps && enemy._tentacleHps.some(hp => hp > 0);
         if (_mkPierceGuard || _egPierceGuard) {
-            totalDamage = _capPierceBurstDamage(enemy, totalDamage);
+            totalDamage = _capPierceBurstDamage(enemy, totalDamage, source);
         }
     }
 
@@ -1647,7 +1658,7 @@ function dealDamage(enemy, source) {
         // A low base keeps sustained rapid-fire chip damage from carrying
         // the fight on its own.
         const _capPct = Math.min(0.026, 0.0121 + _goliathDebuffStackCount(enemy) * 0.0025);
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _capPct));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * _capPct), source);
     }
     // Piercing/true/DoT hits skip the cap above, so they get their own:
     // without it only base DR would stand between them and Goliath's HP
@@ -1660,12 +1671,12 @@ function dealDamage(enemy, source) {
         // This is the cap governing Tesla/Leo/Aquarius/Soul-Reaver-style DoT
         // ticks: 3% base, +0.25% per debuff stack, 5% at most.
         const _capPctTrue = Math.min(0.05, 0.030 + _goliathDebuffStackCount(enemy) * 0.0025);
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _capPctTrue));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * _capPctTrue), source);
     }
 
     // Veilshroud Phantom: damage capped at 15% maxHP per hit
     if (enemy.type === 'veilshroud' && enemy.inPhantom) {
-        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.15));
+        if (!source._sagUnion) totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.15), source);
         // Energy Accumulation: record absorbed damage
         enemy._phantomAbsorb = (enemy._phantomAbsorb || 0) + Math.max(0, _veilPreDr - totalDamage);
         // Phantom Portal (Void Echo): lifetime tally of real damage actually
@@ -1682,20 +1693,20 @@ function dealDamage(enemy, source) {
 
     // Ammit: no single hit takes more than 18% of its Max HP, and the linen wrap soaks what is left before it reaches the body.
     if (enemy.type === 'ammit') {
-        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP));
+        if (!source._sagUnion) totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * AMMIT_TUNE_HIT_CAP), source);
         totalDamage = _ammitWrapSoak(enemy, source, totalDamage);
         if (totalDamage <= 0) return;
     }
 
     // Egregor: no single hit takes more than 15% of its Max HP. Its own Vessel backlash is never capped.
     if (enemy.type === 'egregor' && !source._boonBaneBacklash && !source._sagUnion) {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.15));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.15), source);
     }
 
     // Per-hit cap 30% MaxHP, always on (Covenant King never lets a single
     // hit through for more than a slice of its pool).
     if (enemy.type === 'uriel') {
-        if (!source._sagUnion) totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.30));
+        if (!source._sagUnion) totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.30), source);
         if (typeof _urielOnHitLanded === 'function') _urielOnHitLanded(enemy);
     }
 
@@ -1713,7 +1724,7 @@ function dealDamage(enemy, source) {
             }
         }
         if (enemy._inevitableActive && !source._sagUnion) {
-            totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.10));
+            totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.10), source);
         }
     }
 
@@ -1731,7 +1742,7 @@ function dealDamage(enemy, source) {
             }
         }
         if (enemy._maitreProtActive && !source._sagUnion) {
-            totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.11));
+            totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.11), source);
         }
     }
 
@@ -1739,7 +1750,7 @@ function dealDamage(enemy, source) {
     if (enemy.type === 'thaelis' && !source._sagUnion) {
         const _hpLostPct = (1 - enemy.hp / enemy.maxHp) * 100;
         const _tCap = Math.max(0.35, 0.90 - _hpLostPct * 0.05);
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _tCap));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * _tCap), source);
     }
 
     // Collective Mind (Egregor): body per-hit cap for true damage
@@ -1748,17 +1759,17 @@ function dealDamage(enemy, source) {
     if (enemy.type === 'egregor' && !source._boonBaneBacklash && !source._sagUnion) {
         const _lost = enemy._tentaclesLost || 0;
         const _capPct = Math.max(0.25, 0.90 - 0.10 * _lost);
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * _capPct));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * _capPct), source);
     }
 
     // Reincarnation, embryo per-hit damage cap: 10% of MaxHP
     if (enemy.type === 'embryo' && !source._sagUnion) {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.10));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.10), source);
     }
 
     // Marchosias minion: per-hit cap 50% of MaxHP
     if (enemy.type === 'marchosias_minion' && !source._sagUnion) {
-        totalDamage = Math.min(totalDamage, Math.ceil(enemy.maxHp * 0.50));
+        totalDamage = _applyCapLeak(totalDamage, Math.ceil(enemy.maxHp * 0.50), source);
     }
 
     // A NaN or infinite hit would poison shield and hp for good (NaN never
@@ -1837,10 +1848,10 @@ function dealDamage(enemy, source) {
     if (enemy.type === 'goliath' && enemy.phase === 'true_form' && !source.isTrueDamage) {
         const _gNow = performance.now();
         if (enemy._inevitableWindowEnd && _gNow < enemy._inevitableWindowEnd) {
-            totalDamage = Math.min(totalDamage, enemy.maxHp * 0.025);
+            totalDamage = _applyCapLeak(totalDamage, enemy.maxHp * 0.025, source);
         } else if (totalDamage > enemy.maxHp * 0.08 && !(enemy._inevitableCooldownEnd && _gNow < enemy._inevitableCooldownEnd)) {
             enemy._inevitableWindowEnd = _gNow + 2000;
-            totalDamage = Math.min(totalDamage, enemy.maxHp * 0.025);
+            totalDamage = _applyCapLeak(totalDamage, enemy.maxHp * 0.025, source);
         }
     }
 
@@ -1920,8 +1931,9 @@ function dealDamage(enemy, source) {
         if (isSentinel && typeof _yuushaTankAbsorbFromSentinelDamage === 'function') {
             totalDamage -= _yuushaTankAbsorbFromSentinelDamage(totalDamage);
         }
-        totalDamage = _ammitClampHpLoss(enemy, _goliathClampHpLoss(enemy, totalDamage));
+        totalDamage = _ammitClampHpLoss(enemy, _goliathClampHpLoss(enemy, totalDamage, source), source);
         if (!_goliathTryUnbrokenWill(enemy, totalDamage)) {
+            if (isSentinel && typeof _thinMLink === 'function') totalDamage = _thinMLink(enemy, totalDamage, source);
             _hpDamageDealt = totalDamage;
             enemy.hp -= totalDamage;
         }
@@ -1951,8 +1963,9 @@ function dealDamage(enemy, source) {
         if (isSentinel && typeof _yuushaTankAbsorbFromSentinelDamage === 'function') {
             totalDamage -= _yuushaTankAbsorbFromSentinelDamage(totalDamage);
         }
-        totalDamage = _ammitClampHpLoss(enemy, _goliathClampHpLoss(enemy, totalDamage));
+        totalDamage = _ammitClampHpLoss(enemy, _goliathClampHpLoss(enemy, totalDamage, source), source);
         if (!_goliathTryUnbrokenWill(enemy, totalDamage)) {
+            if (isSentinel && typeof _thinMLink === 'function') totalDamage = _thinMLink(enemy, totalDamage, source);
             _hpDamageDealt = totalDamage;
             enemy.hp -= totalDamage;
         }
@@ -2353,13 +2366,13 @@ function _applyVanguardDamage(rawDmg, sourceTag, isTrueDamage = false, targetSen
 
         _vanguardStatTotal += totalDmg;
         if (isTrueDamage) {
-            s.hp = Math.max(0, s.hp - totalDmg);
+            s.hp = Math.max(0, s.hp - (typeof _thinMLink === 'function' ? _thinMLink(s, totalDmg, attackSource) : totalDmg));
         } else {
             const shieldAbsorb = Math.min(s.shield || 0, totalDmg);
             _consumeTimelineFavorShield(s, shieldAbsorb);
             s.shield = Math.max(0, (s.shield || 0) - shieldAbsorb);
             const remainingDmg = totalDmg - shieldAbsorb;
-            s.hp = Math.max(0, s.hp - remainingDmg);
+            s.hp = Math.max(0, s.hp - (typeof _thinMLink === 'function' ? _thinMLink(s, remainingDmg, attackSource) : remainingDmg));
         }
         if (s.hp <= 0) s._markedForDeath = true;
     });

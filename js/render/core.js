@@ -2570,6 +2570,7 @@ function draw(deltaTime) {
         if (typeof _sagFxDrawUnder === 'function') _sagFxDrawUnder(ctx);
         if (typeof _sagArtsDrawUnder === 'function') _sagArtsDrawUnder(ctx);
         if (typeof _taurusFxDrawUnder === 'function') _taurusFxDrawUnder(ctx);
+        if (typeof _thinFxDrawUnder === 'function' && window._thinView?.phase !== 'off') _thinFxDrawUnder(ctx);
         _drawDimensionalRiftsCtx(); // always on ctx, drawn before enemies so rift appears behind them
         // A Phantom Portal is scenery: it sits under every bullet, ship and enemy
         enemies.forEach(e => { if (e.type === 'veilshroud_echo') drawEnemy(e); });
@@ -2626,6 +2627,7 @@ function draw(deltaTime) {
         if (typeof _sagFxDrawArrows === 'function') _sagFxDrawArrows(ctx);
         if (typeof _sagFxDrawOver === 'function') _sagFxDrawOver(ctx);
         if (typeof _taurusFxDrawOver === 'function') _taurusFxDrawOver(ctx);
+        if (typeof _thinFxDrawOver === 'function' && window._thinView?.phase !== 'off') _thinFxDrawOver(ctx);
         _drawVineBinds(); // Phōtokrystos DNT Vine Bind : growth + slow aura, on top of rooted enemies
         if (window._usePixi && window._pixiDrawBullets) {
             const _pxbT0 = performance.now();
@@ -2665,6 +2667,7 @@ function draw(deltaTime) {
             drawPlayer();
             if (typeof drawSigilShipUpgrades === 'function') drawSigilShipUpgrades();
             if (typeof _sagFxDrawShip === 'function') _sagFxDrawShip(ctx);
+            if (typeof _thinFxDrawShip === 'function' && window._thinView?.phase !== 'off') _thinFxDrawShip(ctx);
         }
         _capReserveRingSpace();
         _tyReserveRingSpace();
@@ -2672,6 +2675,7 @@ function draw(deltaTime) {
         if (typeof _drawLeoFateMeter === 'function') _drawLeoFateMeter();
         _drawCapricornMeter();
         if (typeof _drawMuiMeter === 'function') _drawMuiMeter();
+        if (typeof _thinFxDrawMeter === 'function' && window._thinView?.phase !== 'off') _thinFxDrawMeter(ctx, 16, canvas.height * 0.21, Math.min(170,canvas.width*.35), 20);
         if (typeof _drawMuiUi === 'function') _drawMuiUi();
         if (typeof _drawMuiShipStatus === 'function') _drawMuiShipStatus();
         if (typeof _drawMuiShipFx === 'function') _drawMuiShipFx();
@@ -2899,6 +2903,7 @@ function draw(deltaTime) {
             if (typeof _drawTidalSurgeReadyPrompt === 'function') _drawTidalSurgeReadyPrompt();
             if (typeof _drawLeoFateReadyPrompt === 'function') _drawLeoFateReadyPrompt();
             if (typeof _drawMuiReadyPrompt === 'function') _drawMuiReadyPrompt();
+            if (window._thinReady && typeof _thinFxDrawReady === 'function') _thinFxDrawReady(ctx, window._lang === 'vi' ? 'VẠN GIỚI QUY KHƯ' : 'CONVERGENCE OF WORLDS', (_platform === 'mobile' ? 'CHARGE' : 'Space'));
             if (typeof _drawSagReadyPrompt === 'function') _drawSagReadyPrompt();
             if (typeof _drawBloodArrowReadyPrompt === 'function') _drawBloodArrowReadyPrompt();
             if (typeof _drawBloodArrowChargeVignette === 'function') _drawBloodArrowChargeVignette();

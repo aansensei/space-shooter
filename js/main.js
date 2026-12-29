@@ -21,7 +21,7 @@ if (typeof PerformanceObserver !== 'undefined') {
     } catch (e) {}
 }
 
-function loseLife(cause) {
+function loseLife(cause, attacker) {
     if (window._runGameMode === 'showdown') { if (typeof window._duelOnHit === 'function') window._duelOnHit(cause); return; }
     if (window._tutorialActive) { if (typeof window._tutorialOnHit === 'function') window._tutorialOnHit(cause); return; }
     // Debug invuln guard here too (not just playerTakesHit()): an enemy
@@ -53,6 +53,8 @@ function loseLife(cause) {
         return;
     }
 
+    if (typeof _thinMGuard === 'function' && _thinMGuard(attacker)) return;
+    if (typeof _thinMOnLifeLost === 'function') _thinMOnLifeLost();
     lives--;
     window._matchStats.livesLost++;
     // Uriel's Judged debuff: any life lost while it's active costs 1 extra
@@ -188,13 +190,12 @@ function playerTakesHit(attacker) {
     // Goliath weaken: any of its damage that actually lands cuts player.atk
     // 30% for 1.5s (see _playerAtkDebuffMult, config.js). Non-stacking:
     // this just resets the window, never extends or deepens it.
-    if (attacker && attacker.type === 'goliath') {
-        player._goliathAtkDebuffEnd = performance.now() + 1500;
-    }
 
     // ƯU TIÊN 3: Last Stand -> Mất mạng
-    loseLife(_classifyAttacker(attacker));
-    return true;
+    const livesBefore = lives;
+    loseLife(_classifyAttacker(attacker), attacker);
+    if (lives < livesBefore && attacker && attacker.type === 'goliath') player._goliathAtkDebuffEnd = performance.now() + 1500;
+    return lives < livesBefore;
 }
 
 function _triggerAccurateParry() {
@@ -395,6 +396,7 @@ function _endRun(quit) {
     _resetMarchosiasEffects();
     if (typeof _runFxPoolResets === 'function') _runFxPoolResets();
     if (typeof _muiReset === 'function') _muiReset();
+    if (typeof _thinMReset === 'function') _thinMReset();
     gameState = "gameover";
     if (window._timelineDistortion && window._timelineDistortion.id !== 'stack_overflow') _clearTimelineDistortion();
     _gameOverPlayTime = performance.now() - gameStartTime;
@@ -1659,7 +1661,7 @@ function update(rawDeltaTime) {
                                 // True damage bypasses Gaia consistently
                                 // (docs/combat-scaling-rebalance.md Part 3) -
                                 // no partial mitigation/absorption here.
-                                const _chainDmg = rawDmgChain;
+                                const _chainDmg = typeof _thinMLink === 'function' ? _thinMLink(s, rawDmgChain, enemy) : rawDmgChain;
                                 s.hp = Math.max(0, s.hp - _chainDmg);
                                 _recordStat('enemyDamage', 'Enemy Chain Lightning', _chainDmg);
                                 if (s.hp <= 0) s._markedForDeath = true;
@@ -2064,6 +2066,7 @@ function update(rawDeltaTime) {
             enemy.x = _tyBeforeX + (enemy.x - _tyBeforeX) * 0.5;
             enemy.y = _tyBeforeY + (enemy.y - _tyBeforeY) * 0.5;
         }
+        if (typeof _thinM !== 'undefined' && _thinM && enemy._thinLockEnd > _thinM.clock && !_isCCImmune(enemy)) { enemy.x = _tyBeforeX; enemy.y = _tyBeforeY; }
         if (enemy._muiSlowEnd > currentTime && enemy.type !== 'goliath') {
             const _muiSF = enemy._muiSlowFactor || 0.55;
             enemy.x = _tyBeforeX + (enemy.x - _tyBeforeX) * _muiSF;
@@ -2187,7 +2190,7 @@ function update(rawDeltaTime) {
                     addExplosion(enemy.x, enemy.y, 100, 'cyan');
                     enemies.splice(i, 1);
                 } else {
-                    loseLife(_classifyAttacker(enemy));
+                    loseLife(_classifyAttacker(enemy), enemy);
                     enemies.splice(i, 1);
                 }
             } else {
@@ -2824,7 +2827,7 @@ function update(rawDeltaTime) {
                         // Trực tiếp (< 5 sentinels)
                         if (!(s.ironBody && nowMs2 < s.ironBodyEnd)) {
                             // True damage bypasses Gaia consistently (docs/combat-scaling-rebalance.md Part 3)
-                            const _levDmg = dmg;
+                            const _levDmg = typeof _thinMLink === 'function' ? _thinMLink(s, dmg, beam) : dmg;
                             s.hp = Math.max(0, s.hp - _levDmg);
                             _recordStat('enemyDamage', 'Leviathan', _levDmg);
                             if (s.hp <= 0) s._markedForDeath = true;
@@ -2935,7 +2938,7 @@ function update(rawDeltaTime) {
                     } else {
                         if (!(s.ironBody && performance.now() < s.ironBodyEnd)) {
                             // True damage bypasses Gaia consistently (docs/combat-scaling-rebalance.md Part 3)
-                            const _levBeamDmg = dmg;
+                            const _levBeamDmg = typeof _thinMLink === 'function' ? _thinMLink(s, dmg, laser) : dmg;
                             s.hp = Math.max(0, s.hp - _levBeamDmg);
                             if (s.hp <= 0) s._markedForDeath = true;
                         }
@@ -3418,6 +3421,7 @@ function _updateSigilPassives(now, deltaTime) {
         if (_yuDt > 10) console.warn('[YUUSHA] updateYuushaParty took ' + _yuDt.toFixed(0) + 'ms (blades=' + (window._yuushaBlades || []).length + ', projs=' + (window._yuushaProjectiles || []).length + ', zones=' + (window._yuushaDotZones || []).length + ', enemies=' + (typeof enemies !== 'undefined' ? enemies.length : '?') + ')');
     }
     if (_hasBuff('hiep_luc') && typeof _taurusUpdate === 'function') _taurusUpdate(deltaTime);
+    if (typeof _thinMUpdate === 'function') _thinMUpdate(deltaTime);
 
     if (typeof _aqUpdate === 'function') _aqUpdate(deltaTime);
 
@@ -3850,6 +3854,7 @@ function startGame() {
     _leoReset();
     if (typeof _dauReset === 'function') _dauReset();
     if (typeof _muiReset === 'function') _muiReset();
+    if (typeof _thinMReset === 'function') _thinMReset();
     _tyReset();
     _capricornReset();
     window._muiTenVangHitCount = 0;

@@ -63,12 +63,16 @@ Four ways into the Virtual Cosmos: endless progression, an intense duel, a guide
 
 **Wraith Warden: Legion of Souls.** Five seconds of spectral blades cross the battlefield, captured directly in the game at full graphics quality with its live WebGL nebula, starfield, asteroids and combat HUD. [View the full-resolution GIF (1600x900)](assets/images/site/legion.gif).
 
+<p align="center"><img src="assets/images/site/readme/rift-sovereign.webp" width="900" alt="The Rift Sovereign's void dragon charging through an enemy line as a black wyrm wreathed in violet fire."></p>
+
+**Rift Sovereign: Riftwyrm.** A permanent void dragon that guards your ship and tears space apart. Its Convergence of Worlds splits the battlefield into seven rifts.
+
 ## Features
 
 <p align="center"><picture><source media="(max-width: 767px)" srcset="assets/images/site/readme/atlas-phone.svg"><img src="assets/images/site/readme/atlas.svg" width="900" alt="Zodiac Sigil atlas. Twelve Western signs surround the Pisces Interceptor; Aquarius, Wraith Warden and Sagittarius represent lightning poles, the Legion of Souls and Eight Stars."></picture></p>
 
 - **Ten boss-class enemies.** Veilshroud, Uriel, Thaelis, Raphael, Marchosias, Egregor, Ammit, Dargruel, Leviathan and Goliath each break a different rule: barriers, shields that heal, rifts, gateways, waves you must read.
-- **Zodiac Sigils.** At waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, including Wraith Warden, who calls the Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
+- **Zodiac Sigils.** At the start of a run and again after waves 5 and 10 you pick from a pool of sigils (the twelve Western zodiac signs plus a growing Vietnamese zodiac set, including Wraith Warden, who calls the Legion of Souls). Each one grants two permanent buffs and changes how you play: Aquarius, for one, turns your left and right flight into two electric poles and raises a star amphora that pours lightning over the field.
 - **Skills and Sentinels.** Six active skills on the keyboard, and Sentinels that join you, throw golden spears and form a network that shares damage.
 - **Showpiece moments.** Skills and bosses are staged like set pieces. The Remembrance Spirit's self destruction and Back to Motherland take over the screen with an ornate astral frame and a crystal nova, and Marchosias fights with a forged wolf sword that leaves a rain of blades behind, all with its own sound set.
 - **Readable danger.** Every strong area attack shows the same warning language: a zone, a closing ring and a tick clock. Enemy bullets always sit on top and glow, so dense screens stay fair.

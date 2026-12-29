@@ -184,6 +184,20 @@
     "assets/images/game/sigils/mui/mui-iron-orb.webp",
     "assets/images/game/sigils/mui/mui-meter-frame.webp",
     "assets/images/game/sigils/mui/mui-root-ring.webp",
+    "assets/images/game/sigils/thin/vfx_bolt_1.webp",
+    "assets/images/game/sigils/thin/vfx_bolt_2.webp",
+    "assets/images/game/sigils/thin/vfx_bolt_3.webp",
+    "assets/images/game/sigils/thin/vfx_bolt_4.webp",
+    "assets/images/game/sigils/thin/vfx_fire_1.webp",
+    "assets/images/game/sigils/thin/vfx_fire_2.webp",
+    "assets/images/game/sigils/thin/vfx_fire_4.webp",
+    "assets/images/game/sigils/thin/vfx_fire_6.webp",
+    "assets/images/game/sigils/thin/vfx_nova_core.webp",
+    "assets/images/game/sigils/thin/vfx_ring_1.webp",
+    "assets/images/game/sigils/thin/vfx_ring_2.webp",
+    "assets/images/game/sigils/thin/vfx_ring_3.webp",
+    "assets/images/game/sigils/thin/vfx_slash_1.webp",
+    "assets/images/game/sigils/thin/vfx_slash_2.webp",
     "assets/images/game/sigils/tidal-meter-frame.webp",
     "assets/images/game/sigils/ty-chaos-corner.webp",
     "assets/images/game/sigils/ty-vortex-abyss.webp",
@@ -224,6 +238,7 @@
     "assets/images/game/zodiac/zodiac_leo.webp",
     "assets/images/game/zodiac/zodiac_libra.webp",
     "assets/images/game/zodiac/zodiac_mui.webp",
+    "assets/images/game/zodiac/zodiac_thin.webp",
     "assets/images/game/zodiac/zodiac_pisces.webp",
     "assets/images/game/zodiac/zodiac_sagittarius.webp",
     "assets/images/game/zodiac/zodiac_scorpio.webp",
@@ -271,6 +286,7 @@
         const enemy = /\/enemies\/([^/]+)\//.exec(path);
         if (enemy) return enemy[1];
         if (/\/kanade\/|\/timeline-distortion\//.test(path)) return 'kanade';
+        if (/\/sigils\/thin\//.test(path)) return 'thin';
         if (/aquarius/.test(path)) return 'aquarius';
         if (/\/sigils\/mui\//.test(path) || /(?:6-duong|7-thuong|8-qua|9-quan|10-dong)/.test(path)) return 'mui';
         if (/tidal-|cancer-/.test(path)) return 'cancer';

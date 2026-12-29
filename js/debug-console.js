@@ -204,7 +204,7 @@ function _autoplayTick() {
         if (typeof activateSkillF === 'function' && (_realEnemyCount > 0 || _greatSageGemReady)) activateSkillF();
         if (typeof activateSkillG === 'function') activateSkillG();
         // a banked Space release (Cancer, Leo, Capricorn) is free, so it fires the moment it is ready
-        if ((window._tidalSurgeReady || window._leoFateReady || window._muiReady || window._capricornReady) && typeof _releaseReadySpaceSigil === 'function'
+        if ((window._tidalSurgeReady || window._leoFateReady || window._muiReady || window._thinReady || window._capricornReady) && typeof _releaseReadySpaceSigil === 'function'
             && !(typeof player !== 'undefined' && player._silenced)) {
             _releaseReadySpaceSigil();
         }
@@ -719,7 +719,7 @@ window.debugSetYuukiBonus = function () {
         </div>
         <div class="dbg-note dbg-note-flush">Shown while Leo is equipped. "Release" goes through the real Space path (Cancer first if both are ready, blocked while silenced). "Petrify 3s now" skips the meter but still starts the 8s rest; "Wave Petrify 5s" is the wave start version with no rest. "Clear State" empties the meter, rest, petrify and every Burn.</div>
       </div>
-      <div id="dbgSagSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12);">
+      <div id="dbgSagSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
         <div class="dbg-h" style="font-size:10px;">SAGITTARIUS, EIGHT STARS</div>
         <div class="dbg-row" style="flex-wrap:wrap;">
           <button class="dbg-btn" onclick="debugSagAction('union')">Fuse Now</button>
@@ -731,7 +731,7 @@ window.debugSetYuukiBonus = function () {
         </div>
         <div class="dbg-note dbg-note-flush">Every button equips Sagittarius first. "Fuse Now" lights all eight stars and fuses at once; the Genesis one brings Phōtokrystos along. While fused, A, D and F cast the union arts. "Clear State" ends the union and empties the stars and the rest timer.</div>
       </div>
-      <div id="dbgTaurusSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12);">
+      <div id="dbgTaurusSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
         <div class="dbg-h" style="font-size:10px;">TAURUS, YUUSHA PARTY</div>
         <div class="dbg-row" style="flex-wrap:wrap;">
           <button class="dbg-btn" onclick="debugTaurusAction('bull')">Bull Now</button>
@@ -751,6 +751,43 @@ window.debugSetYuukiBonus = function () {
           <button class="dbg-btn" onclick="debugTyAction('break')">Break Scale Shield</button>
           <button class="dbg-btn" onclick="debugTyAction('restore')">Restore Scale Shield</button>
           <button class="dbg-btn" onclick="debugTyAction('venom')">Venom: 5 stacks</button>
+        </div>
+      </div>
+      <div id="dbgThinSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
+        <div class="dbg-h" style="font-size:10px;">THIN, RIFTWYRM</div>
+        <div style="font-size:10px; opacity:0.7; margin:5px 0 3px;">Arts</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugThinAction('claw')">Claw</button>
+          <button class="dbg-btn" onclick="debugThinAction('breath1')">Breath 1</button>
+          <button class="dbg-btn" onclick="debugThinAction('breath2')">Breath 2</button>
+          <button class="dbg-btn" onclick="debugThinAction('breath3')">Breath 3</button>
+          <button class="dbg-btn" onclick="debugThinAction('tail')">Tail</button>
+          <button class="dbg-btn" onclick="debugThinAction('dive')">Dive</button>
+          <button class="dbg-btn" onclick="debugThinAction('rain')">Rain</button>
+          <button class="dbg-btn" onclick="debugThinAction('lock')">Prism Lock</button>
+          <button class="dbg-btn" onclick="debugThinAction('ult')">Ultimate</button>
+          <button class="dbg-btn" onclick="debugThinAction('counter')">Counter</button>
+        </div>
+        <div style="font-size:10px; opacity:0.7; margin:5px 0 3px;">Reactions</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugThinAction('save')">Save a life</button>
+          <button class="dbg-btn" onclick="debugThinAction('link')">Guard Sentinel</button>
+          <button class="dbg-btn" onclick="debugThinAction('soul')">Absorb soul</button>
+          <button class="dbg-btn" onclick="debugThinAction('qi')">Fill Death Qi</button>
+        </div>
+        <div style="font-size:10px; opacity:0.7; margin:5px 0 3px;">Life cycle</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugThinAction('spawn')">Spawn</button>
+          <button class="dbg-btn" onclick="debugThinAction('die')">Self destruct</button>
+          <button class="dbg-btn" onclick="debugThinAction('egg')">Egg</button>
+          <button class="dbg-btn" onclick="debugThinAction('hurt')">HP 20%</button>
+          <button class="dbg-btn" onclick="debugThinAction('heal')">HP 100%</button>
+        </div>
+        <div style="font-size:10px; opacity:0.7; margin:5px 0 3px;">Flight</div>
+        <div class="dbg-row" style="flex-wrap:wrap;">
+          <button class="dbg-btn" onclick="debugThinAction('glide')">Glide</button>
+          <button class="dbg-btn" onclick="debugThinAction('flap')">Flap</button>
+          <button class="dbg-btn" onclick="debugThinAction('turn')">Turn</button>
         </div>
       </div>
       <div id="dbgMuiSection" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(0,229,255,0.12); display:none;">
@@ -1457,6 +1494,7 @@ window.debugSetYuukiBonus = function () {
             if (i !== -1) {
                 window._playerSigils.splice(i, 1);
                 if (sigilId === 'mui' && typeof _muiReset === 'function') _muiReset();
+                if (sigilId === 'thin' && typeof _thinMReset === 'function') _thinMReset();
                 if (sigilId === 'aquarius' && typeof _aqReset === 'function') _aqReset();
                 if (sigilId === 'taurus' && typeof _taurusReset === 'function') _taurusReset();
             }
@@ -2012,7 +2050,7 @@ window.debugSetYuukiBonus = function () {
         _refreshSigilSections();
     };
     // Each sigil's debug section shows only while that sigil is equipped.
-    const _DBG_SIGIL_SECTIONS = [['dbgMuiSection', 'mui'], ['dbgTySection', 'ty'], ['dbgLeoSection', 'leo'], ['dbgDauSection', 'dau'], ['dbgPiscesSection', 'pisces'], ['dbgCapricornSection', 'capricorn'], ['dbgAquariusSection', 'aquarius']];
+    const _DBG_SIGIL_SECTIONS = [['dbgSagSection', 'sagittarius'], ['dbgTaurusSection', 'taurus'], ['dbgThinSection', 'thin'], ['dbgMuiSection', 'mui'], ['dbgTySection', 'ty'], ['dbgLeoSection', 'leo'], ['dbgDauSection', 'dau'], ['dbgPiscesSection', 'pisces'], ['dbgCapricornSection', 'capricorn'], ['dbgAquariusSection', 'aquarius']];
     window.debugAquariusAction = function (action) {
         if (!_hasSigil('aquarius')) return;
         const st = window._aqState, a = st.amphora;
@@ -2038,6 +2076,12 @@ window.debugSetYuukiBonus = function () {
         }
         _refreshSigilSections();
     };
+    // Grants the Thin sigil on first use so every button works from a clean session
+    window.debugThinAction = function (action) {
+        if (!_hasSigil('thin')) debugToggleSigil('thin', true);
+        if (typeof _thinDebug === 'function') _thinDebug(action);
+    };
+
     window.debugTyAction = function (action) {
         if (!_hasSigil('ty')) return;
         if (action === 'venom') {

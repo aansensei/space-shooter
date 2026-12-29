@@ -286,11 +286,15 @@ function _goliathDrawBudget(enemy, kind, requested) {
 
 // every place that subtracts True Form HP runs the amount through here first,
 // so nothing can one-shot him no matter how it bypasses armor and caps
-function _goliathClampHpLoss(enemy, dmg) {
+function _goliathClampHpLoss(enemy, dmg, source) {
     if (enemy.type !== 'goliath' || enemy.phase !== 'true_form' || !enemy._hentry) return dmg;
     if (!(dmg > 0)) return dmg;
-    return _goliathDrawBucket(enemy, '_hpLossTokens', '_hpLossAt',
-        enemy._hentry * GOLIATH_HP_LOSS_CAP_FRAC, GOLIATH_HP_LOSS_WINDOW_MS, dmg);
+    const cap = enemy._hentry * GOLIATH_HP_LOSS_CAP_FRAC;
+    const base = _goliathDrawBucket(enemy, '_hpLossTokens', '_hpLossAt', cap, GOLIATH_HP_LOSS_WINDOW_MS, dmg);
+    if (dmg > base && source && source._capLeak > 0) {
+        return base + _goliathDrawBucket(enemy, '_hpLossBonusTokens', '_hpLossBonusAt', cap * 0.5, GOLIATH_HP_LOSS_WINDOW_MS, dmg - base);
+    }
+    return base;
 }
 
 // Ordinary Goliath shield capacity (docs/combat-scaling-rebalance.md Part 4):
@@ -386,8 +390,8 @@ function _goliathSettleLethalHp(enemy) {
 // Subtract HP from True Form through Unbroken Will and the floor above, for
 // callers that compute their own damage and bypass dealDamage's pipeline.
 // Returns true when Unbroken Will ate the hit and no HP was lost.
-function _goliathApplyTrueFormDamage(enemy, dmg) {
-    dmg = _goliathClampHpLoss(enemy, dmg);
+function _goliathApplyTrueFormDamage(enemy, dmg, source) {
+    dmg = _goliathClampHpLoss(enemy, dmg, source);
     if (_goliathTryUnbrokenWill(enemy, dmg)) return true;
     enemy.hp -= dmg;
     _goliathSettleLethalHp(enemy);

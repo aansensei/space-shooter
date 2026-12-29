@@ -1255,7 +1255,7 @@ function _muiReset() {
 if (typeof window !== 'undefined') {
     _muiReset();
     // Chain into _releaseReadySpaceSigil without modifying sigil-leo.js:
-    // priority stays Cancer -> Leo -> Mui -> Capricorn.
+    // priority stays Cancer -> Leo -> Mui -> Thin -> Capricorn.
     if (typeof _releaseReadySpaceSigil === 'function') {
         const _muiPrevReleaseSpaceSigil = _releaseReadySpaceSigil;
         _releaseReadySpaceSigil = function () {
