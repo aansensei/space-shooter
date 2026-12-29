@@ -705,6 +705,12 @@ function* _thinBakeCoreImmediate(s) {
     });
     for (let i = 0; i < 3; i++) yield _thinBake(s, 'voidRift' + i, -320, -68, 640, 136, c => _thinPaintRift(c, i));
     for (let i = 0; i < 3; i++) yield _thinBake(s, 'voidGash' + i, -320, -60, 640, 120, c => _thinPaintGash(c, i));
+    for (let i = 0; i < 3; i++) yield _thinBake(s, 'hexMote' + i, -46, -34, 92, 68, c => _thinPaintDarkMolecule(c, i));
+    for (let i = 0; i < 5; i++) {
+        yield _thinBake(s, 'auraTongue' + i, -24, -102, 48, 118, c => _thinPaintAuraTongue(c, i));
+    }
+    yield _thinBake(s, 'worldSeal', -200, -200, 400, 400, c => _thinPaintWorldSeal(c));
+    for (let i = 0; i < 2; i++) yield _thinBake(s, 'soulWisp' + i, -58, -18, 76, 36, c => _thinPaintSoul(c, i));
     for (let i = 0; i < 4; i++) yield _thinBake(s, 'voidShard' + i, -18, -18, 36, 36, c => _thinPaintShard(c, i));
     yield _thinBake(s, 'voidTalon', -250, -130, 370, 260, c => _thinPaintTalon(c));
     yield _thinBake(s, 'wyrmHead', -170, -140, 340, 280, c => _thinPaintWyrmHead(c));
@@ -1104,7 +1110,7 @@ function _thinMakeCanvas(w, h) {
     cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h));
     return cv;
 }
-function _thinBakeRotated(img, outW, outH, rot, pivotX, pivotY, cropFn, tintHex, tintAlpha, hiAlpha = 0.28, dispW = outW, dispH = outH) {
+function _thinBakeRotated(img, outW, outH, rot, pivotX, pivotY, cropFn, tintHex, tintAlpha, hiAlpha = 0.28, dispW = outW, dispH = outH, hue = [0.66, 0.30, 1]) {
     const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     const cv = _thinMakeCanvas(outW, outH);
     const c = cv.getContext('2d');
@@ -1147,7 +1153,7 @@ function _thinBakeRotated(img, outW, outH, rot, pivotX, pivotY, cropFn, tintHex,
         if (!data[i+3]) continue;
         const lo = Math.min(data[i], data[i+1], data[i+2]), hi = Math.max(data[i], data[i+1], data[i+2]);
         const chroma = hi-lo;
-        data[i] = lo+chroma*0.66; data[i+1] = lo+chroma*0.30; data[i+2] = hi;
+        data[i] = lo+chroma*hue[0]; data[i+1] = lo+chroma*hue[1]; data[i+2] = lo+chroma*hue[2];
     }
     c.putImageData(pixels, 0, 0);
     return { bitmap: cv, x: -dispW * pivotX, y: -dispH * pivotY, w: dispW, h: dispH };
@@ -1170,6 +1176,9 @@ function _thinEnqueueTex(key, img) {
         q(key + 'R', () => _thinBakeRotated(img, 168, 140, _THIN_PI * 0.5, 0.22, 0.5, null, '#8549d0', 0.47, 0.12, 240, 200));
         if (key === 'fire1' || key === 'fire4') q(key + 'Blue', () => _thinBakeRotated(img, 168, 140, _THIN_PI * 0.5, 0.22, 0.5, null, '#8055e7', 0.58, 0.28, 240, 200));
         if (key === 'fire2' || key === 'fire6') q(key + 'Rose', () => _thinBakeRotated(img, 168, 140, _THIN_PI * 0.5, 0.22, 0.5, null, '#b05de8', 0.56, 0.28, 240, 200));
+        // the other four colours of the breath spectrum: rose, magenta, azure, aqua
+        if (key === 'fire6') [[1, 0.20, 0.56], [0.90, 0.18, 0.96], [0.20, 0.40, 1], [0.12, 0.86, 0.96]].forEach((hue, i) =>
+            q('prism' + i, () => _thinBakeRotated(img, 168, 140, _THIN_PI * 0.5, 0.22, 0.5, null, null, 0, 0.28, 240, 200, hue)));
         if (key === 'fire4') q('fireDark', () => _thinBakeRotated(img, 168, 140, _THIN_PI * 0.5, 0.22, 0.5, null, '#120426', 0.82, 0.28, 240, 200));
     } else if (key === 'bolt1') {
         q('bolt1H', () => _thinBakeRotated(img, 196, 126, -0.95, 0.10, 0.5, null, '#b681fa', 0.66, 0.10, 280, 180));
@@ -2481,7 +2490,7 @@ function _thinFxUpdate(dt) {
                 s.breathAcc -= emitMs;
                 const bp = s.breathP[s.breathIdx++ % s.breathP.length];
                 const life = 270 + Math.random() * 65;
-                const maxReach = Math.min(canvas.width * (step === 3 ? 0.54 : 0.44), 720);
+                const maxReach = step === 3 ? Math.min(Math.max(canvas.width, canvas.height) * 0.80, 1150) : Math.min(canvas.width * 0.44, 720);
                 const spd = (maxReach / (life * 0.001)) * (0.68 + Math.random() * 0.42);
                 const spread = (Math.random() - 0.5) * halfRad * (step === 3 ? 1.38 : 1.15);
                 const ang = v.aim + spread;
@@ -2489,7 +2498,7 @@ function _thinFxUpdate(dt) {
                 bp.x = v.mx - dx * 12; bp.y = v.my - dy * 12;
                 bp.vx = Math.cos(ang) * spd; bp.vy = Math.sin(ang) * spd;
                 bp.rot = ang; bp.spin = (Math.random() - 0.5) * 1.2;
-                const ts = step === 3 ? 1.24 : (step === 2 ? 0.98 : 0.80);
+                const ts = step === 3 ? 1.62 : (step === 2 ? 0.98 : 0.80);
                 bp.s0 = 0.56 * ts; bp.s1 = (1.06 + Math.random() * 0.40) * ts;
                 bp.kind = s.breathIdx % 4;
                 bp.tint = s.breathIdx % 3;
@@ -3682,6 +3691,236 @@ function _thinBreathMagic(ctx, s, v, g, front, fade) {
     }
 }
 
+// One family of five cool jewel tones, running from the tail to the head
+const _THIN_IRIS = [[70, 226, 240], [86, 128, 255], [150, 92, 246], [220, 84, 240], [255, 96, 170]];
+function _thinIris(u, a) {
+    const f = _thinClamp(u, 0, 1) * (_THIN_IRIS.length - 1), i = Math.min(_THIN_IRIS.length - 2, Math.floor(f)), k = f - i;
+    const c = _THIN_IRIS[i].map((v, n) => Math.round(_thinMix(v, _THIN_IRIS[i + 1][n], k)));
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+}
+// One rising tongue of spirit fire, soft at the rim and pale at its heart
+function _thinPaintAuraTongue(c, hue) {
+    const rgb = _THIN_IRIS[hue].join(',');
+    const shape = (w, h, lean) => {
+        c.beginPath(); c.moveTo(0, 12);
+        c.bezierCurveTo(-w, 12, -w * 1.05, -h * 0.20, -w * 0.45, -h * 0.46);
+        c.quadraticCurveTo(-w * 0.10 + lean, -h * 0.70, lean * 1.6, -h);
+        c.quadraticCurveTo(w * 0.30 + lean * 0.4, -h * 0.66, w * 0.55, -h * 0.42);
+        c.bezierCurveTo(w * 1.1, -h * 0.18, w, 12, 0, 12);
+        c.closePath();
+    };
+    const paint = (w, h, lean, alpha, colour) => {
+        const fill = c.createLinearGradient(0, 14, 0, -h);
+        fill.addColorStop(0, 'rgba(' + colour + ',0)'); fill.addColorStop(0.22, 'rgba(' + colour + ',' + alpha + ')');
+        fill.addColorStop(0.62, 'rgba(' + colour + ',' + alpha * 0.45 + ')'); fill.addColorStop(1, 'rgba(' + colour + ',0)');
+        c.fillStyle = fill; shape(w, h, lean); c.fill();
+    };
+    paint(21, 98, 7, 0.20, rgb); paint(15, 90, -5, 0.30, rgb); paint(9, 72, 4, 0.40, rgb); paint(4, 46, -2, 0.55, '244,228,255');
+}
+// The great seal behind a convergence: broken rings, rune ticks and a molecule lattice
+function _thinPaintWorldSeal(c) {
+    c.lineCap = 'round';
+    for (const [r, w, a, gaps] of [[188, 2.4, 0.8, 5], [170, 1, 0.6, 3], [120, 1.6, 0.7, 4], [64, 1, 0.6, 3]]) {
+        c.strokeStyle = 'rgba(206,150,255,' + a + ')'; c.lineWidth = w;
+        for (let i = 0; i < gaps; i++) { c.beginPath(); c.arc(0, 0, r, i * _THIN_TAU / gaps + r, (i + 0.82) * _THIN_TAU / gaps + r); c.stroke(); }
+    }
+    c.lineWidth = 1.4; c.strokeStyle = 'rgba(232,200,255,0.75)';
+    for (let i = 0; i < 48; i++) {
+        const q = i * _THIN_TAU / 48, a = 172, b = 172 + (i % 4 === 0 ? 14 : 7);
+        c.beginPath(); c.moveTo(Math.cos(q) * a, Math.sin(q) * a); c.lineTo(Math.cos(q + 0.02) * b, Math.sin(q + 0.02) * b); c.stroke();
+    }
+    const node = i => [Math.cos(i * _THIN_TAU / 6) * 120, Math.sin(i * _THIN_TAU / 6) * 120];
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(190,130,255,0.55)';
+    for (let i = 0; i < 6; i++) for (const step of [1, 2]) { c.beginPath(); c.moveTo(...node(i)); c.lineTo(...node((i + step) % 6)); c.stroke(); }
+    for (let i = 0; i < 6; i++) {
+        const [x, y] = node(i), orb = c.createRadialGradient(x, y, 0, x, y, 17);
+        orb.addColorStop(0, '#07010f'); orb.addColorStop(0.42, '#2a0848'); orb.addColorStop(0.6, 'rgba(226,150,255,0.95)'); orb.addColorStop(1, 'rgba(226,150,255,0)');
+        c.fillStyle = orb; c.beginPath(); c.arc(x, y, 17, 0, _THIN_TAU); c.fill();
+    }
+}
+// how strongly the dragon burns: rises while an art is cast, dies gently after it
+function _thinAuraLevel(s, v) {
+    const step = _thinClamp(s.time - (s.auraAt ?? s.time), 0, 80);
+    s.auraAt = s.time;
+    const casting = v.phase === 'alive' && v.act !== 'idle';
+    s.aura = _thinClamp((s.aura || 0) + (casting ? step / 240 : -step / 460), 0, 1);
+    return _thinEase(s.aura);
+}
+// points on the body the fire climbs from: snout to tail tip, plus both wings
+function _thinAuraAnchors(s) {
+    const out = s.auraPts || (s.auraPts = []);
+    let n = 0;
+    const add = (x, y, size) => { const p = out[n] || (out[n] = {}); p.x = x; p.y = y; p.size = size; n++; };
+    const local = (x, y, size) => add(s.cx + (x * s.cr - y * s.sr) * s.scale, s.cy + (x * s.sr + y * s.cr) * s.scale, size);
+    const side = s.side >= 0 ? 1 : -1;
+    local(s.headX, s.headY, 0.72); local(s.headX * 0.55, s.headY * 0.55 - 4, 0.80);
+    local(34 * side, -6, 1.02); local(4 * side, -14, 1.14); local(-30 * side, -6, 1.00);
+    for (let i = 1; i < _THIN_TAIL_SEGS; i += 3) local(s.tailX[i], s.tailY[i], 0.72 - i * 0.012);
+    for (const [wx, wy, tx, ty] of [[s.wingWristLX, s.wingWristLY, s.wingTipLX, s.wingTipLY], [s.wingWristRX, s.wingWristRY, s.wingTipRX, s.wingTipRY]]) {
+        if (!Number.isFinite(wx) || !Number.isFinite(tx)) continue;
+        add(wx, wy, 0.90); add((wx + tx) * 0.5, (wy + ty) * 0.5, 0.74); add(tx, ty, 0.56);
+    }
+    out.length = n;
+    return out;
+}
+function _thinAuraColour(s, p) {
+    const toHead = (p.x - s.cx) * (s.side >= 0 ? 1 : -1) / (190 * s.scale);
+    return Math.round(_thinClamp(0.5 + toHead * 0.62, 0, 1) * 4);
+}
+// Molecules of dark magic lift off the body and dissolve as they climb, half behind it and half before it
+function _thinAuraMotes(ctx, s, front, power, few) {
+    const pts = s.auraPts;
+    if (!pts || !pts.length) return;
+    const count = few ? 10 : 24, size = s.scale;
+    for (let i = front ? 1 : 0; i < count; i += 2) {
+        const p = pts[(i * 7 + 3) % pts.length], u = (s.time * (0.00046 + (i % 5) * 0.00006) + i * 0.217) % 1;
+        const x = p.x + Math.sin(u * 5.2 + i * 1.3) * (10 + 26 * u) * size;
+        const y = p.y + (12 - u * 150) * size;
+        const sc = size * (0.58 + (i % 3) * 0.16) * (0.75 + u * 0.50);
+        _thinBlit(ctx, s, 'hexMote' + (i % 3), x, y, i * 2.1 + s.time * 0.0016 * (i % 4 < 2 ? 1 : -1), sc, sc, power * Math.sin(u * _THIN_PI) * (front ? 0.95 : 0.75));
+    }
+}
+// A small copy of the dragon's pose, tinted with the aura colours: the shape the spirit fire takes
+const _THIN_AURA_W = 660, _THIN_AURA_H = 540, _THIN_AURA_RES = 0.3;
+function _thinAuraShape(s, v, g, every) {
+    let a = s.auraShape;
+    if (!a) {
+        const w = Math.round(_THIN_AURA_W * _THIN_AURA_RES), h = Math.round(_THIN_AURA_H * _THIN_AURA_RES);
+        const sharp = _thinMakeCanvas(w, h), soft = _thinMakeCanvas(w >> 1, h >> 1), tint = _thinMakeCanvas(w, h);
+        const tc = tint.getContext('2d'), band = tc.createLinearGradient(w * 0.12, 0, w * 0.88, 0);
+        for (let i = 0; i < _THIN_IRIS.length; i++) band.addColorStop(i / (_THIN_IRIS.length - 1), _thinIris(i / 4, 1));
+        tc.fillStyle = band; tc.fillRect(0, 0, w, h);
+        a = s.auraShape = { sharp, soft, tint, sc: sharp.getContext('2d'), so: soft.getContext('2d'), frame: 0 };
+    }
+    if (a.frame++ % every) return a;
+    const c = a.sc, w = a.sharp.width, h = a.sharp.height, k = _THIN_AURA_RES / s.scale;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+    c.setTransform(k, 0, 0, k, w * 0.5 - s.cx * k, h * 0.5 - s.cy * k);
+    _thinDrawDragonPass(c, s, v, g, 1, s.view, false);
+    // recolour the pose, tail cool and head warm whichever way it faces
+    c.globalCompositeOperation = 'source-in';
+    if (s.side >= 0) c.setTransform(1, 0, 0, 1, 0, 0); else c.setTransform(-1, 0, 0, 1, w, 0);
+    c.drawImage(a.tint, 0, 0);
+    c.globalCompositeOperation = 'source-over'; c.setTransform(1, 0, 0, 1, 0, 0);
+    a.so.clearRect(0, 0, a.soft.width, a.soft.height);
+    a.so.drawImage(a.sharp, 0, 0, a.soft.width, a.soft.height);
+    return a;
+}
+// While an art is cast, spirit fire hugs the dragon's outline and climbs off it
+function _thinPrismAura(ctx, s, v, g, fade) {
+    s.auraPower = _thinAuraLevel(s, v) * fade;
+    if (s.auraPower <= 0.02) return;
+    const power = s.auraPower, few = s.lowMob || g.reduced, pts = _thinAuraAnchors(s), size = s.scale;
+    const shape = _thinAuraShape(s, v, g, few ? 2 : 1);
+    const w = _THIN_AURA_W * size, h = _THIN_AURA_H * size, x = s.cx - w * 0.5, y = s.cy - h * 0.5;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // the rim: the pose nudged outward on every side
+    const ring = few ? 4 : 8, reach = (9 + 2 * Math.sin(s.time * 0.006)) * size;
+    ctx.globalAlpha = power * (few ? 0.26 : 0.17);
+    for (let i = 0; i < ring; i++) {
+        const q = i * _THIN_TAU / ring;
+        ctx.drawImage(shape.soft, x + Math.cos(q) * reach, y + Math.sin(q) * reach, w, h);
+    }
+    // the fire: the pose stretched upward and swaying gently, row by row, as it climbs off the body
+    const copies = few ? 2 : 3, rows = few ? 10 : 20, sh = shape.soft.height / rows;
+    for (let j = 0; j < copies; j++) {
+        const u = (s.time * 0.00095 + j / copies) % 1, tall = h * (1 + 0.30 * u), top = y + h * 0.76 - tall * 0.76 - (5 + 40 * u) * size;
+        ctx.globalAlpha = power * Math.sin(u * _THIN_PI) * 0.34;
+        for (let i = 0; i < rows; i++) {
+            const sway = Math.sin(s.time * 0.0055 - i * 0.36 + j * 2.1) * (2 + 11 * u) * (1 - i / rows) * size;
+            const y0 = Math.round(top + i * tall / rows), y1 = Math.round(top + (i + 1) * tall / rows);
+            ctx.drawImage(shape.soft, 0, i * sh, shape.soft.width, sh, x + sway, y0, w, y1 - y0);
+        }
+    }
+    // tapered tongues of flame breaking off the upper body and wings
+    for (let i = 0; i < pts.length; i += few ? 2 : 1) {
+        const p = pts[i], u = (s.time * (0.00105 + (i % 4) * 0.00012) + i * 0.37) % 1;
+        const lean = Math.sin(s.time * 0.0046 + i * 2.3), grow = size * p.size * (0.62 + u * 0.55);
+        ctx.globalAlpha = 1;
+        _thinBlit(ctx, s, 'auraTongue' + _thinAuraColour(s, p), p.x + lean * 8 * u * size, p.y - (8 + u * 40) * size, lean * 0.20, grow * (0.85 - u * 0.35), grow, power * Math.sin(u * _THIN_PI) * 0.62);
+    }
+    // thin threads of force curling upward, and embers carried with them
+    ctx.lineCap = 'round';
+    for (let i = 0; i < (few ? 3 : 7); i++) {
+        const p = pts[(i * 3 + 2) % pts.length], u = (s.time * 0.00052 + i * 0.29) % 1, turn = i % 2 ? 1 : -1;
+        const rise = (60 + 120 * u) * size;
+        ctx.strokeStyle = _thinIris(_thinAuraColour(s, p) / 4, 0.9);
+        ctx.lineWidth = 1.4; ctx.globalAlpha = power * Math.sin(u * _THIN_PI) * 0.60;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y);
+        ctx.bezierCurveTo(p.x + 48 * turn * size, p.y - rise * 0.3, p.x - 42 * turn * size, p.y - rise * 0.66, p.x + 16 * turn * size, p.y - rise);
+        ctx.stroke();
+    }
+    for (let i = 0; i < (few ? 8 : 22); i++) {
+        const p = pts[(i * 5 + 1) % pts.length], u = (s.time * (0.0006 + (i % 5) * 0.00009) + i * 0.173) % 1;
+        ctx.fillStyle = _thinIris(_thinAuraColour(s, p) / 4, 1);
+        ctx.globalAlpha = power * (1 - u) * 0.92;
+        ctx.beginPath(); ctx.arc(p.x + Math.sin(u * 7 + i) * 14 * size, p.y - u * 125 * size, (1 + (i % 3) * 0.6) * (1 - u * 0.5), 0, _THIN_TAU); ctx.fill();
+    }
+    ctx.restore();
+    _thinAuraMotes(ctx, s, false, power, few);
+}
+// The convergence takes the whole screen. under: dimmed sky, the great seal and drifting molecules
+function _thinUltLevel(v) {
+    if (v.phase !== 'alive' || v.act !== 'ult') return 0;
+    return _thinEase(_thinClamp(v.actMs / 320, 0, 1)) * _thinEase(_thinClamp((_thinArtLength(v) - v.actMs) / 520, 0, 1));
+}
+function _thinUltSky(ctx, s, v, g) {
+    const a = _thinUltLevel(v);
+    if (a <= 0.01) return;
+    const W = canvas.width, H = canvas.height, few = s.lowMob || g.reduced, big = Math.min(W, H) / 400;
+    ctx.save();
+    ctx.globalAlpha = a * 0.46; ctx.fillStyle = '#0b0220'; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const grow = big * (0.86 + 0.30 * _thinEase(_thinClamp(v.actMs / 900, 0, 1)));
+    _thinBlit(ctx, s, 'worldSeal', W * 0.5, H * 0.47, s.time * 0.00035, grow, grow, a * 0.58);
+    _thinBlit(ctx, s, 'worldSeal', W * 0.5, H * 0.47, -s.time * 0.00062, grow * 0.56, grow * 0.56, a * 0.40);
+    const rising = few ? 8 : 18;
+    for (let i = 0; i < rising; i++) {
+        const u = (s.time * (0.00022 + (i % 4) * 0.00005) + i * 0.137) % 1;
+        const x = W * ((i * 0.6180339) % 1), y = H * (1.06 - u * 1.15);
+        const size = 0.55 + (i % 4) * 0.22;
+        _thinBlit(ctx, s, 'hexMote' + (i % 3), x + Math.sin(u * 6 + i) * 26, y, i + s.time * 0.0009 * (i % 2 ? 1 : -1), size, size, a * Math.sin(u * _THIN_PI) * 0.85);
+    }
+    ctx.restore();
+}
+// The painted frame of the convergence, black where the fight shows so it can be added as light
+const _THIN_FRAME_SRC = 'assets/images/game/sigils/thin/convergence-frame.webp';
+let _thinFrameImg = null, _thinFrameCv = null;
+function _thinFrameLoad() {
+    if (_thinFrameImg || typeof Image === 'undefined') return;
+    _thinFrameImg = new Image();
+    _thinFrameImg.src = _THIN_FRAME_SRC;
+}
+// fitted to the screen once per size, turned a quarter when the screen is upright
+function _thinFrameFit(W, H) {
+    if (_thinFrameCv && _thinFrameCv.width === W && _thinFrameCv.height === H) return _thinFrameCv;
+    if (!_thinFrameImg || !_thinFrameImg.complete || !_thinFrameImg.naturalWidth) return null;
+    const cv = _thinFrameCv || (_thinFrameCv = document.createElement('canvas'));
+    cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    if (H > W) { c.translate(W, 0); c.rotate(Math.PI / 2); c.drawImage(_thinFrameImg, 0, 0, H, W); }
+    else c.drawImage(_thinFrameImg, 0, 0, W, H);
+    return cv;
+}
+// over: the frame closes in from outside the screen, breathes while the worlds converge, then draws back
+function _thinUltFrame(ctx, s, v, g) {
+    const a = _thinUltLevel(v);
+    if (a <= 0.01) return;
+    const W = canvas.width, H = canvas.height, cv = _thinFrameFit(W, H);
+    if (!cv) return;
+    const out = (1 - a) * Math.min(W, H) * 0.12;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = a * (g.reduced ? 0.9 : 0.90 + 0.10 * Math.sin(s.time * 0.007));
+    // only the four rim bands are copied, the black middle costs nothing
+    const bh = Math.round(H * 0.31), bw = Math.round(W * 0.31), mid = H - bh * 2;
+    ctx.drawImage(cv, 0, 0, W, bh, 0, -out, W, bh);
+    ctx.drawImage(cv, 0, H - bh, W, bh, 0, H - bh + out, W, bh);
+    ctx.drawImage(cv, 0, bh, bw, mid, -out, bh, bw, mid);
+    ctx.drawImage(cv, W - bw, bh, bw, mid, W - bw + out, bh, bw, mid);
+    ctx.restore();
+}
+
 function _thinDragon(ctx, s, v, g, alpha) {
     if (alpha <= 0) return;
     const sign = s.headFlip, side = s.side;
@@ -3695,6 +3934,7 @@ function _thinDragon(ctx, s, v, g, alpha) {
         _thinBlit(ctx, s, 'cloudDark', s.cx, s.cy, s.time * 0.001, s.scale * 4.2, s.scale * 3.1, 0.34 * fade);
     }
 
+    _thinPrismAura(ctx, s, v, g, fade);
     // Back orbiting crystal shards pass behind torso.
     _thinDrawOrbitShards(ctx, s, g, false, fade);
     _thinBreathMagic(ctx, s, v, g, false, fade);
@@ -3752,6 +3992,7 @@ function _thinDragon(ctx, s, v, g, alpha) {
     }
     ctx.restore();
 
+    if (s.auraPower > 0.02) _thinAuraMotes(ctx, s, true, s.auraPower, s.lowMob || g.reduced);
     // Front orbiting crystal shards pass cleanly in front of dragon.
     _thinDrawOrbitShards(ctx, s, g, true, fade);
     _thinBreathMagic(ctx, s, v, g, true, fade);
@@ -3773,6 +4014,100 @@ function _thinScreenGlass(ctx, s, a) {
     _thinBlit(ctx, s, 'glass', canvas.width * 0.5, canvas.height * 0.5, 0.13, canvas.width / 285, canvas.height / 285, a);
 }
 
+// A molecule of dark magic: atoms with black hearts and lit rims, held together by glowing bonds
+const _THIN_MOLECULES = [
+    { atoms: [[-13, -8, 6], [1, -15, 4], [15, -7, 6.5], [14, 9, 4], [0, 16, 5.5], [-14, 8, 4], [29, -15, 3.5]], bonds: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [2, 6]] },
+    { atoms: [[0, 0, 8], [-19, -12, 4.5], [20, -9, 5], [3, 21, 4.5], [34, -18, 3]], bonds: [[0, 1], [0, 2], [0, 3], [2, 4]] },
+    { atoms: [[-28, 8, 4], [-14, -7, 6], [2, 6, 5], [17, -8, 6.5], [31, 5, 3.5]], bonds: [[0, 1], [1, 2], [2, 3], [3, 4]] }
+];
+function _thinPaintDarkMolecule(c, seed) {
+    const rnd = k => _thinRandom(seed * 23.3 + k * 1.77), m = _THIN_MOLECULES[seed % _THIN_MOLECULES.length];
+    c.save(); c.lineCap = 'round';
+    // a dark bloom under the cluster and a broken rune circle around its heaviest atom
+    const bloom = c.createRadialGradient(0, 0, 4, 0, 0, 34);
+    bloom.addColorStop(0, 'rgba(12,0,26,0.72)'); bloom.addColorStop(0.55, 'rgba(104,28,180,0.34)'); bloom.addColorStop(1, 'rgba(104,28,180,0)');
+    c.fillStyle = bloom; c.beginPath(); c.arc(0, 0, 34, 0, _THIN_TAU); c.fill();
+    const [hx, hy, hr] = m.atoms.reduce((a, b) => b[2] > a[2] ? b : a), ring = hr * 2.5;
+    c.strokeStyle = 'rgba(230,188,255,0.78)'; c.lineWidth = 0.9;
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(hx, hy, ring, i * _THIN_TAU / 3 + seed, i * _THIN_TAU / 3 + seed + 1.35); c.stroke(); }
+    for (let i = 0; i < 9; i++) {
+        const q = i * _THIN_TAU / 9 + seed * 0.4, far = ring + 2 + (i % 3);
+        c.beginPath(); c.moveTo(hx + Math.cos(q) * ring, hy + Math.sin(q) * ring); c.lineTo(hx + Math.cos(q + 0.09) * far, hy + Math.sin(q + 0.09) * far); c.stroke();
+    }
+    for (const [w, style] of [[6, 'rgba(120,40,210,0.28)'], [1.5, 'rgba(212,156,255,0.88)']]) {
+        c.lineWidth = w; c.strokeStyle = style;
+        for (const [a, b] of m.bonds) { c.beginPath(); c.moveTo(m.atoms[a][0], m.atoms[a][1]); c.lineTo(m.atoms[b][0], m.atoms[b][1]); c.stroke(); }
+    }
+    m.atoms.forEach(([x, y, r], i) => {
+        const rim = i % 3 === 0 ? '255,110,196' : i % 3 === 1 ? '186,110,255' : '110,170,255';
+        const orb = c.createRadialGradient(x, y, 0, x, y, r * 1.9);
+        orb.addColorStop(0, '#07010f'); orb.addColorStop(0.36, '#2a0848'); orb.addColorStop(0.52, 'rgba(' + rim + ',0.96)'); orb.addColorStop(1, 'rgba(' + rim + ',0)');
+        c.fillStyle = orb; c.beginPath(); c.arc(x, y, r * 1.9, 0, _THIN_TAU); c.fill();
+        c.fillStyle = 'rgba(245,232,255,0.85)'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.35, Math.max(0.8, r * 0.16), 0, _THIN_TAU); c.fill();
+    });
+    for (let i = 0; i < 7; i++) {
+        c.fillStyle = i % 2 ? 'rgba(226,170,255,0.80)' : 'rgba(255,140,210,0.70)';
+        c.beginPath(); c.arc((rnd(i + 5) - 0.5) * 82, (rnd(i + 17) - 0.5) * 58, 0.7 + rnd(i + 29) * 1.4, 0, _THIN_TAU); c.fill();
+    }
+    c.restore();
+}
+// A wailing soul: a faint skull with a gaping jaw, its shroud torn into three ragged strands along -x
+function _thinPaintSoul(c, seed) {
+    const bend = seed ? -1 : 1;
+    const veil = c.createLinearGradient(-56, 0, 8, 0);
+    veil.addColorStop(0, 'rgba(90,50,170,0)'); veil.addColorStop(0.55, 'rgba(84,170,170,0.30)'); veil.addColorStop(1, 'rgba(196,244,226,0.70)');
+    c.fillStyle = veil;
+    for (const [off, len, w] of [[-7, 54, 5], [1, 40, 6], [7, 48, 4]]) {
+        c.beginPath(); c.moveTo(0, off - w);
+        c.quadraticCurveTo(-len * 0.45, off * 1.4 + 9 * bend, -len, off * 0.6 - 4 * bend);
+        c.quadraticCurveTo(-len * 0.5, off + 2 * bend, 0, off + w);
+        c.closePath(); c.fill();
+    }
+    c.fillStyle = 'rgba(206,238,224,0.78)';
+    c.beginPath(); c.moveTo(-6, -7);
+    c.bezierCurveTo(2, -14, 15, -10, 14, -2); c.lineTo(11, 1); c.lineTo(15, 5); c.lineTo(9, 7); c.lineTo(10, 12); c.lineTo(1, 9);
+    c.bezierCurveTo(-5, 8, -9, 2, -6, -7); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(10,2,22,0.95)';
+    c.beginPath(); c.moveTo(3, -6); c.lineTo(11, -4); c.lineTo(8, 0); c.lineTo(3, -1); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(9, 3); c.lineTo(13, 5); c.lineTo(8, 9); c.lineTo(4, 5); c.closePath(); c.fill();
+}
+// The necrotic air of the breath: dark molecules and drifting souls along the cone, heavier with each tier
+function _thinNecroBreath(ctx, s, mx, my, aim, halfRad, len, step, a, low) {
+    if (a <= 0.02) return;
+    const dx = Math.cos(aim), dy = Math.sin(aim), px = -dy, py = dx;
+    const size = step === 3 ? 1.35 : step === 2 ? 1.0 : 0.72;
+    const motes = (step === 3 ? 16 : step === 2 ? 10 : 6) >> (low ? 1 : 0);
+    for (let k = 0; k < motes; k++) {
+        const u = (k / motes + s.time * 0.00040 * (1 + (k % 3) * 0.22)) % 1, side = k % 2 ? 1 : -1;
+        const dist = 26 + len * u * 0.9, edge = 16 + dist * Math.tan(halfRad) * (0.56 + (k % 3) * 0.14);
+        const sc = size * (0.64 + u * 0.60);
+        _thinBlit(ctx, s, 'hexMote' + (k % 3), mx + dx * dist + px * side * edge, my + dy * dist + py * side * edge,
+            k * 1.9 + s.time * 0.0016 * side, sc, sc, a * 0.95 * Math.sin(u * _THIN_PI));
+    }
+    const souls = (step === 3 ? 9 : step === 2 ? 5 : 3) >> (low ? 1 : 0);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    for (let k = 0; k < souls; k++) {
+        const u = (k / souls + 0.37 + s.time * 0.00034) % 1, side = k % 2 ? -1 : 1;
+        const sway = Math.sin(u * _THIN_TAU * 1.6 + k * 1.9);
+        const dist = 40 + len * u * 0.86, edge = 24 + dist * Math.tan(halfRad) * (0.78 + 0.3 * sway);
+        const sc = size * (0.68 + u * 0.4);
+        _thinBlit(ctx, s, 'soulWisp' + (k % 2), mx + dx * dist + px * side * edge, my + dy * dist + py * side * edge,
+            aim + side * sway * 0.45, sc, sc, a * 0.70 * Math.sin(u * _THIN_PI));
+    }
+    ctx.restore();
+}
+// Four coloured streams fanned around the violet heart of the breath
+function _thinPrismStreams(ctx, s, mx, my, aim, halfRad, len, step, a) {
+    if (a <= 0.02) return;
+    const power = step === 3 ? 0.88 : step === 2 ? 0.56 : 0.38, thick = step === 3 ? 0.46 : step === 2 ? 0.34 : 0.26;
+    for (let i = 0; i < 4; i++) {
+        const lane = (i < 2 ? i - 2 : i - 1) * halfRad * 0.40;
+        const wave = Math.sin(s.time * 0.009 + i * 1.7);
+        const ang = aim + lane + wave * 0.045, reach = len * (0.92 + wave * 0.08) / 172;
+        _thinTexBlit(ctx, 'prism' + i, mx + Math.cos(ang) * 8, my + Math.sin(ang) * 8, ang, reach, thick * (1 + wave * 0.12), a * power);
+    }
+}
+
 // Texture-driven anime Breath renderer using vfx_fire_*, vfx_bolt_* and vfx_ring_*.
 function _thinDrawBreath(ctx, s, v, g) {
     const step = _thinClamp(v.step || 1, 1, 3);
@@ -3781,7 +4116,7 @@ function _thinDrawBreath(ctx, s, v, g) {
     const t = v.actMs, mx = v.mx, my = v.my, aim = v.aim;
     const dx = Math.cos(aim), dy = Math.sin(aim);
     const px = -dy, py = dx;
-    const tierScale = step === 3 ? 1.48 : (step === 2 ? 1.14 : 0.83);
+    const tierScale = step === 3 ? 1.95 : (step === 2 ? 1.14 : 0.83);
     const low = s.lowMob || g.reduced;
 
     // Layer 1: Telegraph (energy gathers into mouth with ring_1 contracting and fire buds swirling).
@@ -3798,13 +4133,19 @@ function _thinDrawBreath(ctx, s, v, g) {
         _thinTexBlit(ctx, 'fire6R', mx, my, aim + Math.sin(s.time * 0.02) * 0.14, fireS, fireS * 0.82, 0.58 * u);
         _thinTexBlit(ctx, 'novaCoreClean', mx, my, -s.time * 0.01, (0.18 + e * 0.34) * tierScale, (0.18 + e * 0.34) * tierScale, 0.65 * u);
         ctx.restore();
+        const pulled = low ? step + 1 : step * 3;
+        for (let k = 0; k < pulled; k++) {
+            const around = k / pulled * _THIN_TAU + s.time * 0.0022, far = (1 - ((e + k * 0.13) % 1)) * 95 * tierScale + 22;
+            _thinBlit(ctx, s, 'soulWisp' + (k % 2), mx + Math.cos(around) * far, my + Math.sin(around) * far, around + _THIN_PI, 0.8, 0.8, u * 0.9);
+            _thinBlit(ctx, s, 'hexMote' + (k % 3), mx + Math.cos(around + 0.5) * far * 0.6, my + Math.sin(around + 0.5) * far * 0.6, around * 2, e * 0.36 * tierScale, e * 0.36 * tierScale, u * 0.9);
+        }
         return;
     }
 
     const active = t <= stop;
     const afterU = active ? 0 : _thinClamp((t - stop) / Math.max(1, dur - stop), 0, 1);
     const beamFade = active ? 1 : (1 - _thinEase(afterU));
-    const maxLen = Math.min(canvas.width * (step === 3 ? 0.54 : 0.44), 720);
+    const maxLen = step === 3 ? Math.min(Math.max(canvas.width, canvas.height) * 0.80, 1150) : Math.min(canvas.width * 0.44, 720);
     const fireBaseKeys = ['fire1R', 'fire2R', 'fire4R', 'fire6R'];
     const fireTintKeys = ['fire1Blue', 'fire2Rose', 'fire4Blue', 'fire6Rose'];
 
@@ -3844,7 +4185,7 @@ function _thinDrawBreath(ctx, s, v, g) {
         const sc = _thinMix(bp.s0, bp.s1, _thinEase(u)) * 0.84;
         const a = edgeFade * sxEdge * beamFade;
         if (a <= 0.01) continue;
-        _thinTexBlit(ctx, fireTintKeys[bp.kind], bp.x, bp.y, bp.rot, sc * 0.90, sc * (step===3?0.86:0.72), a * 0.34);
+        _thinTexBlit(ctx, fireTintKeys[bp.kind], bp.x, bp.y, bp.rot, sc * 0.90, sc * (step===3?0.86:0.72), a * (step===3?0.24:0.34));
     }
 
     // Continuous sleek glowing inner core spine + twin helical spiral ribbons around cone.
@@ -3852,13 +4193,14 @@ function _thinDrawBreath(ctx, s, v, g) {
         const outU = _thinEase((t - wind) / 110);
         const spineLen = maxLen * (active ? outU : 1);
         _thinTexBlit(ctx, 'novaCoreClean', mx - dx * 4, my - dy * 4, s.time * 0.015, 0.22 * tierScale, 0.22 * tierScale, beamFade * 0.80);
-        _thinBlit(ctx, s, 'flameCore', mx - dx * 6, my - dy * 6, aim, (spineLen / 215) * 0.96, (step===1?0.62:step===2?0.93:1.30) * (0.97 + Math.sin(s.time * 0.012) * 0.03), beamFade * 0.88);
+        _thinBlit(ctx, s, 'flameCore', mx - dx * 6, my - dy * 6, aim, (spineLen / 215) * 0.96, (step===1?0.62:step===2?0.93:1.55) * (0.97 + Math.sin(s.time * 0.012) * 0.03), beamFade * (step === 3 ? 0.56 : 0.88));
         // Twin smooth helical violet ribbons wrapping visibly around central beam without blocking enemies.
         if (!g.reduced) {
             const segs = s.lowMob ? 40 : 64;
             ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-            for (let strand = 0; strand < 2; strand++) {
-                const ph0 = strand * _THIN_PI - s.time * 0.012;
+            const strands = step === 3 ? 4 : 2;
+            for (let strand = 0; strand < strands; strand++) {
+                const ph0 = strand * _THIN_TAU / strands - s.time * 0.012;
                 ctx.beginPath();
                 for (let k = 0; k <= segs; k++) {
                     const u = k / segs;
@@ -3868,12 +4210,13 @@ function _thinDrawBreath(ctx, s, v, g) {
                     const sx = mx + dx * dist + px * off, sy = my + dy * dist + py * off;
                     if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
                 }
-                ctx.strokeStyle = strand === 0 ? 'rgba(174,116,255,0.68)' : 'rgba(124,70,224,0.60)';
-                ctx.lineWidth = (strand === 0 ? 6.2 : 4.8) * tierScale;
+                ctx.strokeStyle = step === 3 ? ['rgba(255,96,170,0.70)', 'rgba(220,84,240,0.66)', 'rgba(86,128,255,0.68)', 'rgba(70,226,240,0.62)'][strand]
+                    : strand === 0 ? 'rgba(174,116,255,0.68)' : 'rgba(124,70,224,0.60)';
+                ctx.lineWidth = (strand === 0 ? 6.2 : 4.8) * (step === 3 ? 1.35 : tierScale);
                 ctx.globalAlpha = beamFade * 0.88;
                 ctx.stroke();
                 ctx.strokeStyle = 'rgba(247,240,255,0.84)';
-                ctx.lineWidth = 2.0 * tierScale;
+                ctx.lineWidth = 2.0 * (step === 3 ? 1.2 : tierScale);
                 ctx.stroke();
             }
             ctx.globalAlpha = 1;
@@ -3917,6 +4260,18 @@ function _thinDrawBreath(ctx, s, v, g) {
             }
         }
     }
+
+    ctx.restore(); ctx.save();
+    _thinPrismStreams(ctx, s, mx, my, aim, halfRad, maxLen * _thinEase((t - wind) / 160), step, beamFade);
+    _thinNecroBreath(ctx, s, mx, my, aim, halfRad, maxLen * _thinEase((t - wind) / 150), step, beamFade, low);
+    // the strongest breath wears a crown of orbiting molecules around the jaws
+    if (step === 3) for (let k = 0; k < (low ? 6 : 12); k++) {
+        const around = k / (low ? 6 : 12) * _THIN_TAU + s.time * 0.0011;
+        if (Math.cos(around - aim) > 0.55) continue;
+        const sc = 0.56 + 0.14 * Math.sin(k * 2.7 + s.time * 0.006), far = 58 + 14 * (k % 3);
+        _thinBlit(ctx, s, 'hexMote' + (k % 3), mx + Math.cos(around) * far, my + Math.sin(around) * far, around * 1.7, sc, sc, beamFade * 0.92);
+    }
+    ctx.restore(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
 
     // Single localized discharge flare with a smooth decay.
     if (t >= wind && t < wind + 120) {
@@ -4281,6 +4636,8 @@ function _thinFxDrawUnder(ctx) {
     const g = _thinGfx(), t = v.phaseMs; s.low = g.lvl >= 3 || g.reduced; s.lowMob = _thinIsMob(g);
     const W = canvas.width, H = canvas.height;
     const useHalf = W >= 640 && s.fxCv.width === Math.ceil(W * 0.5) && s.fxCv.height === Math.ceil(H * 0.5);
+    _thinFrameLoad();
+    _thinUltSky(ctx, s, v, g);
     if (v.phase === 'alive' || v.phase === 'nova') {
         if (v.phase === 'alive' && !g.reduced) {
             const sc = s.scale;
@@ -4639,6 +4996,7 @@ function _thinFxDrawOver(ctx) {
     if (v.phase === 'alive' && v.act !== 'claw' && v.act !== 'breath') {
         ctx.save(); ctx.globalAlpha *= g.bright ?? 1; _thinArts(ctx, s, v, g); ctx.restore();
     }
+    _thinUltFrame(ctx, s, v, g);
     if (v.phase === 'spawn' || v.phase === 'nova' || v.phase === 'rebirth') {
         const reb = v.phase === 'rebirth', nova = v.phase === 'nova';
         const p = reb ? v.rebirth : nova ? _thinClamp(t / _THIN_NOVA_MS, 0, 1) : _thinClamp(t / _THIN_SPAWN_MS, 0, 1);

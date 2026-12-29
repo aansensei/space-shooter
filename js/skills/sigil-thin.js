@@ -70,7 +70,7 @@ function _thinMAlive() { return !!_thinM && (window._thinView.phase === 'spawn' 
 function _thinMColor() { return '#8B5CF6'; }
 function _thinMMaxHp() { return THIN_MAX_HP; }
 function _thinMSize() { return (canvas.width < 600 ? Math.min(160, canvas.width * 0.42) : 265) * THIN_SIZE_MULT; }
-const THIN_SFX_VARIANTS = { claw: 3, wing: 3, hit: 3, shard: 3, idle: 2 };
+const THIN_SFX_VARIANTS = { claw: 3, wing: 3, hit: 3, shard: 3, idle: 2, purr: 2 };
 // shortest time between two plays of the same sound, for events that can fire many times a second
 const THIN_SFX_GAP = { hit: 90, shard: 60, rend: 320, cost: 400, soul: 700, link: 400, turn: 1500 };
 const _thinSfxLast = {};
@@ -81,6 +81,21 @@ function _thinMSfx(name, x, y) {
     _thinSfxLast[name] = now;
     const n = THIN_SFX_VARIANTS[name];
     window.AudioMgr.playSfxAt('thin-' + name + (n ? '-' + (1 + Math.floor(Math.random() * n)) : ''), x, y);
+}
+// The living dragon rumbles as it flies, in combat too, and now and then throws back its head and roars
+function _thinMVoice(v) {
+    const m = _thinM;
+    if (m.roarAt === undefined) { m.roarAt = m.clock + 14000 + Math.random() * 8000; m.purrAt = m.clock + 2500; }
+    if (v.act === 'ult') return;
+    if (m.clock >= m.roarAt) {
+        _thinMSfx('growl', v.x, v.y);
+        m.roarAt = m.clock + 22000 + Math.random() * 12000;
+        m.purrAt = m.clock + 4500;
+        m.idleSfxAt = m.clock + 4500;
+    } else if (m.clock >= m.purrAt && v.act !== 'breath') {
+        _thinMSfx('purr', v.x, v.y);
+        m.purrAt = m.clock + 3600 + Math.random() * 2400;
+    }
 }
 function _thinMEvent(type, x, y, x2, y2) { if (typeof _thinFxEvent === 'function') _thinFxEvent(type, x, y, x2, y2); }
 function _thinMLocalStop(ms) {
@@ -740,6 +755,7 @@ function _thinMNova() {
     _thinM.hit = 0; _thinM.lock = null; _thinM.souls.length = 0;
     window._thinReady = false;
     _thinMSfx('nova', v.x, v.y);
+    _thinMSfx('death', v.x, v.y);
 }
 
 // Smooth curved steering with frame-rate independent damping and banking turn radius.
@@ -1170,6 +1186,7 @@ function _thinMUpdate(dt) {
             if (typeof _thinFxUpdate === 'function') _thinFxUpdate(dt);
             return;
         }
+        _thinMVoice(v);
         if (m.health <= 0 && v.act === 'idle') {
             _thinMNova();
         } else if (v.act !== 'idle') {
@@ -1183,12 +1200,7 @@ function _thinMUpdate(dt) {
                 if (m.sfxFace !== undefined) _thinMSfx('turn', v.x, v.y);
                 m.sfxFace = v.faceGoal;
             }
-            if (m.clock >= (m.growlAt || 0)) {
-                if (m.growlAt) _thinMSfx('growl', v.x, v.y);
-                m.growlAt = m.clock + 9000 + Math.random() * 6000;
-                m.idleSfxAt = m.clock + 2600;
-            }
-            // resting breaths while nothing else is going on, held back while a growl is playing
+            // resting breaths while nothing else is going on
             if (m.clock >= (m.idleSfxAt || 0)) {
                 m.idleSfxAt = m.clock + 3400 + Math.random() * 1600;
                 _thinMSfx('idle', v.x, v.y);

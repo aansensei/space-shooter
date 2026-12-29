@@ -768,7 +768,7 @@
         'mui-blade-launch': 0.65, 'mui-iron-block': 0.85, 'mui-legion-end': 0.85,
         'mui-qi-ready': 0.75, 'mui-root-bind': 0.80, 'mui-blade-hit': 0.60,
         'mui-pool-echo': 0.70,
-        'thin-claw-1': 1, 'thin-claw-2': 1, 'thin-claw-3': 1, 'thin-breath-1': 1, 'thin-breath-2': 1, 'thin-breath-3': 1, 'thin-tail': 1, 'thin-dive': 1, 'thin-rain': 0.95, 'thin-lock': 1, 'thin-ult': 1, 'thin-nova': 1, 'thin-spawn': 1, 'thin-qi-ready': 1, 'thin-counter': 0.75, 'thin-wing-1': 0.65, 'thin-wing-2': 0.65, 'thin-wing-3': 0.65, 'thin-hit-1': 0.7, 'thin-hit-2': 0.7, 'thin-hit-3': 0.7, 'thin-shard-1': 0.48, 'thin-shard-2': 0.48, 'thin-shard-3': 0.48, 'thin-echo': 0.7, 'thin-rend': 0.55, 'thin-cost': 0.6, 'thin-soul': 0.55, 'thin-link': 0.55, 'thin-save': 1, 'thin-turn': 0.5, 'thin-growl': 0.75, 'thin-low': 0.8, 'thin-egg-beat': 0.7, 'thin-egg-crack': 0.9, 'thin-idle-1': 0.6, 'thin-idle-2': 0.6,
+        'thin-claw-1': 1, 'thin-claw-2': 1, 'thin-claw-3': 1, 'thin-breath-1': 1, 'thin-breath-2': 1, 'thin-breath-3': 1, 'thin-tail': 1, 'thin-dive': 1, 'thin-rain': 0.95, 'thin-lock': 1, 'thin-ult': 1, 'thin-nova': 1, 'thin-spawn': 1, 'thin-growl': 1, 'thin-death': 1, 'thin-purr-1': 0.9, 'thin-purr-2': 0.9, 'thin-qi-ready': 1, 'thin-counter': 0.75, 'thin-wing-1': 0.65, 'thin-wing-2': 0.65, 'thin-wing-3': 0.65, 'thin-hit-1': 0.7, 'thin-hit-2': 0.7, 'thin-hit-3': 0.7, 'thin-shard-1': 0.48, 'thin-shard-2': 0.48, 'thin-shard-3': 0.48, 'thin-echo': 0.7, 'thin-rend': 0.55, 'thin-cost': 0.6, 'thin-soul': 0.55, 'thin-link': 0.55, 'thin-save': 1, 'thin-turn': 0.5,  'thin-low': 0.8, 'thin-egg-beat': 0.7, 'thin-egg-crack': 0.9, 'thin-idle-1': 0.6, 'thin-idle-2': 0.6,
         // the zodiac cries: Mui's horn call when the Legion bursts, Ty's hiss when the Serpent Array opens
         'mui-warden-cry': 0.90, 'ty-serpent-cry': 0.90,
     };
@@ -788,6 +788,8 @@
         'leviathan-death-roar', 'goliath-death-roar', 'egregor-death-roar', 'uriel-death-roar',
         'goliath-death', 'goliath-spawn', 'goliath-transform', 'goliath-unbroken-wave',
         'thaelis-fall', 'thaelis-slain',
+        // the dragon's great roar and death cry
+        'thin-growl', 'thin-death',
     ]);
     function _distanceGain(x, y) {
         if (typeof player === 'undefined' || typeof canvas === 'undefined') return 1;
@@ -2174,6 +2176,9 @@
         _makePool('thin-save', 'assets/audio/sfx/sigils/thin-save.mp3', 1, false, true);
         _makePool('thin-turn', 'assets/audio/sfx/sigils/thin-turn.mp3', 1, false, true);
         _makePool('thin-growl', 'assets/audio/sfx/sigils/thin-growl.mp3', 1, false, true);
+        _makePool('thin-death', 'assets/audio/sfx/sigils/thin-death.mp3', 1, false, true);
+        _makePool('thin-purr-1', 'assets/audio/sfx/sigils/thin-purr-1.mp3', 1, false, true);
+        _makePool('thin-purr-2', 'assets/audio/sfx/sigils/thin-purr-2.mp3', 1, false, true);
         _makePool('thin-low', 'assets/audio/sfx/sigils/thin-low.mp3', 1, false, true);
         _makePool('thin-egg-beat', 'assets/audio/sfx/sigils/thin-egg-beat.mp3', 1, false, true);
         _makePool('thin-egg-crack', 'assets/audio/sfx/sigils/thin-egg-crack.mp3', 1, false, true);

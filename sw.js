@@ -5,7 +5,7 @@
 //
 // One cache, versioned by CACHE_NAME. Bump the version string whenever the
 // CORE_FILES list changes so old clients pick up the new set on next visit.
-const CACHE_VERSION = 'v820';
+const CACHE_VERSION = 'v821';
 const CACHE_NAME = 'pisces-cache-' + CACHE_VERSION;
 
 // App shell: everything needed for the game to boot and run at all.
@@ -351,6 +351,7 @@ const CORE_FILES = [
     'assets/images/game/icons/goliath-silence-debuff.webp',
     'assets/images/game/icons/soul-reaver-debuff.webp',
     'assets/images/game/sigils/mui/mui-meter-frame.webp',
+    'assets/images/game/sigils/thin/convergence-frame.webp',
     'assets/images/game/sigils/mui/mui-array-drum.webp',
     'assets/images/game/weapons/6-duong-dao.webp',
     'assets/images/game/weapons/7-thuong.webp',
@@ -392,6 +393,9 @@ const CORE_FILES = [
     'assets/audio/sfx/sigils/thin-save.mp3',
     'assets/audio/sfx/sigils/thin-turn.mp3',
     'assets/audio/sfx/sigils/thin-growl.mp3',
+    'assets/audio/sfx/sigils/thin-death.mp3',
+    'assets/audio/sfx/sigils/thin-purr-1.mp3',
+    'assets/audio/sfx/sigils/thin-purr-2.mp3',
     'assets/audio/sfx/sigils/thin-low.mp3',
     'assets/audio/sfx/sigils/thin-egg-beat.mp3',
     'assets/audio/sfx/sigils/thin-egg-crack.mp3',
