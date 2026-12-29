@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        island: [1, 2, 3, 4, 5, 6, 7, 8]
+        variant: [song, nhanh, lai, rong]
+        island: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,14 +24,15 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1.65.1
       - run: npx playwright install --with-deps chromium
-      - run: node misc/rl-bot/train.cjs 40 24 4
+      - run: node misc/rl-bot/train.cjs 80 24 4
         env:
+          VARIANT: ${{ matrix.variant }}
           ISLAND: ${{ matrix.island }}
-          BUDGET_MIN: 120
+          BUDGET_MIN: 140
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: island-${{ matrix.island }}
+          name: island-${{ matrix.variant }}-${{ matrix.island }}
           path: misc/rl-bot/policy.json
 
   pick:
@@ -53,18 +55,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: best-policy
-          path: misc/rl-bot/policy.json
+          path: misc/rl-bot/policy-*.json
 
   dragon:
     needs: pick
     if: ${{ !cancelled() && needs.pick.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        pilot: [hand, trained]
-        seed: [9001, 9002, 9003, 9004, 9005, 9006]
+        pilot: [hand, song, nhanh, lai, rong]
+        seed: [9001, 9002, 9003, 9004]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -9,9 +9,9 @@ const CHROME = process.env.CHROME_PATH || undefined;
 
 // name, hand tuned value, lowest, highest
 const PARAMS = [
-    ['dangerW', 10, 1, 40], ['aimW', 0.0035, 0, 0.02], ['travelW', 0.0006, 0, 0.004], ['margin', 28, 4, 80],
-    ['marginPerLoss', 3, 0, 10], ['urgency', 14, 4, 50], ['bossBias', 220, 0, 600], ['centerW', 0, 0, 0.004],
-    ['shiftAt', 0.9, 0.2, 4], ['teleportAt', 3, 0.8, 8], ['minForD', 1, 1, 8], ['minForF', 1, 1, 8]
+    ['dangerW', 10, 1, 40], ['aimW', 0.0035, 0, 0.012], ['travelW', 0.0006, 0, 0.004], ['margin', 28, 4, 80],
+    ['marginPerLoss', 3, 0, 10], ['urgency', 14, 4, 50], ['bossBias', 220, 0, 450], ['centerW', 0, 0, 0.002],
+    ['shiftAt', 0.9, 0.2, 4], ['teleportAt', 3, 0.8, 5], ['minForD', 1, 1, 6], ['minForF', 1, 1, 6]
 ];
 const BASE = PARAMS.map(p => p[1]);
 const PLAN = [{ afterWave: 0, sigil: 'thin' }, { afterWave: 6, sigil: 'sagittarius' }, { afterWave: 10, sigil: 'pisces' }];
@@ -37,7 +37,7 @@ async function launch(url) {
     return { browser, page, errs, marks };
 }
 
-function episode({ theta, names, plan, seed, maxSec, live, speed }) {
+function episode({ theta, names, plan, seed, maxSec, live, speed, startLives }) {
     return (async () => {
         const P = Object.fromEntries(names.map((n, i) => [n, theta[i]]));
         if (!live) { window.__sim = true; await new Promise(r => setTimeout(r, 60)); window.AudioMgr = null; }
@@ -57,6 +57,8 @@ function episode({ theta, names, plan, seed, maxSec, live, speed }) {
         const prep = window._prepareGameMode; window._prepareGameMode = undefined;
         startGame();
         window._prepareGameMode = prep;
+        const baseLives = startLives || START_LIVES;
+        lives = baseLives;
         window._sigilPicker = null; window._sigilPool = []; window._playerSigils = [];
         _wavePhase = 'rest'; _waveRestTimer = 0;
         if (!live) for (const k of ['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'drawImage']) ctx[k] = () => {};
@@ -90,7 +92,7 @@ function episode({ theta, names, plan, seed, maxSec, live, speed }) {
         const pilot = () => {
             if (gameState !== 'playing' || gamePaused) return;
             const frames = lastTick ? Math.max(1, Math.min(12, (now - lastTick) / 16.667)) : 1; lastTick = now;
-            const lost = Math.max(0, START_LIVES - lives), margin = P.margin + lost * P.marginPerLoss;
+            const lost = Math.max(0, baseLives - lives), margin = P.margin + lost * P.marginPerLoss;
             if (now - skillsAt >= 150) {
                 skillsAt = now;
                 const foes = enemies.filter(e => !e.type.startsWith('enemy_bullet') && e.type !== 'abyssal_chain' && e.type !== 'veilshroud_echo' && !e.inCoronation).length;
@@ -176,7 +178,7 @@ function episode({ theta, names, plan, seed, maxSec, live, speed }) {
             if (_waveNumber !== wave) { wave = _waveNumber; marks.push([wave, Math.round((now - t0) / 1000), lives]); console.log('WAVE ' + JSON.stringify([wave, Math.round((now - t0) / 1000), lives, dragonDeaths])); }
             if (lives <= 0) { over = true; break; }
         }
-        return { dragonDeaths, wave, sec: Math.round((now - t0) / 1000), lives, livesLost, over, granted, marks, state: gameState, wall: Math.round((Date.now() - wall) / 1000) };
+        return { dragonDeaths, wave, sec: Math.round((now - t0) / 1000), lives, livesLost, over, granted, marks, state: gameState, kills: window._matchStats.killsTotal, wall: Math.round((Date.now() - wall) / 1000) };
     })();
 }
 
@@ -191,7 +193,7 @@ async function run(url, job) {
         return r;
     } catch (e) {
         const last = handle && handle.marks[handle.marks.length - 1];
-        return { fail: String(e.message).slice(0, 200), wave: last ? last[0] : 0, sec: last ? last[1] : 0, lives: last ? last[2] : 0, dragonDeaths: last ? last[3] : 0, livesLost: 0 };
+        return { fail: String(e.message).slice(0, 200), wave: last ? last[0] : 0, sec: last ? last[1] : 0, lives: last ? last[2] : 0, dragonDeaths: last ? last[3] : 0, livesLost: 0, kills: 0 };
     }
     finally { if (handle) await handle.browser.close().catch(() => {}); }
 }
