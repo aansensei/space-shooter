@@ -602,12 +602,13 @@ function _thinMStart(act, step, force) {
     }
     v.aim = Math.atan2(ty - v.my, tx - v.mx);
     if (act === 'beam') {
-        const dense = _thinMDensest(foes, 260) || target, cx = dense ? dense.x : tx, cy = dense ? dense.y : ty;
+        const dense = foes.find(e => _thinMRank(e) >= 3) || _thinMDensest(foes, 260) || target, cx = dense ? dense.x : tx, cy = dense ? dense.y : ty;
         const onRight = cx >= W * 0.5;
         const side = W < H ? 0.29 : 0.22;
         m.beamGoal = { x: W * (onRight ? side : 1 - side), y: H * 0.29 };
-        // a fixed fan ahead of the head, from just above level to just past straight down, so the lance never leaves backwards
+        // the fan stays ahead of the head so the lance never leaves backwards, and follows the mark while charging
         const mid = onRight ? THIN_BEAM.arc / 2 - 0.2 : Math.PI - THIN_BEAM.arc / 2 + 0.2;
+        m.beamMark = dense;
         // the thick pack picks the side, and every second cast sweeps the other way round
         m.beamDir = -m.beamDir || 1;
         m.beamHit = new Set();
@@ -780,6 +781,16 @@ function _thinMBreathTest(mx, my, aim, half) {
 }
 
 // everything the lance passed over between two angles, widened by its thickness and the target's size
+// The fan starts just above level and tips higher when the mark is above the mouth, so a boss up top is not swept under
+function _thinMBeamLift(v) {
+    const m = _thinM, b = v.beam, mark = m.beamMark;
+    if (!mark || mark.hp <= 0) return;
+    const onRight = v.faceGoal > 0, ahead = Math.max(1, (mark.x - v.mx) * v.faceGoal);
+    const top = Math.max(-0.95, Math.min(-0.2, Math.atan2(mark.y - v.my, ahead) - 0.1));
+    const mid = onRight ? top + THIN_BEAM.arc / 2 : Math.PI - top - THIN_BEAM.arc / 2;
+    b.from = mid - m.beamDir * THIN_BEAM.arc / 2; b.to = mid + m.beamDir * THIN_BEAM.arc / 2;
+}
+
 function _thinMSweepTest(mx, my, a0, a1, half) {
     const mid = (a0 + a1) / 2, span = Math.abs(a1 - a0) / 2;
     return e => {
@@ -951,7 +962,9 @@ function _thinMAdvanceArt(dt) {
         const b = v.beam, sec = Math.min(0.05, dt / 1000);
         const aimBefore = prevT < THIN_BEAM.charge ? b.from : v.aim;
         if (t < THIN_BEAM.charge) {
-            b.stage = 'charge'; b.charge = v.breathCharge = t / THIN_BEAM.charge; v.aim = b.from;
+            b.stage = 'charge'; b.charge = v.breathCharge = t / THIN_BEAM.charge;
+            _thinMBeamLift(v);
+            v.aim = b.from;
             v.effort = 0.5 + b.charge * 0.4;
             // glides in and stops on the firing spot without circling past it
             const ease = 1 - Math.exp(-sec * 8);
