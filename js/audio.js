@@ -1565,7 +1565,7 @@
         const p = state.pool[key];
         if (!p) return;
         // the dragon's large calls also play at full level wherever it flies
-        const cue = BOSS_CUE_SFX.has(key) || /^thin-(claw|breath|tail|dive|rain|ult|nova|spawn|qi|growl|idle|wing|save)/.test(key);
+        const cue = BOSS_CUE_SFX.has(key) || /^thin-(claw|breath|beam|tail|dive|rain|lock|counter|ult|nova|spawn|qi|growl|idle|wing|save|low|egg-crack)/.test(key);
         let g = sfxGain(key) * (cue ? 1 : _distanceGain(x, y));
         if (key.startsWith('march-')) g = Math.min(g, MARCH_MAX_GAIN);
         if (g <= 0.005) return;
