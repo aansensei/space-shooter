@@ -24,7 +24,7 @@ const THIN_DMG = {
     prismBreakAoE: [18, 0.045],
     ultDash: [18, 0.045],
     ultSlam: [42, 0.12],
-    beam: [60, 0.16],
+    beam: [72, 0.19],
     novaBlast: [45, 0.14],
     novaShard: [4, 0.01],
     rend: [1.5, 0.004],
@@ -39,7 +39,7 @@ const THIN_MIN_SPEED = 140, THIN_MAX_TURN_RAD = 2.65;
 const THIN_ARTS = {
     claw: [800, 800, 0.005], breath: [1500, 3800, 0.010], tail: [900, 14500, 0.0065],
     dive: [2000, 15000, 0.0075], rain: [1800, 1500, 0.009], lock: [1700, 15500, 0.009],
-    ult: [3200, 0, 0.0375], beam: [4400, 17000, 0.025]
+    ult: [4000, 0, 0.0375], beam: [4400, 17000, 0.025]
 };
 const THIN_BREATH = [
     [1500, 350, 1200, 22, 0.010],
@@ -53,6 +53,8 @@ const THIN_REST_MS = 500;
 const THIN_TEAR = { ms: 5000, slow: 0.4 };
 const THIN_DASH_START = [300, 850, 1400];
 const THIN_ULT_START = [500, 500 + 1400 / 3, 500 + 2800 / 3];
+const THIN_ULT_SLAM = 3100, THIN_ULT_MARKS = [733, 1200, 1667, THIN_ULT_SLAM];
+const THIN_ULT_STORM = [1900, 2000, 2100, 2200, 2300, 2380, 2460, 2540, 2620];
 const THIN_WINDOW_SLOTS = 20, THIN_WINDOW_STEP_MS = 50;
 let _thinM = null;
 window._thinView = {
@@ -62,7 +64,7 @@ window._thinView = {
     aim: 0, mx: 0, my: 0, px: 0, py: 0, tx: 0, ty: 0,
     chestX: 0, chestY: 0, tailX: 0, tailY: 0, clawLX: 0, clawLY: 0, clawRX: 0, clawRY: 0,
     hp: 1, hpGhost: 1, qi: 0, ultReady: false, ultAutoLeft: 0, primeval: false,
-    rebirth: 0, rebirthLeftMs: 0, paths: [], area: { x: 0, y: 0, r: 0 },
+    rebirth: 0, rebirthLeftMs: 0, paths: [], ult: null, area: { x: 0, y: 0, r: 0 },
     headTilt: 0, idleMode: 'patrol3d', effort: 0.40, wingBeat: 0,
     rollSpin: 0, rollSpinRate: 0, forceYaw: null, forcePitch: null, forceRoll: null,
     reflections: [], souls: [], links: [], bonesReady: false, breathCharge: 0,
@@ -151,7 +153,7 @@ function _thinMReset() {
     v.phase = 'off'; v.phaseMs = 0; v.act = 'idle'; v.actMs = 0;
     v.hp = 1; v.hpGhost = 1; v.qi = 0; v.ultReady = false; v.ultAutoLeft = 0;
     v.primeval = false; v.rebirth = 0; v.rebirthLeftMs = 0;
-    v.paths.length = 0; v.reflections.length = 0; v.souls.length = 0; v.links.length = 0;
+    v.paths.length = 0; v.ult = null; v.reflections.length = 0; v.souls.length = 0; v.links.length = 0;
     v.headTilt = 0; v.vx = 160; v.vy = 0; v.vz = 0; v.ax = 0; v.ay = 0; v.az = 0; v.z = 0;
     v.rollSpin = 0; v.rollSpinRate = 0; v.forceYaw = null; v.forcePitch = null; v.forceRoll = null;
     v.bonesReady = false; v.breathCharge = 0; v.hitStopMs = 0; v.recoilX = 0; v.recoilY = 0;
@@ -186,7 +188,7 @@ function _thinMSpawn() {
     v.chestX = sx; v.chestY = sy; v.mx = sx + 80; v.my = sy - 16; v.tailX = sx - 160; v.tailY = sy;
     v.vx = 175; v.vy = -12; v.vz = 40; v.ax = 0; v.ay = 0; v.az = 0;
     v.dir = 1; v.faceGoal = 1; v.size = _thinMSize(); v.rebirth = 0; v.rebirthLeftMs = 0;
-    v.paths.length = 0; v.headTilt = 0; v.idleMode = 'patrol3d'; v.effort = 0.45;
+    v.paths.length = 0; v.ult = null; v.headTilt = 0; v.idleMode = 'patrol3d'; v.effort = 0.45;
     v.rollSpin = 0; v.rollSpinRate = 0; v.forceYaw = null; v.forcePitch = null; v.forceRoll = null;
     v.reflections = _thinM.reflections; v.souls = _thinM.souls; v.links = _thinM.links;
     v.bonesReady = false; v.breathCharge = 0; v.divePortal = -1; v.hitStopMs = 0; v.recoilX = 0; v.recoilY = 0;
@@ -711,6 +713,8 @@ function _thinMStart(act, step, force) {
             v.paths.push(p);
         }
     }
+    if (act === 'ult') v.ult = _thinMUltInit(foes, W, H);
+    else v.ult = null;
     if (act === 'lock') {
         let best = target;
         for (let i = 0; i < foes.length; i++) if (!best || foes[i].hp > best.hp) best = foes[i];
@@ -869,6 +873,106 @@ function _thinMSteer3D(v, tx, ty, tz, dt, targetSpd, accel, softClamp) {
         if (v.y < minY) { v.y = minY; if (v.vy < 0) v.vy *= 0.2; }
         if (v.y > maxY) { v.y = maxY; if (v.vy > 0) v.vy *= 0.2; }
     }
+}
+
+
+function _thinMUltPriority(a, b) {
+    return _thinMRank(b) - _thinMRank(a) || (b.maxHp || b.hp) - (a.maxHp || a.hp) || b.hp - a.hp;
+}
+function _thinMUltPrimary(foes) {
+    let best = null;
+    for (let i = 0; i < foes.length; i++) {
+        const e = foes[i];
+        if (e.hp > 0 && !e._markedForDeath && _thinMRank(e) >= 3 && (!best || _thinMUltPriority(e, best) < 0)) best = e;
+    }
+    return best || _thinMDensest(foes, 200);
+}
+function _thinMUltInit(foes, W, H) {
+    const main = _thinMUltPrimary(foes);
+    return { main, x: main ? main.x : W * 0.5, y: main ? main.y : H * 0.5, cuts: [], locks: [],
+        hits: [], next: 0, cursor: 0, slam: false, hush: false, mainSize: main?.size || 40 };
+}
+function _thinMUltLock(u, target, at) {
+    if (!target || u.locks.some(l => l.target === target)) return;
+    u.locks.push({ target, at, size: target.size || 40 });
+}
+function _thinMUltFollow(u, foes, W, H, choose) {
+    if (!foes.length) u.main = null;
+    else if (choose || !u.main || u.main.hp <= 0 || u.main._markedForDeath || !foes.includes(u.main)) u.main = _thinMUltPrimary(foes);
+    u.x = u.main ? u.main.x : W * 0.5;
+    u.y = u.main ? u.main.y : H * 0.5;
+    u.mainSize = u.main?.size || 40;
+}
+function _thinMUltStorm(v, t, W, H) {
+    const u = v.ult;
+    if (!u || u.slam) return;
+    const foes = _thinMTargets();
+    _thinMUltFollow(u, foes, W, H, t >= 2800 && !u.hush);
+    if (t >= 2800) u.hush = true;
+    while (u.next < THIN_ULT_STORM.length && t >= THIN_ULT_STORM[u.next]) {
+        const i = u.next++;
+        if (i === 0 || i === 8) _thinMUltFollow(u, foes, W, H, true);
+        const primary = i % 2 === 0;
+        let e = u.main;
+        if (!primary) {
+            const other = foes.filter(f => f !== u.main).sort(_thinMUltPriority);
+            if (other.length) e = other[u.cursor++ % other.length];
+        }
+        const x = e ? e.x : u.x, y = e ? e.y : u.y;
+        const ang = i === 8 ? -Math.PI * 0.25 : -0.88 + i * 1.83;
+        const len = Math.hypot(W, H) * (0.47 + i * 0.042);
+        u.cuts.push({ x, y, ang, len, wide: 0.80 + i * 0.09, at: THIN_ULT_STORM[i], variant: i % 3, cross: i === 8 });
+        _thinMUltLock(u, e, THIN_ULT_STORM[i]);
+    }
+}
+function _thinMUltFlight(v, t, dt, W, H) {
+    const u = v.ult;
+    if (!u) return;
+    const sec = Math.max(0.001, dt * 0.001), oldX = v.x, oldY = v.y, oldZ = v.z;
+    v.divePortal = -1;
+    if (t < 2700 && u.cuts.length) {
+        const c = u.cuts[u.cuts.length - 1], next = THIN_ULT_STORM[u.next] || 2800;
+        const p = Math.max(0, Math.min(1, (t - c.at) / (next - c.at)));
+        const run = 0.30 + 0.40 * p;
+        v.x = Math.max(W * 0.10, Math.min(W * 0.90, c.x + Math.cos(c.ang) * c.len * (run - 0.5)));
+        v.y = Math.max(H * 0.10, Math.min(H * 0.77, c.y + Math.sin(c.ang) * c.len * (run - 0.5)));
+        v.z = 42 + 48 * Math.sin(p * Math.PI); v.effort = 0.18;
+        v.faceGoal = Math.cos(c.ang) >= 0 ? 1 : -1;
+    } else if (t < THIN_ULT_SLAM) {
+        const lift = Math.min(H * 0.19, Math.max(85, u.mainSize * 0.65));
+        const x = Math.max(W * 0.13, Math.min(W * 0.87, u.x));
+        const y = Math.max(H * 0.10, Math.min(H * 0.66, u.y - lift));
+        const blend = 1 - Math.exp(-sec * (t < 2800 ? 15 : 20));
+        v.x += (x - v.x) * blend; v.y += (y - v.y) * blend; v.z += (95 - v.z) * blend;
+        v.effort = t >= 2800 ? 0.04 : 0.45;
+        v.faceGoal = u.x >= v.x ? 1 : -1;
+    } else {
+        const p = Math.max(0, Math.min(1, (t - THIN_ULT_SLAM) / 900));
+        const x = Math.max(W * 0.19, Math.min(W * 0.81, u.x)), y = Math.max(H * 0.12, u.y - H * (0.18 + p * 0.22));
+        const blend = 1 - Math.exp(-sec * 5);
+        v.x += (x - v.x) * blend; v.y += (y - v.y) * blend; v.z += (150 - v.z) * blend;
+        v.effort = 0.68;
+    }
+    v.vx = Math.max(-1800, Math.min(1800, (v.x - oldX) / sec));
+    v.vy = Math.max(-1800, Math.min(1800, (v.y - oldY) / sec));
+    v.vz = Math.max(-600, Math.min(600, (v.z - oldZ) / sec));
+}
+function _thinMUltSlam(v, W, H) {
+    const u = v.ult;
+    if (!u) return;
+    const foes = _thinMTargets().filter(e => e.hp > 0 && !e._markedForDeath && _isEnemyTargetable(e));
+    _thinMUltFollow(u, foes, W, H, true);
+    const ranked = foes.slice().sort(_thinMUltPriority);
+    // Freeze impact coordinates before damage can remove the targets.
+    if (u.main && _thinMRank(u.main) >= 3) {
+        const i = ranked.indexOf(u.main);
+        if (i > 0) { ranked.splice(i, 1); ranked.unshift(u.main); }
+    }
+    for (let i = 0; i < Math.min(24, ranked.length); i++) {
+        const e = ranked[i];
+        u.hits.push({ x: e.x, y: e.y, size: e.size || 40, rank: _thinMRank(e), target: e });
+    }
+    u.slam = true;
 }
 
 function _thinMAdvanceArt(dt) {
@@ -1046,7 +1150,8 @@ function _thinMAdvanceArt(dt) {
         _thinMSteer3D(v, v.area.x + Math.cos(oa) * 240, Math.max(H * 0.16, v.area.y + Math.sin(oa) * 110), 80 * Math.cos(oa), dt, 210, 440, true);
     }
     if (a === 'dive' || a === 'ult') {
-        marks = a === 'dive' ? [475, 1025, 1575] : [733, 1200, 1667, 2300];
+        marks = a === 'dive' ? [475, 1025, 1575] : THIN_ULT_MARKS;
+        if (a === 'ult' && t >= THIN_ULT_STORM[0]) _thinMUltStorm(v, t, W, H);
         if (a === 'dive') {
             for (let i = 0; i < THIN_DASH_START.length; i++) {
                 if (prevT < THIN_DASH_START[i] && t >= THIN_DASH_START[i]) _thinMSfx('dive', v.x, v.y);
@@ -1085,8 +1190,11 @@ function _thinMAdvanceArt(dt) {
             }
         }
         if (!inDash) {
-            v.effort = 0.95;
-            _thinMSteer3D(v, W * 0.5, H * 0.34, 0, dt, 220, 420, true);
+            if (a === 'ult' && t >= THIN_ULT_STORM[0]) _thinMUltFlight(v, t, dt, W, H);
+            else {
+                v.effort = 0.95;
+                _thinMSteer3D(v, W * 0.5, H * 0.34, 0, dt, 220, 420, true);
+            }
         }
     }
 
@@ -1123,7 +1231,9 @@ function _thinMAdvanceArt(dt) {
             _thinMArtHits(e => _thinMLine(e, p, 110 * v.reach), dd[0], dd[1], a === 'dive' ? 'Dive' : 'Convergence', false, false);
             _thinMClearLine(p, 110 * v.reach);
             _thinMEvent('slash', p.x1, p.y1, p.x2, p.y2);
-            _thinMLocalStop(55);
+            if (a === 'ult') {
+                if (typeof _thinFxHitStop === 'function') _thinFxHitStop(55);
+            } else _thinMLocalStop(55);
         } else if (a === 'rain') {
             const p = m.rain[i];
             _thinMArtHits(e => Math.hypot(e.x - p.x, e.y - p.y) <= 96 * v.reach, THIN_DMG.rain[0], THIN_DMG.rain[1], 'Rain', false, false);
@@ -1145,13 +1255,15 @@ function _thinMAdvanceArt(dt) {
                 _thinMLocalStop(65);
             }
         } else if (a === 'ult') {
+            _thinMUltSlam(v, W, H);
             _thinMArtHits(() => true, THIN_DMG.ultSlam[0], THIN_DMG.ultSlam[1], 'Convergence', false, true);
             _thinMClear(v.x, v.y, Infinity);
-            _thinMEvent('ultSlam', W * 0.5, H * 0.5);
-            _thinMLocalStop(90);
+            _thinMEvent('ultSlam', v.ult ? v.ult.x : W * 0.5, v.ult ? v.ult.y : H * 0.5);
+            if (typeof _thinFxHitStop === 'function') _thinFxHitStop(90);
         }
     }
     if (t >= duration) {
+        if (a === 'ult') v.ult = null;
         v.act = 'idle'; v.actMs = 0; v.breathCharge = 0; v.divePortal = -1; v.beam = null;
         m.rest = THIN_REST_MS;
         if (m.lock) m.lock._thinLockEnd = 0;

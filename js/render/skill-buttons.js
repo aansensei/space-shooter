@@ -418,7 +418,10 @@ function drawSkillButtons() {
             _muiDrawSpcReadyAura(pillX, _spaceY, pW, pH, now);
         }
     }
-    else if (window._thinReady) _pillReadyWash(_spaceY, [[0,'#16256c'],[.35,'#2F6BFF'],[.6,'#8B5CF6'],[.9,'#E11D48'],[1,'#fdf0ff']]);
+    else if (window._thinReady) {
+        _pillReadyWash(_spaceY, [[0,'#16256c'],[.35,'#2F6BFF'],[.6,'#8B5CF6'],[.9,'#E11D48'],[1,'#fdf0ff']]);
+        if (typeof _thinQiButtonFx === 'function') _thinQiButtonFx(ctx,pillX,_spaceY,pW,pH);
+    }
     else if (window._capricornReady) _pillReadyWash(_spaceY, [
         [0, '#0b0d14'], [0.35, '#2f3b44'], [0.65, '#6f7f78'], [0.85, '#b9c2cc'], [1, '#e8edf2'],
     ]);

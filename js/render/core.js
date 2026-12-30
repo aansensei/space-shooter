@@ -2913,6 +2913,7 @@ function draw(deltaTime) {
 
         // Goliath vẽ SAU Sigil HUD : luôn nổi bật, không bị icon Sigil che khuất
         enemies.forEach(e => { if (e.type === 'goliath') drawEnemy(e); });
+        if (typeof _thinUltGoliathOver === 'function') _thinUltGoliathOver(ctx);
         _drawPiscesImpacts();
         if (_hasBuff('dong_chay_luan_hoi') || _hasBuff('coi_mong')) _drawPiscesEvents();
         if (typeof _drawLeoEffects === 'function') _drawLeoEffects();
