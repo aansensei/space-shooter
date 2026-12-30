@@ -2,6 +2,8 @@
 const _THIN_PI = Math.PI, _THIN_TAU = Math.PI * 2;
 const _THIN_TAIL_SEGS = 15, _THIN_NECK_SEGS = 7, _THIN_TRAIL_LEN = 48;
 const _THIN_EVENTS = 56, _THIN_SHARDS = 160, _THIN_BREATH_P = 36;
+const _THIN_BEAM_PULSES = [80, 550, 930, 1240, 1490, 1690, 1850, 1970, 2060];
+const _THIN_BEAM_IMPLODE_MS = 2110, _THIN_BEAM_MOTES = 96, _THIN_BEAM_SPARKS = 96;
 const _THIN_TEX_BASE = 'assets/images/game/sigils/thin/';
 const _THIN_TEX_FILES = {
     fire1: 'vfx_fire_1.webp', fire2: 'vfx_fire_2.webp', fire4: 'vfx_fire_4.webp', fire6: 'vfx_fire_6.webp',
@@ -709,6 +711,10 @@ function* _thinBakeCoreImmediate(s) {
     for (let i = 0; i < 5; i++) {
         yield _thinBake(s, 'auraTongue' + i, -24, -102, 48, 118, c => _thinPaintAuraTongue(c, i));
     }
+    yield _thinBake(s, 'rageGlow', -104, -104, 208, 208, c => _thinPaintRageGlow(c));
+    yield _thinBake(s, 'rageEmber', -8, -16, 16, 32, c => _thinPaintRageEmber(c));
+    yield _thinBake(s, 'rageTongue', -24, -102, 48, 118, c => _thinPaintRageTongue(c));
+    for (let i = 0; i < 3; i++) yield _thinBake(s, 'rageCrack' + i, -44, -20, 88, 40, c => _thinPaintRageCrack(c, i));
     yield _thinBake(s, 'worldSeal', -200, -200, 400, 400, c => _thinPaintWorldSeal(c));
     for (let i = 0; i < 2; i++) yield _thinBake(s, 'soulWisp' + i, -58, -18, 76, 36, c => _thinPaintSoul(c, i));
     for (let i = 0; i < 4; i++) yield _thinBake(s, 'voidShard' + i, -18, -18, 36, 36, c => _thinPaintShard(c, i));
@@ -804,7 +810,487 @@ function* _thinBakeCoreImmediate(s) {
         _thinPaint(c, 'M0,-24 L2.6,-3 24,0 2.6,3 0,24 -2.6,3 -24,0 -2.6,-3Z', 'rgba(255,250,255,0.88)', null);
     });
 }
+function* _thinBakeBeamSprites(s) {
+    // Detailed dark core orb, rim filaments, and inner accretion spikes.
+    yield _thinBake(s, 'beamOrbCore', -110, -110, 220, 220, c => {
+        const outer = c.createRadialGradient(0, 0, 18, 0, 0, 108);
+        outer.addColorStop(0, 'rgba(6,2,14,1)');
+        outer.addColorStop(0.46, 'rgba(18,5,38,0.96)');
+        outer.addColorStop(0.62, 'rgba(128,36,216,0.88)');
+        outer.addColorStop(0.74, 'rgba(225,29,116,0.48)');
+        outer.addColorStop(0.86, 'rgba(56,136,255,0.20)');
+        outer.addColorStop(1, 'rgba(12,4,24,0)');
+        c.fillStyle = outer; c.beginPath(); c.arc(0, 0, 108, 0, _THIN_TAU); c.fill();
+        // Pitch-black center disc for stark dark-energy contrast.
+        c.fillStyle = '#040108'; c.beginPath(); c.arc(0, 0, 48, 0, _THIN_TAU); c.fill();
+        // Swirling accretion filaments around the event horizon.
+        c.lineCap = 'round';
+        for (let i = 0; i < 16; i++) {
+            const a0 = i * _THIN_TAU / 16;
+            const r0 = 44 + (i % 3) * 4, r1 = 68 + (i % 4) * 8;
+            c.strokeStyle = i % 3 === 0 ? 'rgba(255,78,158,0.78)' : i % 3 === 1 ? 'rgba(126,200,255,0.72)' : 'rgba(216,180,254,0.84)';
+            c.lineWidth = 2.6 - (i % 3) * 0.5;
+            c.beginPath();
+            c.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0);
+            c.quadraticCurveTo(Math.cos(a0 + 0.34) * (r0 + r1) * 0.54, Math.sin(a0 + 0.34) * (r0 + r1) * 0.54, Math.cos(a0 + 0.72) * r1, Math.sin(a0 + 0.72) * r1);
+            c.stroke();
+        }
+        // Thin dual-tone outer horizon and crisp white-lavender ring.
+        c.beginPath(); c.arc(0, 0, 52, -0.4, 2.4);
+        c.strokeStyle = 'rgba(255,63,150,0.86)'; c.lineWidth = 5; c.stroke();
+        c.beginPath(); c.arc(0, 0, 52, 2.7, 5.5);
+        c.strokeStyle = 'rgba(66,158,255,0.84)'; c.lineWidth = 5; c.stroke();
+        c.beginPath(); c.arc(0, 0, 49.5, 0, _THIN_TAU);
+        c.strokeStyle = '#f8f0ff'; c.lineWidth = 2.8; c.stroke();
+        // Fine radial energy spikes erupting from the rim.
+        for (let i = 0; i < 20; i++) {
+            const a = i * _THIN_TAU / 20 + _thinRandom(i * 4.1) * 0.14;
+            const l = 60 + _thinRandom(i * 9.3) * 34;
+            const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca;
+            c.fillStyle = i % 4 === 0 ? '#7ec8ff' : i % 3 === 0 ? '#ff64aa' : '#e9d5ff';
+            c.globalAlpha = 0.72;
+            c.beginPath();
+            c.moveTo(ca * 50 + px * 2.2, sa * 50 + py * 2.2);
+            c.lineTo(ca * l, sa * l);
+            c.lineTo(ca * 50 - px * 2.2, sa * 50 - py * 2.2);
+            c.closePath(); c.fill();
+        }
+        c.globalAlpha = 1;
+        // Re-punch true black void heart and subtle micro-grain inside.
+        c.fillStyle = '#030006'; c.beginPath(); c.arc(0, 0, 46, 0, _THIN_TAU); c.fill();
+        for (let i = 0; i < 12; i++) {
+            const a = i * _THIN_TAU / 12 + _thinRandom(i + 41) * 0.4;
+            const r = 34 + _thinRandom(i + 67) * 10;
+            c.fillStyle = i % 2 ? 'rgba(168,85,247,0.45)' : 'rgba(255,63,150,0.35)';
+            c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, 1.3 + (i % 2) * 0.7, 0, _THIN_TAU); c.fill();
+        }
+    });
+    // Detailed rotating corona wisps and needle rays (avoids a plain blurry disc).
+    yield _thinBake(s, 'beamOrbCorona', -140, -140, 280, 280, c => {
+        c.lineCap = 'round';
+        for (let i = 0; i < 28; i++) {
+            const a = i * _THIN_TAU / 28 + _thinRandom(i * 3.7) * 0.12;
+            const r0 = 42 + _thinRandom(i * 5.2) * 18;
+            const r1 = 88 + _thinRandom(i * 7.9) * 48;
+            const col = i % 4 === 0 ? 'rgba(56,136,255,' : i % 3 === 0 ? 'rgba(225,29,116,' : 'rgba(168,85,247,';
+            const g = _thinGradient(c, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, [col + '0.82)', col + '0.28)', col + '0)']);
+            const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca;
+            const w = 2.6 + _thinRandom(i * 2.1) * 3.4;
+            c.fillStyle = g;
+            c.beginPath();
+            c.moveTo(ca * r0 + px * w, sa * r0 + py * w);
+            c.quadraticCurveTo(Math.cos(a + 0.18) * (r0 + r1) * 0.5, Math.sin(a + 0.18) * (r0 + r1) * 0.5, Math.cos(a + 0.28) * r1, Math.sin(a + 0.28) * r1);
+            c.lineTo(ca * r0 - px * w, sa * r0 - py * w);
+            c.closePath(); c.fill();
+        }
+        for (let i = 0; i < 18; i++) {
+            const a = _thinRandom(i * 11.3) * _THIN_TAU, r = 56 + _thinRandom(i * 13.7) * 58;
+            c.fillStyle = i % 3 === 0 ? '#93c5fd' : i % 2 ? '#f5d0fe' : '#ff7ab8';
+            c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, 1.1 + _thinRandom(i + 9) * 1.6, 0, _THIN_TAU); c.fill();
+        }
+    });
+    // Outer counter-rotating rune circle.
+    yield _thinBake(s, 'beamSealOuter', -140, -140, 280, 280, c => {
+        const ring = (r, w, col) => { c.beginPath(); c.arc(0, 0, r, 0, _THIN_TAU); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+        ring(126, 7.5, 'rgba(139,92,246,0.28)');
+        ring(126, 2.2, '#d8b4fe');
+        ring(112, 1.2, 'rgba(126,200,255,0.82)');
+        ring(90, 1.6, 'rgba(225,29,116,0.72)');
+        // Four broken outer brackets.
+        c.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+            const a0 = i * _THIN_PI * 0.5 + 0.16;
+            c.beginPath(); c.arc(0, 0, 134, a0, a0 + 0.96);
+            c.strokeStyle = i % 2 ? 'rgba(56,136,255,0.85)' : 'rgba(255,63,150,0.85)';
+            c.lineWidth = 2.4; c.stroke();
+        }
+        // Twelve runic glyphs and ticks between inner rings.
+        for (let i = 0; i < 12; i++) {
+            c.save(); c.rotate(i * _THIN_TAU / 12);
+            c.translate(0, -101);
+            const gPath = i % 3 === 0 ? 'M-4,5 L0,-6 4,5 M-3,1 L3,1' : i % 3 === 1 ? 'M-4,-5 L4,5 M4,-5 L-4,5 M0,-6 L0,6' : 'M0,-6 L4,0 0,6 -4,0Z';
+            _thinPaint(c, gPath, null, i % 2 ? '#e9d5ff' : '#93c5fd', 1.4);
+            c.restore();
+            c.save(); c.rotate(i * _THIN_TAU / 12 + _THIN_PI / 12);
+            c.strokeStyle = 'rgba(248,240,255,0.68)'; c.lineWidth = 1.2;
+            c.beginPath(); c.moveTo(0, -125); c.lineTo(0, -112); c.stroke();
+            c.restore();
+        }
+        // Inscribed double hexagram/diamond braces.
+        for (let sgn = 0; sgn < 2; sgn++) {
+            c.save(); c.rotate(sgn * _THIN_PI / 4);
+            c.strokeStyle = sgn ? 'rgba(126,200,255,0.48)' : 'rgba(196,132,252,0.52)';
+            c.lineWidth = 1.3;
+            c.beginPath();
+            for (let k = 0; k < 4; k++) {
+                const a = k * _THIN_PI * 0.5;
+                if (k === 0) c.moveTo(Math.cos(a) * 90, Math.sin(a) * 90);
+                else c.lineTo(Math.cos(a) * 90, Math.sin(a) * 90);
+            }
+            c.closePath(); c.stroke();
+            c.restore();
+        }
+        for (let i = 0; i < 4; i++) {
+            c.save(); c.rotate(i * _THIN_PI * 0.5);
+            _thinPaint(c, 'M0,-135 L5,-126 0,-117 -5,-126Z', '#220b42', '#f8f0ff', 1.3);
+            c.restore();
+        }
+    });
+    // Inner counter-rotating suction vortex seal.
+    yield _thinBake(s, 'beamSealInner', -110, -110, 220, 220, c => {
+        c.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+            const a0 = i * _THIN_TAU / 6;
+            c.strokeStyle = i % 2 ? 'rgba(255,70,152,0.82)' : 'rgba(126,200,255,0.82)';
+            c.lineWidth = 5.5;
+            c.beginPath();
+            for (let k = 0; k <= 14; k++) {
+                const u = k / 14;
+                const r = 100 - u * 54;
+                const a = a0 + u * 1.35;
+                const x = Math.cos(a) * r, y = Math.sin(a) * r;
+                if (k === 0) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.globalAlpha = 0.28; c.stroke();
+            c.globalAlpha = 0.92; c.strokeStyle = i % 2 ? '#ffd1e6' : '#e0f2fe'; c.lineWidth = 1.8; c.stroke();
+            // Small inward chevron at mid-arm.
+            const ma = a0 + 0.65, mr = 72;
+            c.save(); c.translate(Math.cos(ma) * mr, Math.sin(ma) * mr); c.rotate(ma + _THIN_PI);
+            _thinPaint(c, 'M6,0 L-4,-5 -1,0 -4,5Z', '#f8f0ff', null);
+            c.restore();
+        }
+        c.globalAlpha = 1;
+        c.beginPath(); c.arc(0, 0, 74, 0, _THIN_TAU);
+        c.setLineDash([12, 10]); c.strokeStyle = 'rgba(216,180,254,0.68)'; c.lineWidth = 1.4; c.stroke();
+        c.setLineDash([]);
+        c.beginPath(); c.arc(0, 0, 56, 0, _THIN_TAU);
+        c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1.1; c.stroke();
+    });
+    // Three branching outward lightning arcs anchored near origin x=0.
+    for (let i = 0; i < 3; i++) {
+        yield _thinBake(s, 'beamArc' + i, -8, -42, 184, 84, c => {
+            const pts = [[0, 0]];
+            let cx = 0, cy = 0;
+            for (let k = 1; k <= 8; k++) {
+                cx = k * 21;
+                cy = (_thinRandom(i * 19.3 + k * 7.1) - 0.5) * (k === 8 ? 16 : 36);
+                pts.push([cx, cy]);
+            }
+            const traceMain = () => { c.beginPath(); pts.forEach((p, idx) => idx ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+            const colOuter = i === 0 ? 'rgba(56,136,255,0.52)' : i === 1 ? 'rgba(225,29,116,0.50)' : 'rgba(168,85,247,0.54)';
+            const colMid = i === 0 ? '#7ec8ff' : i === 1 ? '#ff7ab8' : '#d8b4fe';
+            c.lineJoin = 'miter'; c.lineCap = 'round';
+            traceMain(); c.strokeStyle = colOuter; c.lineWidth = 9.5; c.stroke();
+            traceMain(); c.strokeStyle = colMid; c.lineWidth = 4.2; c.stroke();
+            traceMain(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.stroke();
+            // Two smaller secondary forks.
+            for (let b = 0; b < 2; b++) {
+                const start = pts[2 + b * 3];
+                const dir = (b + i) % 2 ? 1 : -1;
+                const bp = [start, [start[0] + 20, start[1] + dir * 13], [start[0] + 38, start[1] + dir * 24]];
+                const traceB = () => { c.beginPath(); bp.forEach((p, idx) => idx ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+                traceB(); c.strokeStyle = colOuter; c.lineWidth = 5.0; c.stroke();
+                traceB(); c.strokeStyle = colMid; c.lineWidth = 2.0; c.stroke();
+                traceB(); c.strokeStyle = '#f8f0ff'; c.lineWidth = 0.9; c.stroke();
+            }
+        });
+    }
+    // Detailed suction and ejecta particles: violet shard, white-blue star spark, dark antimatter mote.
+    yield _thinBake(s, 'beamParticle0', -18, -18, 36, 36, c => {
+        _thinPaint(c, 'M0,-14 L4,-3 14,0 4,3 0,14 -4,3 -14,0 -4,-3Z', 'rgba(168,85,247,0.45)', null);
+        _thinPaint(c, 'M0,-11 L3,-2 11,0 3,2 0,11 -3,2 -11,0 -3,-2Z', '#c084fc', null);
+        _thinPaint(c, 'M0,-6 L2,-1 6,0 2,1 0,6 -2,1 -6,0 -2,-1Z', '#ffffff', null);
+    });
+    yield _thinBake(s, 'beamParticle1', -18, -18, 36, 36, c => {
+        _thinPaint(c, 'M0,-16 L2.4,-2.4 16,0 2.4,2.4 0,16 -2.4,2.4 -16,0 -2.4,-2.4Z', 'rgba(56,136,255,0.68)', null);
+        _thinPaint(c, 'M-7,-7 L0,-1.6 7,-7 1.6,0 7,7 0,1.6 -7,7 -1.6,0Z', 'rgba(216,180,254,0.85)', null);
+        _thinPaint(c, 'M0,-9 L1.6,-1.6 9,0 1.6,1.6 0,9 -1.6,1.6 -9,0 -1.6,-1.6Z', '#ffffff', null);
+    });
+    yield _thinBake(s, 'beamParticle2', -18, -18, 36, 36, c => {
+        c.beginPath(); c.arc(0, 0, 12, 0, _THIN_TAU); c.strokeStyle = 'rgba(225,29,116,0.48)'; c.lineWidth = 4; c.stroke();
+        c.beginPath(); c.arc(0, 0, 9.5, 0, _THIN_TAU); c.fillStyle = '#07010f'; c.fill();
+        c.strokeStyle = '#ff6bb5'; c.lineWidth = 2.0; c.stroke();
+        c.beginPath(); c.arc(0, 0, 7.6, -0.5, 2.1); c.strokeStyle = '#e9d5ff'; c.lineWidth = 1.2; c.stroke();
+    });
+    // Tapered velocity streaks with tip anchored at (0,0) for inward spiral and ejecta spray.
+    const streakCols = [
+        ['rgba(139,92,246,0)', '#9f5cff', '#f5ebff'],
+        ['rgba(56,136,255,0)', '#7ec8ff', '#ffffff'],
+        ['rgba(225,29,116,0)', '#ff3f96', '#0d0219']
+    ];
+    for (let i = 0; i < 3; i++) {
+        yield _thinBake(s, 'beamStreak' + i, -90, -14, 98, 28, c => {
+            const sc = streakCols[i];
+            const g = _thinGradient(c, -86, 0, 4, 0, [sc[0], sc[1], i === 2 ? '#ffd0e8' : '#ffffff']);
+            _thinPaint(c, 'M-86,0 Q-26,-8 4,0 Q-26,8 -86,0Z', g, null);
+            if (i === 2) {
+                _thinPaint(c, 'M-52,0 Q-16,-4.2 3,0 Q-16,4.2 -52,0Z', '#090212', '#ff4d9e', 1.1);
+            } else {
+                _thinPaint(c, 'M-44,0 Q-14,-3 4,0 Q-14,3 -44,0Z', '#ffffff', null);
+            }
+        });
+    }
+    // Seamless dark feathered spine behind beam (replaces flat fillRect).
+    yield _thinBake(s, 'beamDarkSpineSeg', 0, -120, 256, 240, c => {
+        const g = _thinGradient(c, 0, -116, 0, 116, [
+            'rgba(6,1,16,0)', 'rgba(8,2,20,0.44)', 'rgba(10,2,24,0.72)',
+            'rgba(10,2,24,0.72)', 'rgba(8,2,20,0.44)', 'rgba(6,1,16,0)'
+        ]);
+        c.fillStyle = g;
+        c.beginPath();
+        for (let i = 0; i <= 32; i++) {
+            const u = i / 32, x = u * 256;
+            const y = -82 - Math.sin(u * _THIN_TAU * 2) * 14 - Math.sin(u * _THIN_TAU * 4 + 0.8) * 8;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        for (let i = 32; i >= 0; i--) {
+            const u = i / 32, x = u * 256;
+            const y = 82 + Math.sin(u * _THIN_TAU * 2 + 1.1) * 14 + Math.sin(u * _THIN_TAU * 4 + 2.4) * 8;
+            c.lineTo(x, y);
+        }
+        c.closePath(); c.fill();
+    });
+    // Tapered energy ribbon fragment for smooth beam breakup during fade.
+    yield _thinBake(s, 'beamFadeDash', -128, -56, 256, 112, c => {
+        const g = _thinGradient(c, -124, 0, 124, 0, [
+            'rgba(139,92,246,0)', 'rgba(225,29,116,0.72)', '#d8b4fe', '#ffffff', '#7ec8ff', 'rgba(56,136,255,0)'
+        ]);
+        _thinPaint(c, 'M-126,0 Q-58,-34 0,-26 Q58,-34 126,0 Q58,34 0,26 Q-58,34 -126,0Z', g, null);
+        _thinPaint(c, 'M-96,0 Q-42,-14 0,-11 Q42,-14 96,0 Q42,14 0,11 Q-42,14 -96,0Z',
+            _thinGradient(c, -96, 0, 96, 0, ['rgba(255,255,255,0)', '#ffffff', '#ffffff', 'rgba(255,255,255,0)']), null);
+    });
+    // Seamless horizontally tileable outer crimson-magenta fiery sheath (256x200).
+    yield _thinBake(s, 'beamOuterSeg', 0, -100, 256, 200, c => {
+        const g = _thinGradient(c, 0, -98, 0, 98, [
+            'rgba(184,20,88,0)', 'rgba(184,20,88,0.42)', 'rgba(225,29,116,0.82)',
+            'rgba(116,32,202,0.88)', 'rgba(225,29,116,0.82)', 'rgba(184,20,88,0.42)', 'rgba(184,20,88,0)'
+        ]);
+        c.fillStyle = g;
+        c.beginPath();
+        for (let i = 0; i <= 32; i++) {
+            const u = i / 32, x = u * 256;
+            const y = -68 - Math.sin(u * _THIN_TAU * 2) * 14 - Math.sin(u * _THIN_TAU * 5 + 1.2) * 9;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        for (let i = 32; i >= 0; i--) {
+            const u = i / 32, x = u * 256;
+            const y = 68 + Math.sin(u * _THIN_TAU * 2 + 0.9) * 14 + Math.sin(u * _THIN_TAU * 5 + 2.8) * 9;
+            c.lineTo(x, y);
+        }
+        c.closePath(); c.fill();
+        // Periodic fire wisps and electric-blue rim glints.
+        for (let i = 0; i < 8; i++) {
+            const x0 = i * 32, ySide = i % 2 ? -1 : 1;
+            const yBase = ySide * (50 + (i % 3) * 9);
+            c.fillStyle = i % 4 === 0 ? 'rgba(56,136,255,0.48)' : 'rgba(255,70,150,0.52)';
+            c.beginPath();
+            c.moveTo(x0, yBase);
+            c.quadraticCurveTo(x0 + 18, yBase + ySide * 22, x0 + 32, yBase + ySide * 2);
+            c.quadraticCurveTo(x0 + 14, yBase - ySide * 7, x0, yBase);
+            c.fill();
+        }
+    });
+    // Seamless horizontally tileable violet mid-stream layer (256x140).
+    yield _thinBake(s, 'beamInnerSeg', 0, -70, 256, 140, c => {
+        const g = _thinGradient(c, 0, -68, 0, 68, [
+            'rgba(126,34,206,0)', 'rgba(139,92,246,0.68)', 'rgba(192,132,252,0.92)',
+            'rgba(245,232,255,0.96)', 'rgba(192,132,252,0.92)', 'rgba(139,92,246,0.68)', 'rgba(126,34,206,0)'
+        ]);
+        c.fillStyle = g;
+        c.beginPath();
+        for (let i = 0; i <= 32; i++) {
+            const u = i / 32, x = u * 256;
+            const y = -50 - Math.sin(u * _THIN_TAU * 3) * 7 - Math.cos(u * _THIN_TAU * 2 + 0.5) * 4;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        for (let i = 32; i >= 0; i--) {
+            const u = i / 32, x = u * 256;
+            const y = 50 + Math.sin(u * _THIN_TAU * 3 + 1.4) * 7 + Math.cos(u * _THIN_TAU * 2 + 1.9) * 4;
+            c.lineTo(x, y);
+        }
+        c.closePath(); c.fill();
+        // Periodic plasma currents flowing down the barrel.
+        c.lineCap = 'round';
+        for (let k = 0; k < 4; k++) {
+            const base = -34 + k * 22;
+            c.strokeStyle = k % 2 ? 'rgba(126,200,255,0.62)' : 'rgba(248,232,255,0.66)';
+            c.lineWidth = k === 1 || k === 2 ? 3.2 : 2.1;
+            c.beginPath();
+            for (let i = 0; i <= 32; i++) {
+                const u = i / 32, x = u * 256;
+                const y = base + Math.sin(u * _THIN_TAU * 2 + k * 1.6) * 5;
+                if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.stroke();
+        }
+    });
+    // Seamless horizontally tileable white-hot braided core (256x64).
+    yield _thinBake(s, 'beamCoreSeg', 0, -32, 256, 64, c => {
+        const g = _thinGradient(c, 0, -30, 0, 30, [
+            'rgba(216,180,254,0)', 'rgba(233,213,255,0.72)', '#ffffff', '#ffffff', 'rgba(233,213,255,0.72)', 'rgba(216,180,254,0)'
+        ]);
+        c.fillStyle = g;
+        c.beginPath();
+        for (let i = 0; i <= 32; i++) {
+            const u = i / 32, x = u * 256;
+            const y = -20 - Math.sin(u * _THIN_TAU * 3 + 0.4) * 3.5;
+            if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        for (let i = 32; i >= 0; i--) {
+            const u = i / 32, x = u * 256;
+            const y = 20 + Math.sin(u * _THIN_TAU * 3 + 2.0) * 3.5;
+            c.lineTo(x, y);
+        }
+        c.closePath(); c.fill();
+        c.fillStyle = '#ffffff'; c.fillRect(0, -10, 256, 20);
+        // Subtle blue-white velocity veins inside core.
+        for (let k = 0; k < 2; k++) {
+            c.strokeStyle = k ? 'rgba(186,230,253,0.75)' : 'rgba(245,208,254,0.65)';
+            c.lineWidth = 2.0;
+            c.beginPath();
+            for (let i = 0; i <= 32; i++) {
+                const u = i / 32, x = u * 256, y = Math.sin(u * _THIN_TAU * 2 + k * _THIN_PI) * 9;
+                if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.stroke();
+        }
+    });
+    // Seamless horizontally tileable double-helix energy ribbon (256x168).
+    yield _thinBake(s, 'beamHelixSeg', 0, -84, 256, 168, c => {
+        const strand = (phase, outerCol, midCol) => {
+            const trace = () => {
+                c.beginPath();
+                for (let i = 0; i <= 40; i++) {
+                    const u = i / 40, x = u * 256, y = Math.sin(u * _THIN_TAU + phase) * 58;
+                    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+                }
+            };
+            c.lineCap = 'round';
+            trace(); c.strokeStyle = outerCol; c.lineWidth = 14; c.stroke();
+            trace(); c.strokeStyle = midCol; c.lineWidth = 6.5; c.stroke();
+            trace(); c.strokeStyle = '#ffffff'; c.lineWidth = 2.3; c.stroke();
+        };
+        strand(0, 'rgba(225,29,116,0.44)', '#ff5ca8');
+        strand(_THIN_PI, 'rgba(56,136,255,0.46)', '#7ec8ff');
+        // Energy nodes at both crossing points (x=0/256 and x=128).
+        for (const nx of [0, 128, 256]) {
+            _thinPaint(c, 'M' + (nx - 16) + ',0 L' + nx + ',-12 ' + (nx + 16) + ',0 ' + nx + ',12Z', 'rgba(248,240,255,0.68)', null);
+            _thinPaint(c, 'M' + (nx - 8) + ',0 L' + nx + ',-6 ' + (nx + 8) + ',0 ' + nx + ',6Z', '#ffffff', null);
+        }
+    });
+    // Ragged wispy crimson-magenta flame plume tearing backward along beam outer edge.
+    yield _thinBake(s, 'beamFlameTongue', -18, -32, 136, 64, c => {
+        const g1 = _thinGradient(c, -16, 0, 112, 0, ['rgba(255,80,160,0.88)', 'rgba(216,24,108,0.82)', 'rgba(109,40,217,0.48)', 'rgba(24,6,50,0)']);
+        _thinPaint(c, 'M-16,0 Q8,-28 42,-16 Q72,-4 114,-18 Q84,2 108,14 Q64,8 36,22 Q8,26 -16,0Z', g1, null);
+        _thinPaint(c, 'M-10,0 Q18,-16 56,-6 Q32,4 52,14 Q16,12 -10,0Z',
+            _thinGradient(c, -10, 0, 56, 0, ['rgba(255,235,248,0.85)', 'rgba(255,100,176,0.55)', 'rgba(168,85,247,0)']), null);
+        _thinPaint(c, 'M0,-12 Q32,-22 86,-14', null, 'rgba(126,200,255,0.48)', 1.4);
+    });
+    // Muzzle blast collar disk (viewed oblique at mouth).
+    yield _thinBake(s, 'beamMuzzleDisk', -100, -140, 200, 280, c => {
+        const ring = (rx, ry, w, col) => { c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, _THIN_TAU); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+        ring(76, 122, 14, 'rgba(225,29,116,0.34)');
+        ring(76, 122, 5.5, '#ff4d9e');
+        ring(74, 118, 2.0, '#f8f0ff');
+        ring(56, 90, 8, 'rgba(56,136,255,0.36)');
+        ring(56, 90, 2.8, '#93c5fd');
+        ring(38, 62, 4, '#d8b4fe');
+        // Sharp radial blast spikes around the disk perimeter.
+        for (let i = 0; i < 16; i++) {
+            const a = i * _THIN_TAU / 16;
+            const r0 = 0.84, r1 = 1.12 + _thinRandom(i * 6.3) * 0.16;
+            const x0 = Math.cos(a) * 76 * r0, y0 = Math.sin(a) * 122 * r0;
+            const x1 = Math.cos(a) * 76 * r1, y1 = Math.sin(a) * 122 * r1;
+            c.strokeStyle = i % 3 === 0 ? '#7ec8ff' : i % 2 ? '#ff64aa' : '#f8f0ff';
+            c.lineWidth = i % 2 ? 2.2 : 1.4;
+            c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        }
+    });
+    // Forward eruption flare crown with clear violet/magenta/blue petal separation.
+    yield _thinBake(s, 'beamMuzzleCone', -24, -90, 224, 180, c => {
+        const g = _thinGradient(c, -16, 0, 196, 0, ['rgba(248,240,255,0.92)', 'rgba(225,29,116,0.72)', 'rgba(109,40,217,0.42)', 'rgba(92,31,184,0)']);
+        _thinPaint(c, 'M-18,-18 Q44,-72 194,-58 Q104,-24 176,-4 Q104,24 194,58 Q44,72 -18,18Z', g, null);
+        _thinPaint(c, 'M-14,-10 Q38,-36 144,-22 Q82,0 144,22 Q38,36 -14,10Z',
+            _thinGradient(c, -14, 0, 144, 0, ['rgba(255,255,255,0.88)', 'rgba(126,200,255,0.58)', 'rgba(126,200,255,0)']), null);
+        _thinPaint(c, 'M-12,-14 Q58,-52 172,-44 M-12,14 Q58,52 172,44', null, 'rgba(255,80,164,0.80)', 2.2);
+        _thinPaint(c, 'M0,-8 Q42,-26 126,-16 M0,8 Q42,26 126,16', null, 'rgba(126,200,255,0.72)', 1.6);
+    });
+    // Multi-layered firing shockwave ring with mach streaks and chromatic split.
+    yield _thinBake(s, 'beamShockWave', -150, -150, 300, 300, c => {
+        c.beginPath(); c.arc(0, 0, 118, 0, _THIN_TAU);
+        c.strokeStyle = 'rgba(139,92,246,0.34)'; c.lineWidth = 22; c.stroke();
+        c.beginPath(); c.arc(0, 0, 121, -0.5, 2.5);
+        c.strokeStyle = 'rgba(255,63,150,0.84)'; c.lineWidth = 6.5; c.stroke();
+        c.beginPath(); c.arc(0, 0, 115, 2.6, 5.7);
+        c.strokeStyle = 'rgba(72,164,255,0.84)'; c.lineWidth = 6.5; c.stroke();
+        c.beginPath(); c.arc(0, 0, 118, 0, _THIN_TAU);
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2.6; c.stroke();
+        for (let i = 0; i < 24; i++) {
+            const a = i * _THIN_TAU / 24 + _thinRandom(i * 4.7) * 0.1;
+            const r0 = 96 + _thinRandom(i + 2) * 14, r1 = 132 + _thinRandom(i + 22) * 16;
+            c.strokeStyle = i % 3 === 0 ? '#7ec8ff' : i % 2 ? '#ff7ab8' : '#f8f0ff';
+            c.lineWidth = i % 2 ? 2.2 : 1.3;
+            c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke();
+        }
+    });
+    // Organic asymmetric spatial rift scar with irregular branching cracks.
+    yield _thinBake(s, 'beamRiftScar', -210, -42, 420, 84, c => {
+        const N = 16, top = [], bot = [];
+        let bend = 0;
+        for (let i = 0; i <= N; i++) {
+            const u = i / N, x = -204 + u * 408;
+            const env = Math.pow(Math.max(0, Math.sin(u * _THIN_PI)), 0.85);
+            if (i > 0 && i < N) bend += (_thinRandom(i * 17.3 + 4) - 0.5) * 9;
+            else bend = 0;
+            bend = _thinClamp(bend, -12, 12);
+            const wt = (3 + _thinRandom(i * 7.1 + 1) * 14) * env;
+            const wb = (3 + _thinRandom(i * 11.9 + 3) * 13) * env;
+            top.push([x, bend - wt]);
+            bot.push([x, bend + wb]);
+        }
+        const poly = [...top, ...bot.slice().reverse()];
+        const trace = () => _thinPolygon(c, poly);
+        c.lineJoin = 'round';
+        trace(); c.strokeStyle = 'rgba(225,29,116,0.34)'; c.lineWidth = 14; c.stroke();
+        trace(); c.strokeStyle = 'rgba(56,136,255,0.52)'; c.lineWidth = 6; c.stroke();
+        trace(); c.fillStyle = '#05010d'; c.fill();
+        c.strokeStyle = '#ff6bb5'; c.lineWidth = 1.6; trace(); c.stroke();
+        c.beginPath();
+        for (let i = 0; i <= N; i++) {
+            const mx = (top[i][0] + bot[i][0]) * 0.5, my = (top[i][1] + bot[i][1]) * 0.5;
+            if (i === 0) c.moveTo(mx, my); else c.lineTo(mx, my);
+        }
+        c.strokeStyle = 'rgba(248,240,255,0.88)'; c.lineWidth = 1.2; c.stroke();
+        for (let i = 2; i < N - 2; i += 3) {
+            const e = _thinRandom(i * 5.3) > 0.5 ? top[i] : bot[i];
+            const sg = e === top[i] ? -1 : 1;
+            const dx1 = (_thinRandom(i * 2.9) - 0.5) * 18, dy1 = sg * (10 + _thinRandom(i * 3.1) * 12);
+            const dx2 = dx1 + (_thinRandom(i * 4.7) - 0.5) * 20, dy2 = dy1 + sg * (6 + _thinRandom(i * 8.3) * 10);
+            c.strokeStyle = i % 6 === 0 ? '#7ec8ff' : '#ff64aa'; c.lineWidth = 1.4;
+            c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(e[0] + dx1, e[1] + dy1); c.lineTo(e[0] + dx2, e[1] + dy2); c.stroke();
+        }
+    });
+    // Crisp anamorphic starburst for implosion singularity and firing burst.
+    yield _thinBake(s, 'beamFlareStar', -130, -130, 260, 260, c => {
+        const rays = [
+            [0, 128, 13, '#7ec8ff'], [_THIN_PI * 0.5, 94, 10, '#ff64aa'],
+            [0.785, 62, 6, '#d8b4fe'], [-0.785, 62, 6, '#d8b4fe']
+        ];
+        for (const [ang, len, w, col] of rays) {
+            c.save(); c.rotate(ang);
+            _thinPaint(c, 'M-' + len + ',0 Q0,-' + w + ' ' + len + ',0 Q0,' + w + ' -' + len + ',0Z',
+                _thinGradient(c, -len, 0, len, 0, ['rgba(139,92,246,0)', col, '#ffffff', col, 'rgba(139,92,246,0)']), null);
+            _thinPaint(c, 'M-' + (len * 0.72) + ',0 Q0,-' + (w * 0.36) + ' ' + (len * 0.72) + ',0 Q0,' + (w * 0.36) + ' -' + (len * 0.72) + ',0Z', '#ffffff', null);
+            c.restore();
+        }
+        c.beginPath(); c.arc(0, 0, 20, 0, _THIN_TAU);
+        c.strokeStyle = 'rgba(255,96,176,0.78)'; c.lineWidth = 3; c.stroke();
+        c.beginPath(); c.arc(0, 0, 12, 0, _THIN_TAU);
+        c.fillStyle = '#ffffff'; c.fill();
+    });
+}
 function* _thinBakeEffects(s) {
+    yield* _thinBakeBeamSprites(s);
     // Prepare active dragon effects and articulated limb sprites.
     yield _thinBake(s, 'tailfin', -32, -52, 114, 104, c => {
         _thinCrystal(c, 26, 0, _THIN_PI * 0.5, 13, 38, true);
@@ -1340,6 +1826,10 @@ function _thinFxInit() {
         breathIdx: 0, breathAcc: 0,
         eyeTrail: Array.from({ length: 10 }, () => ({ x: 0, y: 0, ok: false })),
         eyeIdx: 0, eyeAcc: 0, dustAcc: 0,
+        beamMotes: Array.from({ length: _THIN_BEAM_MOTES }, () => ({ age: 1, life: 0, ang: 0, r0: 0, spin: 0, kind: 0, sz: 1, len: 1 })),
+        beamSparks: Array.from({ length: _THIN_BEAM_SPARKS }, () => ({ age: 1, life: 0, x: 0, y: 0, vx: 0, vy: 0, kind: 0, sz: 1 })),
+        beamMoteIdx: 0, beamSparkIdx: 0, beamMoteAcc: 0, beamSparkAcc: 0,
+        beamShakeAt: 0, beamLaunchMs: 0, beamWasStage: '',
         prevView: 0, viewBlend: 1, viewHoldMs: 2000, viewSwitchCount: 0,
         glints: Array.from({ length: 2 }, () => ({ active: false, slot: 0, age: 0, life: 800, color: 0, scale: 0.42 })),
         glintTimer: 1600,
@@ -1388,6 +1878,10 @@ function _thinFxOnSpawn(x, y) {
     for (const gh of s.ghosts) gh.life = 0;
     for (const cr of s.craters) cr.life = 0;
     for (const bp of s.breathP) bp.life = 0;
+    for (const bm of s.beamMotes) bm.life = 0;
+    for (const bs of s.beamSparks) bs.life = 0;
+    s.beamMoteIdx = 0; s.beamSparkIdx = 0; s.beamMoteAcc = 0; s.beamSparkAcc = 0;
+    s.beamShakeAt = 0; s.beamLaunchMs = 0; s.beamWasStage = '';
     for (const et of s.eyeTrail) et.ok = false;
     for (const e of s.events) e.life = 0;
     for (const e of s.cutContacts) { e.life = 0; e.target = null; }
@@ -1467,9 +1961,9 @@ function _thinRig(s, v, dt, g) {
     }
 
     // Yaw, pitch and banking spring (shortest angular delta, never spinning across +-PI).
-    const lean = a === 'breath' ? v.aim : Math.atan2(v.vy || 0, Math.max(130, Math.abs(v.vx || 0)));
+    const lean = (a === 'breath' || a === 'beam') ? v.aim : Math.atan2(v.vy || 0, Math.max(130, Math.abs(v.vx || 0)));
     let yawGoal = Math.atan2(-(v.vz || 0), v.vx || v.faceGoal || 1);
-    if (a === 'breath' || a === 'claw' || a === 'lock') yawGoal = v.faceGoal >= 0 ? 0 : _THIN_PI;
+    if (a === 'breath' || a === 'beam' || a === 'claw' || a === 'lock') yawGoal = v.faceGoal >= 0 ? 0 : _THIN_PI;
     // Tail twists the dragon body through side/3q/front/back view sets (no flat sprite spin).
     let tailLeadHead = 0, tailLag = 0;
     if (a === 'claw') {
@@ -1514,7 +2008,8 @@ function _thinRig(s, v, dt, g) {
     const sign = s.headFlip;
 
     // Five-phase kinetic pose goals per art plus body reactions (counter, link, save, soul, cost, qiReady).
-    const maxPitch = 25 * _THIN_PI / 180;
+    let reactOffX = 0, reactOffY = 0;
+    const maxPitch = (a === 'beam' ? 34 : 25) * _THIN_PI / 180;
     let pitchGoal = _thinClamp(lean * 0.42 - 0.04, -maxPitch, maxPitch);
     let jawGoal = g.reduced ? 0.04 : (0.07 + 0.05 * Math.sin(s.time * 0.0024));
     let coilGoal = 0, chargeGoal = 0, wingFlare = 0, wingTuck = 0, wingFwd = 0, bodyRollAdd = 0;
@@ -1571,6 +2066,61 @@ function _thinRig(s, v, dt, g) {
         } else {
             const f = 1 - _thinEase((t - stop) / Math.max(1, d - stop));
             chargeGoal = f; jawGoal = Math.max(jawGoal, f * 0.75); wingFlare = f * 0.28; coilGoal = -0.25 * f;
+        }
+    } else if (a === 'beam') {
+        const wind = THIN_BEAM.charge, stop = THIN_BEAM.sweepEnd;
+        const noShake = g.reduced || s.lowMob;
+        if (t < wind) {
+            const p = _thinEase(t / wind);
+            const hush = _thinEase(_thinClamp((t - _THIN_BEAM_IMPLODE_MS) / (wind - _THIN_BEAM_IMPLODE_MS), 0, 1));
+            const pulseR = _thinBeamPulse(t);
+            chargeGoal = p;
+            jawGoal = 0.36 + p * 1.04 + hush * 0.10;
+            pitchGoal = -0.50 * p - hush * 0.08;
+            coilGoal = -1.68 * p - hush * 0.24 - pulseR * 0.14;
+            wingFlare = 0.48 + p * 0.66 + hush * 0.12 + pulseR * 0.06;
+            wingFwd = -0.24 * p;
+            wingOffsetL = -0.16 * p; wingOffsetR = 0.16 * p;
+            chestGoal = 1.04 + p * 0.18 + pulseR * 0.05;
+            reactOffY += (24 * p + 12 * hush) * scale;
+            legFGoal = -0.58 * p; shinFGoal = 0.98; pawFGoal = -0.16;
+            legF2Goal = -0.44 * p; shinF2Goal = 0.92;
+            legHGoal = 0.92; shinHGoal = 0.78;
+            clawOpen = true; clawOpen2 = true;
+            headLookGoal = v.aim - sign * (0.28 * p + 0.08 * hush);
+        } else if (t <= stop) {
+            const launchU = _thinClamp((t - wind) / 280, 0, 1);
+            const kick = (1 - launchU) * (1 - launchU);
+            chargeGoal = 1;
+            jawGoal = 1.48 + (noShake ? 0 : Math.sin(s.time * 0.045) * 0.04);
+            pitchGoal = _thinClamp(Math.sin(v.aim) * 0.44 - 0.14, -0.52, 0.46);
+            coilGoal = -0.78 - kick * 1.35;
+            wingFlare = 1.08 + kick * 0.18 + (noShake ? 0 : Math.sin(s.time * 0.025) * 0.05);
+            wingFwd = -0.34;
+            chestGoal = 0.92 + (noShake ? 0 : Math.sin(s.time * 0.032) * 0.03);
+            stretchX = 1.10 - kick * 0.12; stretchY = 0.91 + kick * 0.10;
+            reactOffY += (28 + kick * 12) * scale;
+            legFGoal = 0.46 + kick * 0.16; shinFGoal = 0.34;
+            legF2Goal = 0.30 + kick * 0.14; shinF2Goal = 0.40;
+            legHGoal = 1.04; shinHGoal = 0.48;
+            clawOpen = true; clawOpen2 = true;
+            headLookGoal = v.aim;
+            if (!noShake) {
+                shakeTag = 'beamFire'; shakeAmp = 8.0;
+                if (s.beamShakeAt <= 0 && t > wind + 200 && typeof _setShake === 'function') {
+                    _setShake(3.0, 160);
+                    s.beamShakeAt = 130;
+                }
+            }
+        } else {
+            const f = 1 - _thinEase((t - stop) / Math.max(1, d - stop));
+            chargeGoal = f;
+            jawGoal = Math.max(jawGoal, f * 1.12);
+            pitchGoal = -0.18 * f;
+            coilGoal = -0.62 * f;
+            wingFlare = f * 0.68;
+            reactOffY += 20 * f * scale;
+            headLookGoal = v.aim;
         }
     } else if (a === 'claw') {
         // Alternate near arm (strike 1) and far arm (strike 2) with >= 120 deg 80ms swings.
@@ -1729,7 +2279,6 @@ function _thinRig(s, v, dt, g) {
     }
 
     // Layer live body reactions directly onto the dragon skeleton (never shifts v.x, v.y).
-    let reactOffX = 0, reactOffY = 0;
     if (s.counterMs > 0) {
         const cu = 1 - s.counterMs / 500;
         const cPulse = cu < 0.28 ? _thinEase(cu / 0.28) : (1 - _thinEase((cu - 0.28) / 0.72));
@@ -1801,9 +2350,9 @@ function _thinRig(s, v, dt, g) {
         clawOpen = true;
     }
 
-    if (shakeTag && !g.reduced && s.shakeFired !== shakeTag && typeof _setShake === 'function') {
+    if (shakeTag && !g.reduced && !(a === 'beam' && s.lowMob) && s.shakeFired !== shakeTag && typeof _setShake === 'function') {
         s.shakeFired = shakeTag;
-        _setShake(shakeAmp, shakeAmp > 6 ? 220 : 130);
+        _setShake(shakeAmp, shakeAmp > 6 ? 240 : 130);
     } else if (!shakeTag && a === 'idle') {
         s.shakeFired = '';
     }
@@ -1923,8 +2472,8 @@ function _thinRig(s, v, dt, g) {
     s.bob = _thinMix(s.bob, bobGoal, _thinDamp(dt, 55));
 
     // Apply recoil/anticipation smoothly along damped facing axis (no flip/aim snap).
-    const coilOffset = _thinClamp(s.strike * 14, -18, 22);
-    const coilXGoal = a === 'breath' ? Math.cos(v.aim) : side;
+    const coilOffset = _thinClamp(s.strike * (a === 'beam' ? 18 : 14), a === 'beam' ? -32 : -18, 22);
+    const coilXGoal = (a === 'breath' || a === 'beam') ? Math.cos(v.aim) : side;
     s.coilX = dt === 0 ? coilXGoal : _thinMix(s.coilX, coilXGoal, _thinDamp(dt, 90));
     s.cx += s.coilX * coilOffset * scale + reactOffX;
     s.cy += s.bob * scale + reactOffY;
@@ -1932,9 +2481,10 @@ function _thinRig(s, v, dt, g) {
     s.side = side; s.depth = depth; s.face = Math.abs(side);
 
     // Continuous neck chain anchored deep inside chest armor (max 20 deg bend per joint).
-    const maxNeckBend = 20 * _THIN_PI / 180;
+    const maxNeckBend = (a === 'beam' ? 24 : 20) * _THIN_PI / 180;
     const neckLen = 10.6;
-    const neckPull = a === 'breath' && t < b[1] ? -11 * s.charge : (a === 'breath' ? 11 * s.charge : 0);
+    const neckPull = a === 'breath' ? (t < b[1] ? -11 * s.charge : 11 * s.charge)
+        : a === 'beam' ? (t < THIN_BEAM.charge ? -20 * s.charge : -8 * s.charge) : 0;
     const frontRoarGoal = ((s.qiMs > 0) || (a === 'ult' && (t < THIN_ULT_START[0] || t >= _THIN_ULT_SLAM))) ? 1 : 0;
     s.roarFrontMix = dt === 0 ? frontRoarGoal : _thinMix(s.roarFrontMix, frontRoarGoal, _thinDamp(dt, 110));
     const turnFront = 1 - _thinEase(_thinClamp(s.face / 0.58, 0, 1));
@@ -1945,11 +2495,12 @@ function _thinRig(s, v, dt, g) {
     let prevAng = Math.atan2(-0.62 - fm * 0.85, 0.88 * nSide + (Math.abs(nSide) < 0.001 ? 0.0001 : 0));
     for (let i = 1; i < _THIN_NECK_SEGS; i++) {
         const f = i / (_THIN_NECK_SEGS - 1);
-        const sCurve = Math.sin(f * _THIN_PI * 1.15) * 10 * (1 - fm * 0.96);
-        const bOff = a === 'breath' ? f * neckPull : 0;
+        const sCurve = Math.sin(f * _THIN_PI * 1.15) * (a === 'beam' ? 14 : 10) * (1 - fm * 0.96);
+        const bOff = (a === 'breath' || a === 'beam') ? f * neckPull : 0;
+        const beamArch = a === 'beam' && t < THIN_BEAM.charge ? -f * 16 * s.charge : 0;
         const tx = ((20 + f * 60 + sCurve * 0.35) * nSide) + Math.cos(v.aim) * bOff * (1 - fm * 0.85);
         const ty = -4 - f * (32 + 24 * fm) - Math.sin(f * _THIN_PI) * 10 * (1 - fm * 0.72) + s.pitch * f * 28 * (1 - fm * 0.65)
-            + Math.sin(v.aim) * bOff + (g.reduced ? 0 : Math.sin(s.phase - f * 1.4) * 1.5);
+            + Math.sin(v.aim) * bOff + beamArch + (g.reduced ? 0 : Math.sin(s.phase - f * 1.4) * 1.5);
         let ang = Math.atan2(ty - s.neckY[i - 1], tx - s.neckX[i - 1]);
         ang = _thinClampAngleStep(prevAng, ang, maxNeckBend);
         s.neckX[i] = s.neckX[i - 1] + Math.cos(ang) * neckLen;
@@ -1993,7 +2544,7 @@ function _thinRig(s, v, dt, g) {
         const diffT = _thinDelta(restWorld, aimT);
         restWorld += _thinClamp(diffT, -0.38, 0.38) * 0.58;
     }
-    const rawWorld = headLookGoal != null ? headLookGoal : (a === 'breath' ? v.aim : restWorld);
+    const rawWorld = headLookGoal != null ? headLookGoal : ((a === 'breath' || a === 'beam') ? v.aim : restWorld);
     const prevHW = s.headWorld;
     if (dt === 0 || v.forceYaw != null) {
         s.headWorld = _thinSpringReset(s.spHead, rawWorld);
@@ -2468,6 +3019,83 @@ function _thinFxUpdate(dt) {
     for (let i = 0; i < s.craters.length; i++) { const cr = s.craters[i]; if (cr.age < cr.life) cr.age += dt; }
     const sec = dt / 1000;
     const lowP = isMob;
+    if (s.beamShakeAt > 0) s.beamShakeAt = Math.max(0, s.beamShakeAt - dt);
+    if (v.phase === 'alive' && v.act === 'beam' && v.beam) {
+        const b = v.beam;
+        if (b.stage === 'charge') {
+            s.beamLaunchMs = 0;
+            s.beamWasStage = 'charge';
+        } else {
+            if (s.beamWasStage === 'charge' || s.beamWasStage === '') {
+                s.beamLaunchMs = Math.max(0, v.actMs - THIN_BEAM.charge);
+            }
+            s.beamWasStage = b.stage;
+            s.beamLaunchMs += dt;
+        }
+    } else {
+        s.beamLaunchMs = 0;
+        s.beamWasStage = '';
+        s.beamShakeAt = 0;
+    }
+    const beamFew = isMob || g.reduced;
+    const beamSec = dt / 1000;
+    for (let i = 0; i < _THIN_BEAM_MOTES; i++) {
+        const bm = s.beamMotes[i];
+        if (bm.age < bm.life) {
+            const accel = (v.act === 'beam' && v.actMs >= _THIN_BEAM_IMPLODE_MS && v.actMs < THIN_BEAM.charge) ? 2.6 : 1;
+            bm.age += dt * accel;
+        }
+    }
+    for (let i = 0; i < _THIN_BEAM_SPARKS; i++) {
+        const bs = s.beamSparks[i];
+        if (bs.age < bs.life) {
+            bs.age += dt;
+            bs.x += bs.vx * beamSec;
+            bs.y += bs.vy * beamSec;
+            const drag = Math.exp(-1.7 * beamSec);
+            bs.vx *= drag; bs.vy *= drag;
+        }
+    }
+    if (v.phase === 'alive' && v.act === 'beam' && v.beam && g.particlesOn !== false && Number.isFinite(v.mx)) {
+        const b = v.beam, reach = v.reach || 1;
+        if (b.stage === 'charge' && v.actMs < _THIN_BEAM_IMPLODE_MS) {
+            const emitMs = (beamFew ? 32 : 16) / (1 + b.charge * 1.4);
+            s.beamMoteAcc += dt;
+            while (s.beamMoteAcc >= emitMs) {
+                s.beamMoteAcc -= emitMs;
+                const bm = s.beamMotes[s.beamMoteIdx++ % _THIN_BEAM_MOTES];
+                bm.age = 0;
+                bm.life = (760 - b.charge * 340) + Math.random() * 180;
+                bm.ang = Math.random() * _THIN_TAU;
+                bm.r0 = (165 + Math.random() * 255 + b.charge * 95) * reach * (0.72 + 0.28 * Math.min(1.2, Math.min(canvas.width, canvas.height) / 680));
+                bm.spin = (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.6 + b.charge * 1.2);
+                bm.kind = s.beamMoteIdx % 3;
+                bm.sz = (0.62 + Math.random() * 0.62) * reach;
+                bm.len = (0.75 + Math.random() * 0.85 + b.charge * 0.55) * reach;
+            }
+        } else if (b.stage === 'sweep') {
+            const emitMs = beamFew ? 34 : 17;
+            const dx = Math.cos(v.aim), dy = Math.sin(v.aim), px = -dy, py = dx;
+            const maxSpan = Math.min(b.length * 0.9, Math.hypot(canvas.width, canvas.height) * 0.95);
+            s.beamSparkAcc += dt;
+            while (s.beamSparkAcc >= emitMs) {
+                s.beamSparkAcc -= emitMs;
+                const bs = s.beamSparks[s.beamSparkIdx++ % _THIN_BEAM_SPARKS];
+                const dist = 50 + Math.random() * maxSpan;
+                const sideS = Math.random() < 0.5 ? -1 : 1;
+                const latSpd = (140 + Math.random() * 320) * reach;
+                const fwdSpd = (80 + Math.random() * 260) * reach;
+                bs.age = 0;
+                bs.life = 280 + Math.random() * 320;
+                bs.x = v.mx + dx * dist + px * sideS * b.half * (0.65 + Math.random() * 0.35);
+                bs.y = v.my + dy * dist + py * sideS * b.half * (0.65 + Math.random() * 0.35);
+                bs.vx = dx * fwdSpd + px * sideS * latSpd;
+                bs.vy = dy * fwdSpd + py * sideS * latSpd;
+                bs.kind = s.beamSparkIdx % 3;
+                bs.sz = (0.65 + Math.random() * 0.72) * reach;
+            }
+        }
+    }
     // Update continuous Breath fire particle pool (16 to 24 active flames, ~250ms life).
     for (let i = 0; i < s.breathP.length; i++) {
         const bp = s.breathP[i];
@@ -2481,7 +3109,7 @@ function _thinFxUpdate(dt) {
     if (v.phase === 'alive' && v.act === 'breath') {
         const step = _thinClamp(v.step || 1, 1, 3);
         const cfg = THIN_BREATH[step - 1];
-        const wind = cfg[1], stop = cfg[2], halfRad = cfg[3] * _THIN_PI / 180;
+        const wind = cfg[1], stop = cfg[2], halfRad = cfg[3] * (v.reach || 1) * _THIN_PI / 180;
         if (v.actMs >= wind && v.actMs <= stop && Number.isFinite(v.mx)) {
             const emitMs = lowP ? 14 : 9;
             const dx = Math.cos(v.aim), dy = Math.sin(v.aim);
@@ -3343,8 +3971,8 @@ function _thinDrawHeadGroup(ctx, s, g, fade) {
     const p = _THIN_PAL, fm = s.frontMix, sign = s.headFlip;
     const headSc = 1.14;
     const hRot = s.headRot;
-    const jawAng = s.jaw * 0.50;
-    const jawDrop = s.jaw * 11;
+    const jawAng = _thinClamp(s.jaw, 0, 1.55) * 0.50;
+    const jawDrop = _thinClamp(s.jaw, 0, 1.55) * 11;
     const frontMode = fm > 0.55;
     const dir = frontMode ? 1 : sign;
     const px = s.headX, py = s.headY;
@@ -3782,15 +4410,16 @@ function _thinAuraMotes(ctx, s, front, power, few) {
 }
 // A small copy of the dragon's pose, tinted with the aura colours: the shape the spirit fire takes
 const _THIN_AURA_W = 660, _THIN_AURA_H = 540, _THIN_AURA_RES = 0.3;
-function _thinAuraShape(s, v, g, every) {
-    let a = s.auraShape;
+// the pose recoloured into a small buffer: the iris band for the casting aura, or one solid colour under its own key
+function _thinAuraShape(s, v, g, every, key = 'auraShape', solid = null) {
+    let a = s[key];
     if (!a) {
         const w = Math.round(_THIN_AURA_W * _THIN_AURA_RES), h = Math.round(_THIN_AURA_H * _THIN_AURA_RES);
         const sharp = _thinMakeCanvas(w, h), soft = _thinMakeCanvas(w >> 1, h >> 1), tint = _thinMakeCanvas(w, h);
         const tc = tint.getContext('2d'), band = tc.createLinearGradient(w * 0.12, 0, w * 0.88, 0);
         for (let i = 0; i < _THIN_IRIS.length; i++) band.addColorStop(i / (_THIN_IRIS.length - 1), _thinIris(i / 4, 1));
-        tc.fillStyle = band; tc.fillRect(0, 0, w, h);
-        a = s.auraShape = { sharp, soft, tint, sc: sharp.getContext('2d'), so: soft.getContext('2d'), frame: 0 };
+        tc.fillStyle = solid || band; tc.fillRect(0, 0, w, h);
+        a = s[key] = { sharp, soft, tint, sc: sharp.getContext('2d'), so: soft.getContext('2d'), frame: 0 };
     }
     if (a.frame++ % every) return a;
     const c = a.sc, w = a.sharp.width, h = a.sharp.height, k = _THIN_AURA_RES / s.scale;
@@ -3807,6 +4436,485 @@ function _thinAuraShape(s, v, g, every) {
     return a;
 }
 // While an art is cast, spirit fire hugs the dragon's outline and climbs off it
+function _thinPaintRageGlow(c) {
+    const g = c.createRadialGradient(0, 0, 6, 0, 0, 100);
+    g.addColorStop(0, 'rgba(255,70,96,0.60)'); g.addColorStop(0.42, 'rgba(196,22,72,0.30)'); g.addColorStop(1, 'rgba(120,8,70,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 100, 0, _THIN_TAU); c.fill();
+}
+function _thinPaintRageEmber(c) {
+    c.fillStyle = 'rgba(255,40,70,0.55)'; c.beginPath(); c.moveTo(0, -15); c.lineTo(6, 0); c.lineTo(0, 15); c.lineTo(-6, 0); c.closePath(); c.fill();
+    c.fillStyle = '#ffd5dc'; c.beginPath(); c.moveTo(0, -8); c.lineTo(2.4, 0); c.lineTo(0, 8); c.lineTo(-2.4, 0); c.closePath(); c.fill();
+}
+// the violet flame tongue shape, stained blood red
+function _thinPaintRageTongue(c) {
+    _thinPaintAuraTongue(c, 4);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(236,24,60,0.82)'; c.fillRect(-24, -102, 48, 118);
+}
+// a jagged bleeding crack of light, three fixed shapes
+function _thinPaintRageCrack(c, seed) {
+    const ys = [[0, -9, 4, -12, 6, -3, 0], [0, 8, -7, 3, -11, 7, 0], [0, -5, 11, -6, 2, 10, 0]][seed];
+    const trace = () => { c.beginPath(); ys.forEach((y, i) => i ? c.lineTo(-40 + i * 80 / 6, y) : c.moveTo(-40, y)); c.stroke(); };
+    c.lineJoin = 'miter';
+    c.strokeStyle = 'rgba(214,16,70,0.45)'; c.lineWidth = 7; trace();
+    c.strokeStyle = 'rgba(255,80,104,0.85)'; c.lineWidth = 2.8; trace();
+    c.strokeStyle = '#ffe1e6'; c.lineWidth = 1; trace();
+}
+// wounds show as the dragon weakens: nothing above 70% health, full fury at 10%. The rear pass sits behind the body
+function _thinRageDraw(ctx, s, v, g, fade, front) {
+    const rage = v.phase === 'alive' ? _thinClamp((0.7 - v.hp) / 0.6, 0, 1) : 0;
+    if (rage <= 0.02) return;
+    const pts = _thinAuraAnchors(s), size = s.scale, few = s.lowMob || g.reduced;
+    if (!pts.length) return;
+    // a double heartbeat that quickens as health falls
+    const period = 1150 - 500 * rage, beat = (s.time % period) / period;
+    const thump = g.reduced ? 0 : Math.max(0, 1 - beat * 5) + Math.max(0, 1 - Math.abs(beat - 0.28) * 7) * 0.6;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!front) {
+        // painted over the sky rather than added to it, so the red reads on the violet background
+        ctx.globalCompositeOperation = 'source-over';
+        _thinBlit(ctx, s, 'rageGlow', s.cx, s.cy, 0, size * (2.7 + 0.3 * thump), size * (2.1 + 0.24 * thump), fade * Math.min(1, rage * (0.95 + 0.4 * thump)));
+        const shape = _thinAuraShape(s, v, g, few ? 3 : 2, 'rageShape', '#ff2247');
+        const w = _THIN_AURA_W * size, h = _THIN_AURA_H * size, x = s.cx - w * 0.5, y = s.cy - h * 0.5;
+        const ring = few ? 4 : 8, reach = (7 + 6 * thump) * size;
+        ctx.globalAlpha = fade * (0.20 + 0.45 * rage);
+        for (let i = 0; i < ring; i++) {
+            const q = i * _THIN_TAU / ring;
+            ctx.drawImage(shape.soft, x + Math.cos(q) * reach, y + Math.sin(q) * reach, w, h);
+        }
+        // the same outline stretched upward, like heat coming off a wound
+        for (let j = 0; j < 2; j++) {
+            const u = (s.time * 0.0012 + j / 2) % 1, tall = h * (1 + 0.34 * u);
+            ctx.globalAlpha = fade * rage * Math.sin(u * _THIN_PI) * 0.50;
+            ctx.drawImage(shape.soft, x, y + h * 0.76 - tall * 0.76 - (6 + 34 * u) * size, w, tall);
+        }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < pts.length; i += few ? 3 : 1) {
+            const p = pts[i], u = (s.time * (0.0013 + (i % 4) * 0.00015) + i * 0.41) % 1;
+            const grow = size * p.size * (0.85 + u * 0.75) * (0.8 + 0.6 * rage);
+            _thinBlit(ctx, s, 'rageTongue', p.x, p.y - (6 + u * 46) * size, Math.sin(s.time * 0.005 + i) * 0.22, grow * (0.8 - u * 0.3), grow, fade * Math.min(1, rage * 1.3) * Math.sin(u * _THIN_PI) * 0.9);
+        }
+    } else {
+        for (let i = 0, n = Math.round((few ? 8 : 22) * rage); i < n; i++) {
+            const p = pts[(i * 5 + 2) % pts.length], u = (s.time * (0.0007 + (i % 5) * 0.0001) + i * 0.191) % 1;
+            const sc = size * (0.85 + (i % 3) * 0.3) * (1 - u * 0.5);
+            _thinBlit(ctx, s, 'rageEmber', p.x + Math.sin(u * 8 + i) * 16 * size, p.y - u * 135 * size, Math.sin(i + u * 3) * 0.6, sc, sc, fade * (1 - u));
+        }
+        // cracks swell and fade one after another, so nothing blinks
+        for (let i = 0, n = few ? 2 : 2 + Math.round(3 * rage); i < n; i++) {
+            const q = s.time / 520 + i / n, u = q % 1, p = pts[(Math.floor(q) * 7 + i * 5) % pts.length];
+            _thinBlit(ctx, s, 'rageCrack' + (i % 3), p.x, p.y, (Math.floor(q) * 2.4 + i * 1.7) % _THIN_TAU, size * 1.25, size * 1.25, fade * Math.min(1, rage * 1.4) * Math.sin(u * _THIN_PI));
+        }
+    }
+    ctx.restore();
+}
+// Smooth non-blinking pulse envelope tied to Worldbreaker charge beat timestamps.
+function _thinBeamPulse(t) {
+    let best = 0;
+    for (let i = 0; i < _THIN_BEAM_PULSES.length; i++) {
+        const pm = _THIN_BEAM_PULSES[i];
+        const age = t - pm;
+        if (age < 0) break;
+        const decay = Math.max(80, 220 - i * 14);
+        if (age >= decay + 24) continue;
+        const v = age < 24 ? _thinEase(age / 24) : (1 - _thinEase((age - 24) / decay));
+        if (v > best) best = v;
+    }
+    return best;
+}
+function _thinBeamTile(ctx, s, key, x0, len, halfH, scrollU, alpha) {
+    const p = s.sprites[key];
+    if (!p || len <= 1 || halfH <= 0.5 || alpha < 0.015) return;
+    const srcX = p.sx || 0, srcY = p.sy || 0;
+    const srcW = p.sw || p.bitmap.width, srcH = p.sh || p.bitmap.height;
+    const tileW = Math.max(64, p.w * (halfH * 2 / p.h));
+    let u = scrollU % 1;
+    if (u < 0) u += 1;
+    const prevA = ctx.globalAlpha;
+    ctx.globalAlpha = prevA * alpha;
+    let dx = x0, rem = len, first = true;
+    while (rem > 0.5) {
+        const fracStart = first ? u : 0;
+        first = false;
+        const availW = tileW * (1 - fracStart);
+        const drawW = Math.min(rem, availW);
+        if (drawW <= 0.1) { rem -= Math.max(0.1, availW); continue; }
+        const sw = (drawW / tileW) * srcW;
+        const pad = rem > drawW + 0.5 ? 0.8 : 0;
+        if (sw >= 1) ctx.drawImage(p.bitmap, srcX + fracStart * srcW, srcY, sw, srcH, dx, -halfH, drawW + pad, halfH * 2);
+        dx += drawW;
+        rem -= drawW;
+    }
+    ctx.globalAlpha = prevA;
+}
+function _thinBeamDrawRifts(ctx, s, v, b, reach, few, fade, closeU) {
+    const mx = v.mx, my = v.my;
+    const swept = b.stage === 'fade' ? (b.to - b.from) : (v.aim - b.from);
+    const absSwept = Math.abs(swept);
+    if (absSwept < 0.03) return;
+    const openK = (1 - _thinEase(closeU));
+    if (openK <= 0.02) return;
+    const dir = swept >= 0 ? 1 : -1;
+    const aStart = dir > 0 ? b.from : (b.stage === 'fade' ? b.to : v.aim);
+    const aEnd = dir > 0 ? (b.stage === 'fade' ? b.to : v.aim) : b.from;
+    const minDim = Math.min(canvas.width, canvas.height);
+    const bands = [Math.min(b.length * 0.85, minDim * 0.44), Math.min(b.length * 0.94, minDim * 0.78)];
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.lineCap = 'round';
+    // Irregular organic void tear polylines along the swept fan (no rigid circular rails).
+    const segs = few ? 16 : 26;
+    for (let bi = 0; bi < bands.length; bi++) {
+        const baseR = bands[bi];
+        const wBase = (bi === 0 ? 9 : 13) * reach * openK;
+        const traceCrack = (radShift, phaseShift) => {
+            ctx.beginPath();
+            for (let k = 0; k <= segs; k++) {
+                const u = k / segs;
+                const ang = aStart + (aEnd - aStart) * u;
+                const env = Math.sin(u * _THIN_PI);
+                const wob = (Math.sin(u * 17 + bi * 2.1 + phaseShift) * 14 + Math.sin(u * 31 + bi * 4.7) * 7) * reach * env;
+                const r = baseR + wob + radShift;
+                const px = Math.cos(ang) * r, py = Math.sin(ang) * r;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+        };
+        ctx.globalAlpha = fade * openK * (bi === 0 ? 0.56 : 0.68);
+        ctx.strokeStyle = '#05010d'; ctx.lineWidth = wBase;
+        traceCrack(0, 0); ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fade * openK * 0.54;
+        ctx.strokeStyle = bi === 0 ? '#ff3f96' : '#7ec8ff'; ctx.lineWidth = Math.max(1.2, wBase * 0.36);
+        traceCrack(-wBase * 0.38, 0.3); ctx.stroke();
+        ctx.strokeStyle = bi === 0 ? '#7ec8ff' : '#e9d5ff'; ctx.lineWidth = Math.max(1.0, wBase * 0.30);
+        traceCrack(wBase * 0.34, -0.3); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+    }
+    // Stamped organic dimensional fissures tilted slightly across the swept tear.
+    const stamps = few ? 5 : 10;
+    for (let i = 0; i < stamps; i++) {
+        const f = (i + 0.4 + (_thinRandom(i * 3.7) - 0.5) * 0.28) / stamps;
+        const ang = b.from + swept * _thinClamp(f, 0.04, 0.96);
+        const r = bands[i % bands.length] + ((i % 3) - 1) * 32 * reach;
+        const sx = Math.cos(ang) * r, sy = Math.sin(ang) * r;
+        const tangent = ang + _THIN_PI * 0.5 + (_thinRandom(i * 8.1) - 0.5) * 0.42;
+        const ageFade = b.stage === 'fade' ? openK : _thinMix(0.45, 1, f);
+        const scX = (0.36 + _thinRandom(i * 5.9) * 0.30) * reach * (0.7 + 0.3 * absSwept);
+        const scY = (0.48 + _thinRandom(i * 9.3) * 0.42) * reach * Math.max(0.04, openK) * (i % 2 ? 1 : -1);
+        const key = i % 4 === 0 ? 'voidRift' + (i % 3) : 'beamRiftScar';
+        _thinBlit(ctx, s, key, sx, sy, tangent, scX * (key === 'beamRiftScar' ? 1 : 0.62), scY * (key === 'beamRiftScar' ? 1 : 0.52), fade * ageFade * 0.84);
+    }
+    ctx.restore();
+}
+// the torn fan left along the swept arc: it stays open as long as it slows, then seals
+function _thinBeamTear(ctx, s, v, g) {
+    const tear = v.tear;
+    if (!tear) return;
+    const swept = { stage: 'fade', from: tear.from, to: tear.to, length: tear.length };
+    _thinBeamDrawRifts(ctx, s, { mx: tear.x, my: tear.y }, swept, tear.reach, s.lowMob || g.reduced, g.bright ?? 1, 1 - _thinClamp(tear.left / 900, 0, 1));
+}
+function _thinBeamDrawCharge(ctx, s, v, g, fade, reach, few) {
+    const b = v.beam, t = v.actMs;
+    const rawU = _thinClamp(t / THIN_BEAM.charge, 0, 1);
+    const buildU = _thinEase(_thinClamp(t / _THIN_BEAM_IMPLODE_MS, 0, 1));
+    const implodeU = _thinClamp((t - _THIN_BEAM_IMPLODE_MS) / (THIN_BEAM.charge - _THIN_BEAM_IMPLODE_MS), 0, 1);
+    const implodeE = _thinEase(implodeU);
+    const quiet = 1 - implodeE;
+    const pulse = _thinBeamPulse(t) * quiet;
+    const sc = s.scale * reach;
+    // Offset orb forward slightly during charge so open jaws frame it, then pull back to mouth center on collapse.
+    const fwd = (38 * buildU) * quiet * sc;
+    const mx = v.mx + Math.cos(v.aim) * fwd, my = v.my + Math.sin(v.aim) * fwd;
+    const baseR = (10 + 54 * Math.pow(buildU, 0.82) + pulse * 9) * sc;
+    const orbR = Math.max(4.5 * sc, _thinMix(baseR, 5.0 * sc, implodeE));
+    const orbSc = orbR / 50;
+
+    // Dark framing cloud behind the black-hole orb.
+    _thinBlit(ctx, s, 'cloudDark', mx, my, s.time * 0.0012, orbSc * 2.5, orbSc * 2.5, fade * (0.28 + 0.38 * buildU) * (0.45 + 0.55 * quiet));
+
+    // Counter-rotating rune circle and inward suction vortex seal.
+    const sealR = _thinMix((0.46 + 0.72 * buildU + pulse * 0.14) * sc, 0.08 * sc, implodeE);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    _thinBlit(ctx, s, 'beamSealOuter', mx, my, s.time * (0.0014 + buildU * 0.0022), sealR * 1.15, sealR * 1.15, fade * (0.22 + 0.74 * buildU) * quiet);
+    _thinBlit(ctx, s, 'beamSealInner', mx, my, -s.time * (0.0024 + buildU * 0.0042), sealR * 0.94, sealR * 0.94, fade * (0.20 + 0.78 * buildU) * quiet);
+    // Expanding pulse ripple circles synchronized to charge beat timestamps.
+    for (let i = 0; i < _THIN_BEAM_PULSES.length; i++) {
+        const pm = _THIN_BEAM_PULSES[i], age = t - pm;
+        if (age < 0 || age > 340) continue;
+        const pu = _thinEase(age / 340);
+        const rs = (0.28 + pu * (0.72 + buildU * 0.55)) * sc * (0.4 + 0.6 * quiet);
+        _thinBlit(ctx, s, 'beamShockWave', mx, my, i * 0.9 + pu * 0.5, rs, rs, fade * (1 - pu) * (0.42 + 0.42 * buildU) * quiet);
+    }
+    ctx.restore();
+
+    // Spiral suction particles pulled inward from far away.
+    if (g.particlesOn !== false) {
+        const stride = few ? 2 : 1;
+        for (let i = 0; i < _THIN_BEAM_MOTES; i += stride) {
+            const bm = s.beamMotes[i];
+            if (bm.age >= bm.life) continue;
+            const u = _thinClamp(bm.age / bm.life, 0, 1);
+            const easeIn = u * u * (0.42 + 0.58 * u);
+            const theta = bm.ang + bm.spin * easeIn * 2.1;
+            const r = _thinMix(bm.r0, orbR * 0.42, easeIn) * (1 - implodeE * 0.92);
+            const px = mx + Math.cos(theta) * r, py = my + Math.sin(theta) * r;
+            const inAng = Math.atan2(my - py, mx - px) + (bm.spin > 0 ? -0.34 : 0.34) * (1 - easeIn * 0.5);
+            const a = Math.min(1, u * 4.5) * (1 - _thinEase(Math.max(0, (u - 0.78) / 0.22))) * (0.20 + 0.80 * quiet) * fade;
+            if (a <= 0.02) continue;
+            // Shorten streak length smoothly as particles pull into the core so collapse never looks spiky.
+            const distK = _thinClamp(r / (140 * sc), 0.16, 1.0);
+            const stLen = bm.len * (0.45 + easeIn * 0.55) * distK * (0.28 + 0.72 * quiet);
+            const pSz = bm.sz * (0.55 + 0.45 * distK) * (0.35 + 0.65 * quiet);
+            if (bm.kind !== 2) ctx.save();
+            if (bm.kind !== 2) ctx.globalCompositeOperation = 'lighter';
+            _thinBlit(ctx, s, 'beamStreak' + bm.kind, px, py, inAng, stLen, pSz * 0.70, a * 0.74);
+            _thinBlit(ctx, s, 'beamParticle' + bm.kind, px, py, theta, pSz * 0.82, pSz * 0.82, a * 0.90);
+            if (bm.kind !== 2) ctx.restore();
+        }
+    }
+
+    // Back half of orbiting antimatter motes.
+    const orbitN = few ? 5 : 10;
+    const orbitSpd = s.time * (0.0026 + buildU * 0.0038);
+    for (let i = 0; i < orbitN; i++) {
+        const q = orbitSpd + i * _THIN_TAU / orbitN;
+        const depth = Math.sin(q);
+        if (depth >= 0) continue;
+        const tilt = (i % 3 - 1) * 0.52;
+        const rx = orbR * (1.42 + (i % 2) * 0.34), ry = orbR * 0.52;
+        const ox = Math.cos(q) * rx, oy = depth * ry;
+        const wx = mx + ox * Math.cos(tilt) - oy * Math.sin(tilt);
+        const wy = my + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+        const sz = (0.48 + (i % 3) * 0.16) * sc * (0.55 + 0.45 * quiet);
+        _thinBlit(ctx, s, 'beamParticle' + (i % 3), wx, wy, q, sz, sz, fade * (0.45 + 0.45 * buildU) * quiet);
+    }
+
+    // Rotating plasma corona behind the pitch-black void core.
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    _thinBlit(ctx, s, 'beamOrbCorona', mx, my, -s.time * (0.0018 + buildU * 0.003), orbSc * (1.04 + pulse * 0.18), orbSc * (1.04 + pulse * 0.18), fade * (0.34 + 0.62 * buildU) * (0.30 + 0.70 * quiet));
+    ctx.restore();
+
+    // True pitch-black core with luminous violet-white rim (source-over).
+    _thinBlit(ctx, s, 'beamOrbCore', mx, my, s.time * (0.0022 + buildU * 0.002), orbSc * (1.0 + pulse * 0.12), orbSc * (1.0 + pulse * 0.12), fade * (0.78 + 0.22 * buildU));
+
+    // Front half of orbiting antimatter motes.
+    for (let i = 0; i < orbitN; i++) {
+        const q = orbitSpd + i * _THIN_TAU / orbitN;
+        const depth = Math.sin(q);
+        if (depth < 0) continue;
+        const tilt = (i % 3 - 1) * 0.52;
+        const rx = orbR * (1.42 + (i % 2) * 0.34), ry = orbR * 0.52;
+        const ox = Math.cos(q) * rx, oy = depth * ry;
+        const wx = mx + ox * Math.cos(tilt) - oy * Math.sin(tilt);
+        const wy = my + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+        const sz = (0.58 + (i % 3) * 0.18) * sc * (0.55 + 0.45 * quiet);
+        _thinBlit(ctx, s, 'beamParticle' + (i % 3), wx, wy, q, sz, sz, fade * (0.60 + 0.38 * buildU) * quiet);
+    }
+
+    // Smoothly swelling outward lightning arcs (retract during implosion hush).
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const arcN = few ? 2 : 5;
+    for (let i = 0; i < arcN; i++) {
+        const cyc = (s.time * (0.0018 + buildU * 0.0016) + i * 0.37) % 1;
+        const env = Math.sin(cyc * _THIN_PI) * (0.28 + 0.72 * buildU) * quiet;
+        if (env <= 0.03) continue;
+        const ang = i * _THIN_TAU / arcN + Math.floor(s.time * 0.0018 + i * 0.37) * 1.15;
+        const lenSc = (0.36 + 0.68 * buildU + pulse * 0.25) * sc;
+        _thinBlit(ctx, s, 'beamArc' + (i % 3), mx + Math.cos(ang) * orbR * 0.72, my + Math.sin(ang) * orbR * 0.72, ang, lenSc, (0.48 + 0.36 * buildU) * sc, fade * env * 0.88);
+    }
+    // High-contrast singularity flare right during the 2.11s-2.20s collapse.
+    if (implodeU > 0.02) {
+        const fs = (0.18 + 0.46 * (1 - implodeE * 0.42)) * sc;
+        _thinBlit(ctx, s, 'beamFlareStar', mx, my, s.time * 0.004, fs, fs, fade * (0.35 + 0.65 * implodeE));
+        // Subtle quiet dark halo compressing toward the center dot.
+        _thinBlit(ctx, s, 'beamSealInner', mx, my, -s.time * 0.012, (0.72 - 0.56 * implodeE) * sc, (0.72 - 0.56 * implodeE) * sc, fade * 0.55 * (1 - implodeE * 0.6));
+    }
+    // Tiny subtle bright accent rim at high charge.
+    if (rawU > 0.15) {
+        _thinBlit(ctx, s, 'beamFlareStar', mx, my, -s.time * 0.0015, orbSc * 0.42, orbSc * 0.42, fade * (0.14 + 0.30 * pulse) * quiet);
+    }
+    ctx.restore();
+}
+function _thinBeamDraw(ctx, s, v, g, fade) {
+    const b = v.beam;
+    if (!b || v.act !== 'beam' || fade <= 0.01) return;
+    const reach = v.reach || 1;
+    const few = s.lowMob || g.reduced;
+    if (b.stage === 'charge') {
+        _thinBeamDrawCharge(ctx, s, v, g, fade, reach, few);
+        return;
+    }
+
+    const isFade = b.stage === 'fade';
+    const power = isFade ? _thinClamp(v.breathCharge, 0, 1) : 1;
+    const fadeU = isFade ? (1 - power) : 0;
+    const launchAge = Math.max(s.beamLaunchMs, Math.max(0, v.actMs - THIN_BEAM.charge));
+    const extU = isFade ? 1 : _thinEase(_thinClamp(launchAge / 85, 0, 1));
+    const curLen = b.length * extU;
+    const widthScale = isFade ? Math.pow(power, 1.85) : (1 + (g.reduced ? 0 : Math.sin(s.time * 0.032) * 0.035));
+    const half = b.half * widthScale;
+    const mx = v.mx, my = v.my, aim = v.aim;
+    const scroll = s.time * 0.0046;
+
+    // 2) Lingering side sparks and drifting fade smoke in world space.
+    if (g.particlesOn !== false) {
+        const stride = few ? 2 : 1;
+        for (let i = 0; i < _THIN_BEAM_SPARKS; i += stride) {
+            const bs = s.beamSparks[i];
+            if (bs.age >= bs.life) continue;
+            const u = bs.age / bs.life;
+            const a = (1 - _thinEase(u)) * fade;
+            if (a <= 0.02) continue;
+            const ang = Math.atan2(bs.vy, bs.vx);
+            const spd = Math.hypot(bs.vx, bs.vy);
+            if (bs.kind !== 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; }
+            _thinBlit(ctx, s, 'beamStreak' + bs.kind, bs.x, bs.y, ang, bs.sz * _thinClamp(spd / 260, 0.35, 1.35), bs.sz * 0.66, a * 0.72);
+            _thinBlit(ctx, s, 'beamParticle' + bs.kind, bs.x, bs.y, ang, bs.sz * 0.85, bs.sz * 0.85, a * 0.88);
+            if (bs.kind !== 2) ctx.restore();
+        }
+    }
+    if (isFade) {
+        const dx = Math.cos(aim), dy = Math.sin(aim);
+        const puffs = few ? 6 : 12;
+        for (let i = 0; i < puffs; i++) {
+            const d = (60 + i * Math.min(105, b.length / puffs)) * (0.88 + 0.12 * fadeU);
+            const side = i % 2 ? 1 : -1;
+            const drift = side * (12 + fadeU * 68) * reach;
+            const key = i % 3 === 0 ? 'cloudDark' : i % 3 === 1 ? 'cloudViolet' : 'cloudRose';
+            const sc = (0.82 + (i % 3) * 0.30 + fadeU * 0.78) * reach;
+            _thinBlit(ctx, s, key, mx + dx * d - dy * drift, my + dy * d + dx * drift, aim + fadeU * side * 0.65, sc, sc * 0.76, fade * Math.sin(fadeU * _THIN_PI) * 0.62);
+        }
+    }
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(aim);
+
+    // 3) Beam body (feathered dark spine during sweep, tapered dissolving fragments during fade).
+    if (power > 0.03 && half > 0.8 && curLen > 8) {
+        if (isFade && fadeU > 0.18) {
+            const breakU = _thinEase(_thinClamp((fadeU - 0.18) / 0.80, 0, 1));
+            const frags = few ? 5 : 8;
+            const span = Math.min(curLen, Math.hypot(canvas.width, canvas.height) * 1.15);
+            const fragStep = span / frags;
+            for (let fi = 0; fi < frags; fi++) {
+                const shift = (_thinRandom(fi * 5.7 + 1) - 0.5) * 62 * (0.4 + 0.6 * breakU);
+                const fx = (fi + 0.5) * fragStep + shift;
+                const fxLen = fragStep * (0.76 - breakU * 0.48) * (0.68 + _thinRandom(fi * 3.1) * 0.52);
+                const fy = (_thinRandom(fi * 9.1) - 0.5) * (10 + 22 * breakU);
+                const fAlpha = fade * power * (0.48 + _thinRandom(fi * 4.3) * 0.52);
+                const dScX = fxLen / 240;
+                const dScY = Math.max(0.10, (half * (1.28 + _thinRandom(fi * 6.7) * 0.4)) / 56);
+                _thinBlit(ctx, s, 'beamDarkSpineSeg', fx - fxLen * 0.45, fy, 0, dScX * 0.85, dScY * 0.85, fAlpha * 0.34, false);
+                ctx.save(); ctx.globalCompositeOperation = 'lighter';
+                _thinBlit(ctx, s, 'beamFadeDash', fx, fy, (_thinRandom(fi * 2.3) - 0.5) * 0.04, dScX, dScY, fAlpha * 0.96, false);
+                ctx.restore();
+            }
+        } else {
+            // Feathered dark violet under-spine keeps beam contrast sharp without flat box edges.
+            _thinBeamTile(ctx, s, 'beamDarkSpineSeg', 0, curLen, half * 1.38, -scroll * 0.9, fade * power * 0.54);
+
+            // Outer fiery crimson-magenta sheath covers full hitbox width (-half to +half).
+            const sheathAlpha = isFade ? Math.pow(power, 1.5) * 0.92 : 0.92;
+            _thinBeamTile(ctx, s, 'beamOuterSeg', 0, curLen, half * 1.24, -scroll * 1.15, fade * sheathAlpha);
+
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            // Violet mid-stream body.
+            _thinBeamTile(ctx, s, 'beamInnerSeg', 0, curLen, half * 0.84, -scroll * 1.65, fade * power * 0.92);
+            // Blazing white-hot core, starting smoothly inside the eruption crown.
+            _thinBeamTile(ctx, s, 'beamCoreSeg', 14 * reach, Math.max(1, curLen - 14 * reach), half * 0.34, -scroll * 2.2, fade * Math.min(1, power * 1.08));
+            // Twin double-helix ribbons weaving along the beam.
+            if (!g.reduced) {
+                _thinBeamTile(ctx, s, 'beamHelixSeg', 0, curLen, half * 0.96, -scroll * 1.45, fade * power * 0.92);
+                if (!few) _thinBeamTile(ctx, s, 'beamHelixSeg', 0, curLen, half * 0.72, -scroll * 2.1 + 0.5, fade * power * 0.48);
+            }
+            ctx.restore();
+        }
+
+        // Wispy outer flames tearing backward along both outer borders.
+        if (!isFade || power > 0.28) {
+            const tongueN = few ? 8 : 16;
+            const spanLen = Math.min(curLen, Math.hypot(canvas.width, canvas.height));
+            for (let i = 0; i < tongueN; i++) {
+                const u = ((i / tongueN + s.time * 0.0028) % 1);
+                const tx = 40 + u * spanLen;
+                const side = i % 2 ? 1 : -1;
+                const ty = side * half * (0.66 + (i % 3) * 0.08);
+                const scX = (0.78 + (i % 3) * 0.32) * reach;
+                const scY = (0.62 + (i % 2) * 0.24) * widthScale * side;
+                _thinBlit(ctx, s, 'beamFlameTongue', tx, ty, side * 0.12, scX, scY, fade * power * Math.sin(u * _THIN_PI) * 0.88, false);
+                if (!few && i % 2 === 0) _thinTexBlit(ctx, i % 4 === 0 ? 'fire6Rose' : 'fire4R', tx, ty, 0, 0.44 * reach, 0.28 * widthScale * side, fade * power * Math.sin(u * _THIN_PI) * 0.42, false);
+            }
+        }
+
+        // Traveling foreshortened pressure rings hurtling down the barrel.
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const ringN = few ? 2 : 4;
+        for (let i = 0; i < ringN; i++) {
+            const u = ((i / ringN + s.time * 0.0022) % 1);
+            const rx = 32 + u * Math.min(curLen * 0.85, 860);
+            const rSc = (0.72 + u * 0.55) * (half / 70);
+            ctx.save();
+            ctx.translate(rx, 0);
+            ctx.scale(0.30, 1.0);
+            _thinBlit(ctx, s, 'beamShockWave', 0, 0, s.time * 0.003 + i, rSc, rSc, fade * power * Math.sin(u * _THIN_PI) * 0.66, false);
+            ctx.restore();
+        }
+        // Lightning arcs lashing around the beam borders.
+        const lashN = few ? 2 : 3;
+        for (let i = 0; i < lashN; i++) {
+            const cyc = (s.time * 0.0024 + i * 0.41) % 1;
+            const env = Math.sin(cyc * _THIN_PI) * power;
+            if (env <= 0.03) continue;
+            const lx = 56 + ((i * 237 + Math.floor(s.time * 0.0024 + i * 0.41) * 191) % Math.max(120, Math.floor(Math.min(curLen, 820) - 80)));
+            const side = i % 2 ? 1 : -1;
+            _thinBlit(ctx, s, 'beamArc' + (i % 3), lx, side * half * 0.65, side * 0.24, (1.1 + (i % 2) * 0.4) * reach, 0.72 * widthScale, fade * env * 0.85, false);
+        }
+        // Spearhead flare while beam punches forward in first 85ms.
+        if (extU < 0.99) {
+            _thinBlit(ctx, s, 'beamFlareStar', curLen, 0, s.time * 0.01, (half / 50) * 1.15, (half / 50) * 1.15, fade, false);
+        }
+        ctx.restore();
+    }
+
+    // 4) Muzzle detonation disk, counter-rotating anchor seal, and eruption crown.
+    const mSc = (half / 70) * (isFade ? _thinMix(0.45, 1.0, power) : 1.0);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (power > 0.05) {
+        ctx.save(); ctx.translate(-10 * reach, 0); ctx.scale(0.32, 1.0);
+        _thinBlit(ctx, s, 'beamSealOuter', 0, 0, s.time * 0.004, mSc * 0.96, mSc * 0.96, fade * power * 0.68, false);
+        ctx.restore();
+        _thinBlit(ctx, s, 'beamMuzzleDisk', 4 * reach, 0, 0, mSc * 0.86, mSc * 1.02, fade * power * 0.84, false);
+        _thinBlit(ctx, s, 'beamMuzzleCone', -6 * reach, 0, 0, mSc * 0.94, mSc * 0.92, fade * power * 0.68, false);
+        _thinBlit(ctx, s, 'beamFlareStar', 0, 0, s.time * 0.005, mSc * 0.56, mSc * 0.56, fade * power * 0.70, false);
+    }
+
+    // 5) Explosive launch shockwaves and flash during the first 480ms after firing.
+    if (!isFade && launchAge < 480) {
+        const lu = _thinEase(launchAge / 480);
+        const fA = 1 - lu;
+        const w1 = (0.55 + lu * 3.1) * reach * s.scale * 1.25;
+        const w2 = (0.28 + lu * 2.1) * reach * s.scale * 1.25;
+        _thinBlit(ctx, s, 'beamShockWave', 0, 0, lu * 1.2, w1, w1, fade * fA * 0.94, false);
+        _thinBlit(ctx, s, 'beamShockWave', 120 * lu * reach, 0, -lu * 0.9, w2 * 0.65, w2 * 1.12, fade * fA * 0.78, false);
+        const starSc = (0.82 + lu * 1.45) * reach * (half / 70);
+        _thinBlit(ctx, s, 'beamFlareStar', 0, 0, launchAge * 0.003, starSc, starSc, fade * Math.pow(fA, 1.4) * 0.80, false);
+        if (launchAge < 220) {
+            const flashA = (1 - _thinEase(launchAge / 220)) * 0.24 * fade;
+            ctx.restore();
+            ctx.restore();
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = flashA;
+            ctx.fillStyle = '#e9d5ff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+            return;
+        }
+    }
+    ctx.restore();
+    ctx.restore();
+}
 function _thinPrismAura(ctx, s, v, g, fade) {
     s.auraPower = _thinAuraLevel(s, v) * fade;
     if (s.auraPower <= 0.02) return;
@@ -3908,11 +5016,13 @@ function _thinFrameLevel(v) {
     const swell = (now, end, rise, fall) => _thinEase(_thinClamp(now / rise, 0, 1)) * _thinEase(_thinClamp((end - now) / fall, 0, 1));
     if (v.phase === 'nova') return swell(v.phaseMs, 3000, 260, 620);
     if (v.phase === 'alive' && v.act === 'breath' && v.step === 3) return swell(v.actMs, _thinArtLength(v), 420, 520);
+    if (v.phase === 'alive' && v.act === 'beam') return swell(v.actMs, _thinArtLength(v), 700, 600);
     return _thinUltLevel(v);
 }
 // over: the frame closes in from outside the screen, breathes while the moment lasts, then draws back
 function _thinUltFrame(ctx, s, v, g) {
     const a = _thinFrameLevel(v);
+    window.AudioMgr?.setThinBed?.(a);
     if (a <= 0.01) return;
     const W = canvas.width, H = canvas.height, cv = _thinFrameFit(W, H);
     if (!cv) return;
@@ -3933,7 +5043,8 @@ function _thinDragon(ctx, s, v, g, alpha) {
     const sign = s.headFlip, side = s.side;
     const light = _thinClamp(0.95 + (v.z || 0) / 1400, 0.74, 1.0);
     const fade = alpha * light;
-    const isAnticipating = (v.act === 'breath' && v.actMs < THIN_BREATH[Math.max(0, (v.step || 1) - 1)][1])
+    const isAnticipating = (v.act === 'beam' && v.actMs < THIN_BEAM.charge)
+        || (v.act === 'breath' && v.actMs < THIN_BREATH[Math.max(0, (v.step || 1) - 1)][1])
         || (v.act === 'claw' && (v.actMs < 180 || (v.actMs > 300 && v.actMs < 460)));
 
     // Local dark cosmic aura framing dragon silhouette during charge-up.
@@ -3942,13 +5053,16 @@ function _thinDragon(ctx, s, v, g, alpha) {
     }
 
     _thinPrismAura(ctx, s, v, g, fade);
+    _thinRageDraw(ctx, s, v, g, fade, false);
     // Back orbiting crystal shards pass behind torso.
     _thinDrawOrbitShards(ctx, s, g, false, fade);
     _thinBreathMagic(ctx, s, v, g, false, fade);
 
     // Subtle visual micro-tremble during charge-up or pain writhing (never alters s.cx/s.cy metrics).
-    const jx = ((isAnticipating || (s.saveMs > 250 && s.saveMs < 500)) && !g.reduced) ? Math.sin(s.time * 0.14) * 2.0 : 0;
-    const jy = ((isAnticipating || (s.saveMs > 250 && s.saveMs < 500)) && !g.reduced) ? Math.cos(s.time * 0.17) * 1.5 : 0;
+    const beamHush = v.act === 'beam' && v.actMs >= _THIN_BEAM_IMPLODE_MS && v.actMs < THIN_BEAM.charge;
+    const trembleOn = (isAnticipating && !beamHush && !(v.act === 'beam' && s.lowMob)) || (s.saveMs > 250 && s.saveMs < 500);
+    const jx = (trembleOn && !g.reduced) ? Math.sin(s.time * 0.14) * (v.act === 'beam' ? 2.8 : 2.0) : 0;
+    const jy = (trembleOn && !g.reduced) ? Math.cos(s.time * 0.17) * (v.act === 'beam' ? 2.1 : 1.5) : 0;
     ctx.save();
     if (jx || jy) ctx.translate(jx, jy);
 
@@ -3992,7 +5106,7 @@ function _thinDragon(ctx, s, v, g, alpha) {
         // Chest core glow + soul absorb / qi-ready flash.
         const cGlow = 0.24 + s.charge * 0.16 + s.chestFlash * 0.44;
         _thinPart(ctx, s, 'glow1', s.view === 2 ? 0 : 26 * side, 2, 0, cGlow, cGlow, fade * (0.30 + s.charge * 0.26 + s.chestFlash * 0.58));
-        if (s.charge > 0.04 && v.act !== 'breath') {
+        if (s.charge > 0.04 && v.act !== 'breath' && v.act !== 'beam') {
             _thinBlit(ctx, s, 'glow1', v.mx, v.my, 0, 0.15 + s.charge * 0.22, 0.15 + s.charge * 0.22, fade * s.charge * 0.6);
         }
         ctx.restore();
@@ -4000,6 +5114,8 @@ function _thinDragon(ctx, s, v, g, alpha) {
     ctx.restore();
 
     if (s.auraPower > 0.02) _thinAuraMotes(ctx, s, true, s.auraPower, s.lowMob || g.reduced);
+    _thinRageDraw(ctx, s, v, g, fade, true);
+    _thinBeamDraw(ctx, s, v, g, fade);
     // Front orbiting crystal shards pass cleanly in front of dragon.
     _thinDrawOrbitShards(ctx, s, g, true, fade);
     _thinBreathMagic(ctx, s, v, g, true, fade);
@@ -4119,7 +5235,7 @@ function _thinPrismStreams(ctx, s, mx, my, aim, halfRad, len, step, a) {
 function _thinDrawBreath(ctx, s, v, g) {
     const step = _thinClamp(v.step || 1, 1, 3);
     const b = THIN_BREATH[step - 1];
-    const wind = b[1], stop = b[2], dur = b[0], halfRad = b[3] * _THIN_PI / 180;
+    const wind = b[1], stop = b[2], dur = b[0], halfRad = b[3] * (v.reach || 1) * _THIN_PI / 180;
     const t = v.actMs, mx = v.mx, my = v.my, aim = v.aim;
     const dx = Math.cos(aim), dy = Math.sin(aim);
     const px = -dy, py = dx;
@@ -4498,12 +5614,12 @@ function _thinRiftCast(s, v) {
     if (a === 'claw') {
         const p = v.paths[Math.floor(v.paths.length / 2)];
         if (!p) return;
-        _THIN_CLAW_MARKS.forEach((mark, n) => add('c' + n, mark, 130, { kind: 'rake', x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, hold: 470, flip: n }));
+        _THIN_CLAW_MARKS.forEach((mark, n) => add('c' + n, mark, 130, { kind: 'rake', z: v.reach || 1, x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, hold: 470, flip: n }));
     } else if (a === 'dive' || a === 'ult') {
         const starts = a === 'dive' ? THIN_DASH_START : THIN_ULT_START, len = a === 'dive' ? 350 : 1400 / 3;
         for (let i = 0; i < Math.min(3, v.paths.length); i++) {
             const p = v.paths[i];
-            add('d' + i, starts[i] + len / 2, len / 2, { kind: 'wyrm', x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, hold: a === 'ult' ? 700 : 560, wide: a === 'ult' ? 1.5 : 1.05, size: a === 'ult' ? 1.45 : 1.2 });
+            add('d' + i, starts[i] + len / 2, len / 2, { kind: 'wyrm', x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, hold: a === 'ult' ? 700 : 560, wide: (a === 'ult' ? 1.5 : 1.05) * (v.reach || 1), size: (a === 'ult' ? 1.45 : 1.2) * (v.reach || 1) });
         }
         if (a === 'ult') {
             const cx = canvas.width * 0.5, cy = canvas.height * 0.5, reach = Math.min(canvas.width, canvas.height) * 0.52;
@@ -4538,13 +5654,13 @@ function _thinRake(ctx, s, g, r, age) {
         const lag = Math.abs(i) * 0.05, run = _thinClamp((head - lag) / (1 - lag), 0, 1);
         if (run < 0.06) continue;
         const full = len * (1.02 - Math.abs(i) * 0.09), reach = full * run;
-        const sx = mx - ux * full * 0.5 - uy * i * 40, sy = my - uy * full * 0.5 + ux * i * 40;
+        const z = r.z || 1, sx = mx - ux * full * 0.5 - uy * i * 40 * z, sy = my - uy * full * 0.5 + ux * i * 40 * z;
         _thinBlit(ctx, s, 'voidGash' + ((i + 2 + r.tex) % 3), sx + ux * reach * 0.5, sy + uy * reach * 0.5, base + i * 0.025,
-            reach / 620, open * (1.15 - Math.abs(i) * 0.14), 0.97);
+            reach / 620, open * (1.15 - Math.abs(i) * 0.14) * z, 0.97);
     }
     const hand = 1 - _thinClamp((age - 30) / 150, 0, 1);
     if (hand > 0.03) {
-        const along = -len * 0.62 + len * 1.12 * head, big = Math.min(1.35, len / 390);
+        const along = -len * 0.62 + len * 1.12 * head, big = Math.min(1.35, len / 390) * (r.z || 1);
         for (let k = -1; k <= 1; k += 2) _thinSmoke(ctx, s, mx + ux * (along - 30) - uy * k * 34, my + uy * (along - 30) + ux * k * 34, base + _THIN_PI + k * 0.3, big * 1.6, big * 1.1, hand, k + 2);
         if (!g.reduced) _thinBlit(ctx, s, 'voidTalon', mx + ux * (along - 90), my + uy * (along - 90), base, big * 0.9, big * 0.9 * dir, hand * 0.32);
         _thinBlit(ctx, s, 'voidTalon', mx + ux * along, my + uy * along, base, big, big * dir, hand * 0.95);
@@ -4622,8 +5738,8 @@ function _thinArtFoundation(ctx, s, v, g) {
         const step=_thinClamp(v.step||1,1,3), cfg=THIN_BREATH[step-1];
         const k=_thinEase((t-cfg[1])/110)*(1-_thinEase((t-cfg[2])/(cfg[0]-cfg[2])));
         if (k<=0.02) { _thinDrawBreath(ctx,s,v,g); return; }
-        const len=Math.min(canvas.width*(step===3?0.54:0.44),720), aim=v.aim, dx=Math.cos(aim), dy=Math.sin(aim);
-        _thinBlit(ctx,s,'flameMantle',v.mx,v.my,aim,len/232,(step===1?0.62:step===2?1.04:1.58), k*0.87);
+        const z=v.reach||1, len=Math.min(canvas.width*(step===3?0.54:0.44),720)*z, aim=v.aim, dx=Math.cos(aim), dy=Math.sin(aim);
+        _thinBlit(ctx,s,'flameMantle',v.mx,v.my,aim,len/232,(step===1?0.62:step===2?1.04:1.58)*z, k*0.87);
         if (step === 3 && !g.reduced) {
             for (let i=0; i<(s.lowMob?2:3); i++) {
                 const d=len*(0.34+i*0.22), side=i%2?1:-1, off=side*(30+i*22);
@@ -4645,6 +5761,7 @@ function _thinFxDrawUnder(ctx) {
     const useHalf = W >= 640 && s.fxCv.width === Math.ceil(W * 0.5) && s.fxCv.height === Math.ceil(H * 0.5);
     _thinFrameLoad();
     _thinUltSky(ctx, s, v, g);
+    _thinBeamTear(ctx, s, v, g);
     if (v.phase === 'alive' || v.phase === 'nova') {
         if (v.phase === 'alive' && !g.reduced) {
             const sc = s.scale;
@@ -4907,7 +6024,8 @@ function _thinArts(ctx, s, v, g) {
                 const aK = trailAlphas[k] * bladeFade;
                 if (aK <= 0.01) continue;
                 _thinTexBlit(ctx, 'slash2Dark', bx, by, ang + _THIN_PI * 0.5, 1.52 - k * 0.06, 1.28 - k * 0.08, aK * 0.55);
-                _thinTexBlit(ctx, k === 0 ? 'slash2Wide' : 'slash2Ghost', bx, by, ang + _THIN_PI * 0.5, 1.49 - k * 0.06, 1.14 - k * 0.08, aK);
+                const z = v.reach || 1;
+                _thinTexBlit(ctx, k === 0 ? 'slash2Wide' : 'slash2Ghost', bx, by, ang + _THIN_PI * 0.5, (1.49 - k * 0.06) * z, (1.14 - k * 0.08) * z, aK);
                 if (k === 0) {
                     ctx.save(); ctx.globalCompositeOperation = 'lighter';
                     _thinTexBlit(ctx, 'slash2Wide', bx, by, ang + _THIN_PI * 0.5, 1.56, 1.22, aK * 0.67);
@@ -4930,7 +6048,7 @@ function _thinArts(ctx, s, v, g) {
             const p = paths[i];
             const mark = _THIN_RAIN_FIRST + i * (_THIN_RAIN_LAST - _THIN_RAIN_FIRST) / Math.max(1, paths.length - 1);
             const u = (t - (mark - 360)) / 360;
-            const sc = 1.12 + _thinRandom(i * 3.7) * 0.20;
+            const sc = (1.12 + _thinRandom(i * 3.7) * 0.20) * (v.reach || 1);
             const ang = Math.atan2(p.y2 - p.y1, p.x2 - p.x1);
             const dx = Math.cos(ang), dy = Math.sin(ang);
             if (u >= 0 && u <= 1) {
@@ -4948,7 +6066,7 @@ function _thinArts(ctx, s, v, g) {
                 if (fu < 0.42) _thinBlit(ctx,s,'spear'+(i%3),p.x2-dx*38*sc,p.y2-dy*38*sc,ang-_THIN_PI*0.5,sc*1.25,sc,0.88*(1-fu/0.42));
                 ctx.save(); ctx.globalCompositeOperation = 'lighter';
                 _thinTexBlit(ctx, 'novaCoreClean', p.x2, p.y2, i + fu, (0.24 + fu * 0.46) * (sc + 0.2), (0.24 + fu * 0.46) * (sc + 0.2), (1 - fu) * 0.70);
-                _thinTexBlit(ctx, 'ring2Clean', p.x2, p.y2, -fu * 1.4, (_THIN_RAIN_RADIUS / 120) * fu, (_THIN_RAIN_RADIUS / 120) * fu, (1 - fu) * 0.82);
+                _thinTexBlit(ctx, 'ring2Clean', p.x2, p.y2, -fu * 1.4, (_THIN_RAIN_RADIUS * (v.reach || 1) / 120) * fu, (_THIN_RAIN_RADIUS * (v.reach || 1) / 120) * fu, (1 - fu) * 0.82);
                 _thinTexBlit(ctx, 'bolt2Blue', p.x2, p.y2, ang, 0.42, 0.42, (1 - fu) * 0.62);
                 ctx.restore();
             }
@@ -4962,8 +6080,8 @@ function _thinArts(ctx, s, v, g) {
             _thinBlit(ctx,s,'shockRing',ar.x,ar.y,0,0.55+bu*2.8,0.55+bu*2.8,(1-bu)*0.82);
             ctx.save(); ctx.globalCompositeOperation = 'lighter';
             _thinTexBlit(ctx, 'novaCoreClean', ar.x, ar.y, bu * 0.8, 0.55 + bu * 0.85, 0.55 + bu * 0.85, (1 - bu) * 0.94);
-            _thinTexBlit(ctx, 'ring1Clean', ar.x, ar.y, bu * 2.1, (_THIN_PRISM_BREAK_RADIUS / 120) * bu, (_THIN_PRISM_BREAK_RADIUS / 120) * bu, 1 - bu);
-            _thinTexBlit(ctx, 'ring2Clean', ar.x, ar.y, -bu * 1.6, (_THIN_PRISM_BREAK_RADIUS / 138) * bu, (_THIN_PRISM_BREAK_RADIUS / 138) * bu, (1 - bu) * 0.78);
+            _thinTexBlit(ctx, 'ring1Clean', ar.x, ar.y, bu * 2.1, (_THIN_PRISM_BREAK_RADIUS * (v.reach || 1) / 120) * bu, (_THIN_PRISM_BREAK_RADIUS * (v.reach || 1) / 120) * bu, 1 - bu);
+            _thinTexBlit(ctx, 'ring2Clean', ar.x, ar.y, -bu * 1.6, (_THIN_PRISM_BREAK_RADIUS * (v.reach || 1) / 138) * bu, (_THIN_PRISM_BREAK_RADIUS * (v.reach || 1) / 138) * bu, (1 - bu) * 0.78);
             ctx.restore();
         }
     }
@@ -5217,7 +6335,7 @@ function _thinFxDrawOver(ctx) {
                 _thinBlit(ctx, s, 'shockRing', e.x, e.y, 0, 0.48+u*0.65, 0.48+u*0.65, k*0.64);
             }
         } else if (e.type === 'rend' || e.type === 'soulHit' || e.type === 'rainHit' || e.type === 'lockBreak') {
-            const rad = e.type === 'lockBreak' ? _THIN_PRISM_BREAK_RADIUS : e.type === 'rainHit' ? _THIN_RAIN_RADIUS : 68;
+            const rad = (e.type === 'lockBreak' ? _THIN_PRISM_BREAK_RADIUS : e.type === 'rainHit' ? _THIN_RAIN_RADIUS : 68) * (window._thinView?.reach || 1);
             _thinTexBlit(ctx, e.type === 'soulHit' ? 'novaCoreViolet' : 'novaCoreClean', e.x, e.y, p, (rad / 180) * (0.45 + p * 0.55), (rad / 180) * (0.45 + p * 0.55), a * 0.78);
             _thinTexBlit(ctx, 'ring1Clean', e.x, e.y, p * 1.4, (rad / 120) * p, (rad / 120) * p, a * 0.78);
         }

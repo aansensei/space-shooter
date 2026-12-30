@@ -761,6 +761,7 @@ window.debugSetYuukiBonus = function () {
           <button class="dbg-btn" onclick="debugThinAction('breath1')">Breath 1</button>
           <button class="dbg-btn" onclick="debugThinAction('breath2')">Breath 2</button>
           <button class="dbg-btn" onclick="debugThinAction('breath3')">Breath 3</button>
+          <button class="dbg-btn" onclick="debugThinAction('beam')">Breath 4</button>
           <button class="dbg-btn" onclick="debugThinAction('tail')">Tail</button>
           <button class="dbg-btn" onclick="debugThinAction('dive')">Dive</button>
           <button class="dbg-btn" onclick="debugThinAction('rain')">Rain</button>

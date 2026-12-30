@@ -2,9 +2,9 @@
 const THIN_SIZE_MULT = 1;
 const THIN_MAX_HP = 50000, THIN_DOMAIN_MULT = 1.18;
 const THIN_LINK_SELF_SHARE = 0.10, THIN_LINK_DRAGON_SHARE = 0.90, THIN_LINK_DR = 0.40;
-const THIN_COUNTER_THRESH = 0.08, THIN_COUNTER_CD = 1500, THIN_COUNTER_COST = 0.002;
-const THIN_HEAL_NORMAL = 0.0015, THIN_HEAL_ELITE = 0.02, THIN_HEAL_BOSS = 0.06, THIN_HEAL_BOSS_HIT = 0.0025;
-const THIN_HEAL_EMPTY = 0.010, THIN_HEAL_CAP = 0.004, THIN_SOUL_MAX = 24;
+const THIN_COUNTER_THRESH = 0.08, THIN_COUNTER_CD = 1500, THIN_COUNTER_COST = 0.0025;
+const THIN_HEAL_NORMAL = 0.0015, THIN_HEAL_ELITE = 0.02, THIN_HEAL_BOSS = 0.045, THIN_HEAL_BOSS_HIT = 0.0025;
+const THIN_HEAL_EMPTY = 0.005, THIN_HEAL_CAP = 0.004, THIN_SOUL_MAX = 24;
 const THIN_REBIRTH_MS = 12000, THIN_REBIRTH_MIN = 6000, THIN_REBIRTH_KILL = 300;
 const THIN_GUARD_COST = 0.10, THIN_GUARD_IMMUNE_MS = 1000, THIN_GUARD_CD_MS = 0;
 // Single damage table: [ATK multiplier, target MaxHP fraction], no hidden scale factors.
@@ -24,6 +24,7 @@ const THIN_DMG = {
     prismBreakAoE: [18, 0.045],
     ultDash: [18, 0.045],
     ultSlam: [42, 0.12],
+    beam: [60, 0.16],
     novaBlast: [45, 0.14],
     novaShard: [4, 0.01],
     rend: [1.5, 0.004],
@@ -36,15 +37,20 @@ const THIN_QI_CAP_PER_SEC = 9.0, THIN_QI_PASSIVE = 2.6, THIN_ULT_AUTO_MS = 4000;
 const THIN_REND_MS = 2200, THIN_REND_TICK = 400;
 const THIN_MIN_SPEED = 140, THIN_MAX_TURN_RAD = 2.65;
 const THIN_ARTS = {
-    claw: [800, 800, 0.004], breath: [1500, 3800, 0.008], tail: [900, 14500, 0.005],
-    dive: [2000, 15000, 0.006], rain: [1800, 1500, 0.007], lock: [1700, 15500, 0.007],
-    ult: [3200, 0, 0.03]
+    claw: [800, 800, 0.005], breath: [1500, 3800, 0.010], tail: [900, 14500, 0.0065],
+    dive: [2000, 15000, 0.0075], rain: [1800, 1500, 0.009], lock: [1700, 15500, 0.009],
+    ult: [3200, 0, 0.0375], beam: [4400, 22000, 0.025]
 };
 const THIN_BREATH = [
-    [1500, 350, 1200, 22, 0.008],
-    [1600, 350, 1300, 26, 0.010],
-    [2400, 680, 1900, 34, 0.012]
+    [1500, 350, 1200, 22, 0.010],
+    [1600, 350, 1300, 26, 0.0125],
+    [2400, 680, 1900, 34, 0.015]
 ];
+// fourth breath: gathers for `charge` ms, then sweeps an arc of `arc` radians with a lance `half` px to each side
+const THIN_BEAM = { charge: 2200, sweepEnd: 3800, arc: 1.92, half: 70 };
+const THIN_REST_MS = 500;
+// the swept fan stays torn open after the lance: foes inside crawl
+const THIN_TEAR = { ms: 5000, slow: 0.4 };
 const THIN_DASH_START = [300, 850, 1400];
 const THIN_ULT_START = [500, 500 + 1400 / 3, 500 + 2800 / 3];
 const THIN_WINDOW_SLOTS = 20, THIN_WINDOW_STEP_MS = 50;
@@ -186,6 +192,7 @@ function _thinMSpawn() {
     v.bonesReady = false; v.breathCharge = 0; v.divePortal = -1; v.hitStopMs = 0; v.recoilX = 0; v.recoilY = 0;
     _thinM.health = 1; _thinM.hpGhost = 1; _thinM.ghostHold = 0;
     _thinM.rest = 300; _thinM.cd = {}; _thinM.lock = null; _thinM.scar = null; _thinM.echoes.length = 0;
+    _thinM.tear = null; if (window._thinView) window._thinView.tear = null;
     _thinM.idleMode = 'patrol3d'; _thinM.idlePrevMode = 'patrol3d'; _thinM.idleBlend = 1;
     _thinM.idleTimer = 4800; _thinM.demoLock = false;
     _thinM.souls.length = 0; _thinM.links.length = 0;
@@ -385,15 +392,23 @@ function _thinMClusterCenter(foes, anchor, radius) {
     return n ? { x: sx / n, y: sy / n } : { x: anchor.x, y: anchor.y };
 }
 
+// Blood rage: the less health the dragon has, the harder it hits, up to half again at a tenth of its health
+function _thinMRage() { return _thinM ? 1 + 0.5 * Math.min(1, Math.max(0, 1 - _thinM.health) / 0.9) : 1; }
+
+// The wounded dragon also reaches further, up to 15% at the same point rage peaks
+function _thinMReach() { return _thinM ? 1 + 0.15 * Math.min(1, Math.max(0, 1 - _thinM.health) / 0.9) : 1; }
+
 // All dragon hits are piercing and leak 35% past HP caps (max 2x base cap).
 // Single-target hits with splash=true deal 50% AoE damage inside 110px without double-hitting or recursing.
 function _thinMDamage(e, atk, pct, name, echo, isTrue, splash) {
     if (!e || e.hp <= 0 || e._markedForDeath || !_isEnemyTargetable(e)) return 0;
     const before = e.hp + (e.shield || 0);
     const boss = e.type === 'goliath' ? (name === 'Rend' ? THIN_DMG.rendGoliathMult : THIN_DMG.goliathMult) : 1;
+    // the death blast always lands at zero health, so rage leaves it alone
+    const rage = name === 'Supernova' ? 1 : _thinMRage();
     dealDamage(e, {
-        damage: atk * player.atk * boss,
-        percentDamage: pct * boss,
+        damage: atk * player.atk * boss * rage,
+        percentDamage: pct * boss * rage,
         isPiercing: true,
         isTrueDamage: !!isTrue,
         _capLeak: THIN_CAP_LEAK,
@@ -422,7 +437,7 @@ function _thinMDamage(e, atk, pct, name, echo, isTrue, splash) {
         for (let i = 0; i < foes.length; i++) {
             const q = foes[i];
             if (q === e || q.hp <= 0 || q._markedForDeath) continue;
-            if ((q.x - sx) * (q.x - sx) + (q.y - sy) * (q.y - sy) <= r2) {
+            if ((q.x - sx) * (q.x - sx) + (q.y - sy) * (q.y - sy) <= r2 * _thinMReach() ** 2) {
                 _thinMDamage(q, atk * THIN_SPLASH_MULT, pct * THIN_SPLASH_MULT, name, echo, isTrue, false);
             }
         }
@@ -517,7 +532,7 @@ function _thinMCounter(x, y, source) {
     const b = attack && (attack.ownerRef || attack.attacker || attack.enemy || attack);
     const normalBullet = attack && attack.type === 'enemy_bullet' && attack.hp > 0;
     if (!normalBullet && b && _isEnemyTargetable(b) && enemies.includes(b)) _thinMDamage(b, THIN_DMG.counter[0], THIN_DMG.counter[1], 'Counter', false, false, true);
-    _thinMClear(x, y, 140, true);
+    _thinMClear(x, y, 140 * _thinMReach(), true);
     _thinMEvent('counter', x, y, b ? b.x : window._thinView.x, b ? b.y : window._thinView.y);
     _thinMSfx('counter', x, y);
 }
@@ -573,6 +588,8 @@ function _thinMStart(act, step, force) {
     m.startX = v.x; m.startY = v.y; m.startZ = v.z;
     m.startVx = v.vx; m.startVy = v.vy; m.startVz = v.vz;
     v.tx = tx; v.ty = ty; v.paths.length = 0;
+    // fixed for the whole cast, so the shape on screen and the hit area agree
+    v.reach = _thinMReach();
     v.area.x = tx; v.area.y = ty; v.area.r = 90;
     m.hit = 0; m.lock = null; m.cd[act] = m.clock + THIN_ARTS[act][1];
     m.target = target; m.artId++;
@@ -584,9 +601,24 @@ function _thinMStart(act, step, force) {
         v.tailX = v.x - 160 * v.dir * scale; v.tailY = v.y;
     }
     v.aim = Math.atan2(ty - v.my, tx - v.mx);
+    if (act === 'beam') {
+        const dense = _thinMDensest(foes, 260) || target, cx = dense ? dense.x : tx, cy = dense ? dense.y : ty;
+        const onRight = cx >= W * 0.5;
+        const side = W < H ? 0.29 : 0.22;
+        m.beamGoal = { x: W * (onRight ? side : 1 - side), y: H * 0.29 };
+        // the whole arc stays on the field: it never starts more than a few degrees above level
+        const edge = THIN_BEAM.arc / 2 - 0.12;
+        const mid = Math.max(edge, Math.min(Math.PI - edge, Math.atan2(Math.max(0, cy - m.beamGoal.y), cx - m.beamGoal.x)));
+        // sweeps through the thickest pack, the other way round on every second cast
+        m.beamDir = -m.beamDir || 1;
+        m.beamHit = new Set();
+        v.beam = { stage: 'charge', charge: 0, sweep: 0, from: mid - m.beamDir * THIN_BEAM.arc / 2, to: mid + m.beamDir * THIN_BEAM.arc / 2, half: THIN_BEAM.half, length: Math.hypot(W, H) };
+        v.beam.half *= v.reach;
+        v.aim = v.beam.from; v.faceGoal = onRight ? 1 : -1; v.tx = cx; v.ty = cy;
+    }
     if (act === 'breath') {
         const reach = 140 * scale;
-        const halfRad = THIN_BREATH[step - 1][3] * Math.PI / 180;
+        const halfRad = THIN_BREATH[step - 1][3] * v.reach * Math.PI / 180;
         const candidates = foes.filter(e => Math.abs(e.x - v.x) > reach + 40);
         const pool = candidates.length ? candidates : foes;
         let chosen = target, bestCount = -1, bestScore = -1;
@@ -622,7 +654,7 @@ function _thinMStart(act, step, force) {
         v.tx = cx; v.ty = cy; v.area.x = cx; v.area.y = cy;
         v.faceGoal = cx >= v.x ? 1 : -1;
         m.target = anchor;
-        const len = Math.min(520, W * 0.85);
+        const len = Math.min(520, W * 0.85) * v.reach, gap = 48 * v.reach;
         let bestAng = Math.atan2(cy - v.y, cx - v.x), bestHits = -1;
         for (let s = 0; s < 8; s++) {
             const ang = s * Math.PI / 8, dx = Math.cos(ang), dy = Math.sin(ang);
@@ -631,10 +663,10 @@ function _thinMStart(act, step, force) {
                 const e = foes[f];
                 for (let i = -1; i <= 1; i++) {
                     const p = {
-                        x1: cx - dx * len / 2 - dy * i * 48, y1: cy - dy * len / 2 + dx * i * 48,
-                        x2: cx + dx * len / 2 - dy * i * 48, y2: cy + dy * len / 2 + dx * i * 48
+                        x1: cx - dx * len / 2 - dy * i * gap, y1: cy - dy * len / 2 + dx * i * gap,
+                        x2: cx + dx * len / 2 - dy * i * gap, y2: cy + dy * len / 2 + dx * i * gap
                     };
-                    if (_thinMLine(e, p, 48)) { hits++; break; }
+                    if (_thinMLine(e, p, gap)) { hits++; break; }
                 }
             }
             if (hits > bestHits) { bestHits = hits; bestAng = ang; }
@@ -642,13 +674,13 @@ function _thinMStart(act, step, force) {
         const dx = Math.cos(bestAng), dy = Math.sin(bestAng);
         for (let i = -1; i <= 1; i++) {
             v.paths.push(_thinMPath(
-                cx - dx * len / 2 - dy * i * 48, cy - dy * len / 2 + dx * i * 48,
-                cx + dx * len / 2 - dy * i * 48, cy + dy * len / 2 + dx * i * 48
+                cx - dx * len / 2 - dy * i * gap, cy - dy * len / 2 + dx * i * gap,
+                cx + dx * len / 2 - dy * i * gap, cy + dy * len / 2 + dx * i * gap
             ));
         }
     }
     if (act === 'tail') {
-        v.area.x = v.x; v.area.y = v.y; v.area.r = 260;
+        v.area.x = v.x; v.area.y = v.y; v.area.r = 260 * v.reach;
         m.target = _thinMDensest(foes, 260) || target;
     }
     if (act === 'dive' || act === 'ult') {
@@ -683,7 +715,7 @@ function _thinMStart(act, step, force) {
         let best = target;
         for (let i = 0; i < foes.length; i++) if (!best || foes[i].hp > best.hp) best = foes[i];
         m.target = best;
-        if (best) { v.area.x = best.x; v.area.y = best.y; v.area.r = 86; }
+        if (best) { v.area.x = best.x; v.area.y = best.y; v.area.r = 86 * v.reach; }
     }
     if (act === 'rain') {
         m.rain = [];
@@ -748,9 +780,34 @@ function _thinMBreathTest(mx, my, aim, half) {
     };
 }
 
+// everything the lance passed over between two angles, widened by its thickness and the target's size
+function _thinMSweepTest(mx, my, a0, a1, half) {
+    const mid = (a0 + a1) / 2, span = Math.abs(a1 - a0) / 2;
+    return e => {
+        const dx = e.x - mx, dy = e.y - my, at = Math.atan2(dy, dx) - mid;
+        return Math.abs(Math.atan2(Math.sin(at), Math.cos(at))) <= span + Math.atan2(half + (e.size || 0) * 0.4, Math.hypot(dx, dy) || 1);
+    };
+}
+
+function _thinMTearSlow(v) {
+    const m = _thinM, tear = m.tear;
+    if (!tear) return;
+    tear.left = tear.until - m.clock;
+    if (tear.left <= 0) { m.tear = v.tear = null; return; }
+    const inside = _thinMSweepTest(tear.x, tear.y, tear.from, tear.to, 0);
+    const now = performance.now(), factor = 1 / (1 - THIN_TEAR.slow), foes = _thinMTargets();
+    for (let i = 0; i < foes.length; i++) {
+        const e = foes[i];
+        if (_isCCImmune(e) || !inside(e)) continue;
+        // refreshed every frame, so a foe that leaves the tear speeds up again at once
+        e._slowFactor = now < (e._slowEnd || 0) ? Math.max(e._slowFactor || 1, factor) : factor;
+        e._slowEnd = Math.max(e._slowEnd || 0, now + 150);
+    }
+}
+
 function _thinMNova() {
     const v = window._thinView;
-    v.phase = 'nova'; v.phaseMs = 0; v.act = 'idle'; v.actMs = 0;
+    v.phase = 'nova'; v.phaseMs = 0; v.act = 'idle'; v.actMs = 0; v.beam = null;
     v.hp = 0; v.hpGhost = 0; v.ultReady = false; v.ultAutoLeft = 0;
     _thinM.hit = 0; _thinM.lock = null; _thinM.souls.length = 0;
     window._thinReady = false;
@@ -882,7 +939,7 @@ function _thinMAdvanceArt(dt) {
             const padX = W < H ? W * 0.27 : W * 0.16;
             v.x = Math.max(padX, Math.min(W - padX, v.x + (v.vx + v.recoilX) * sec));
             v.y = Math.max(H * 0.13, Math.min(H * 0.44, v.y + (v.vy + v.recoilY) * sec));
-            _thinMClearTest(_thinMBreathTest(v.mx, v.my, v.aim, cfg[3] * Math.PI / 180));
+            _thinMClearTest(_thinMBreathTest(v.mx, v.my, v.aim, cfg[3] * v.reach * Math.PI / 180));
         } else {
             // Follow-through glide carrying momentum smoothly back into idle.
             const fade = Math.max(0, 1 - (t - stop) / Math.max(1, duration - stop));
@@ -890,6 +947,45 @@ function _thinMAdvanceArt(dt) {
             v.effort = 0.44 + (1 - fade) * 0.10;
             _thinMSteer3D(v, v.x + v.faceGoal * 220, Math.min(H * 0.42, Math.max(H * 0.16, v.y - 24)), 15, dt, 190, 320, true);
         }
+    }
+    if (a === 'beam' && v.beam) {
+        const b = v.beam, sec = Math.min(0.05, dt / 1000);
+        const aimBefore = prevT < THIN_BEAM.charge ? b.from : v.aim;
+        if (t < THIN_BEAM.charge) {
+            b.stage = 'charge'; b.charge = v.breathCharge = t / THIN_BEAM.charge; v.aim = b.from;
+            v.effort = 0.5 + b.charge * 0.4;
+            // glides in and stops on the firing spot without circling past it
+            const ease = 1 - Math.exp(-sec * 8);
+            v.vx += ((m.beamGoal.x - v.x) * 2 - v.vx) * ease;
+            v.vy += ((m.beamGoal.y - v.y) * 2 - v.vy) * ease;
+            v.vz += ((30 - v.z) * 2 - v.vz) * ease;
+            v.x += v.vx * sec; v.y += v.vy * sec; v.z += v.vz * sec;
+        } else if (t <= THIN_BEAM.sweepEnd) {
+            const u = (t - THIN_BEAM.charge) / (THIN_BEAM.sweepEnd - THIN_BEAM.charge);
+            v.aim = b.from + (b.to - b.from) * u * u * (3 - 2 * u);
+            b.stage = 'sweep'; b.charge = v.breathCharge = 1; b.sweep = u;
+            v.effort = 0.8;
+            const hold = Math.exp(-sec * 5);
+            v.vx *= hold; v.vy *= hold; v.vz *= hold;
+            const swept = _thinMSweepTest(v.mx, v.my, aimBefore, v.aim, b.half);
+            const foes = _thinMTargets();
+            for (let i = 0; i < foes.length; i++) {
+                const e = foes[i];
+                if (!m.beamHit.has(e) && swept(e)) { m.beamHit.add(e); _thinMDamage(e, THIN_DMG.beam[0], THIN_DMG.beam[1], 'Worldbreaker', false, false, false); }
+            }
+            _thinMClearTest(swept);
+            if (prevT < THIN_BEAM.charge) {
+                _thinMLocalStop(90);
+                m.tear = v.tear = { x: v.mx, y: v.my, from: b.from, to: b.from, length: b.length, reach: v.reach, until: m.clock + THIN_TEAR.ms, left: THIN_TEAR.ms };
+            }
+            if (m.tear) m.tear.to = v.aim;
+        } else {
+            b.stage = 'fade';
+            v.breathCharge = Math.max(0, 1 - (t - THIN_BEAM.sweepEnd) / (duration - THIN_BEAM.sweepEnd));
+            v.effort = 0.45;
+            _thinMSteer3D(v, v.x + v.faceGoal * 220, Math.min(H * 0.42, Math.max(H * 0.16, v.y)), 15, dt, 190, 320, true);
+        }
+        v.headTilt = Math.max(-1.05, Math.min(1.05, -Math.atan2(Math.sin(v.aim), Math.max(0.35, Math.abs(Math.cos(v.aim))))));
     }
     if (a === 'tail') {
         marks = [620];
@@ -988,18 +1084,18 @@ function _thinMAdvanceArt(dt) {
             const d = i ? THIN_DMG.clawClose : THIN_DMG.clawOpen;
             for (let k = 0; k < v.paths.length; k++) {
                 const p = v.paths[k];
-                _thinMArtHits(e => _thinMLine(e, p, 52), d[0], d[1], 'Claw', true, false);
-                _thinMClearLine(p, 52);
+                _thinMArtHits(e => _thinMLine(e, p, 52 * v.reach), d[0], d[1], 'Claw', true, false);
+                _thinMClearLine(p, 52 * v.reach);
                 if (i) {
                     const foes = _thinMTargets();
-                    for (let j = 0; j < foes.length; j++) if (_thinMLine(foes[j], p, 52)) _thinMPush(foes[j], (p.x1 + p.x2) / 2, (p.y1 + p.y2) / 2, -40);
+                    for (let j = 0; j < foes.length; j++) if (_thinMLine(foes[j], p, 52 * v.reach)) _thinMPush(foes[j], (p.x1 + p.x2) / 2, (p.y1 + p.y2) / 2, -40);
                 }
             }
             if (i) _thinMLocalStop(65);
         } else if (a === 'breath') {
             const b = THIN_BREATH[v.step - 1];
             const bd = THIN_DMG.breath[v.step - 1];
-            const bTest = _thinMBreathTest(v.mx, v.my, v.aim, b[3] * Math.PI / 180);
+            const bTest = _thinMBreathTest(v.mx, v.my, v.aim, b[3] * v.reach * Math.PI / 180);
             _thinMArtHits(bTest, bd[0] / 6, bd[1] / 6, 'Breath', true, v.step === 3);
             _thinMClearTest(bTest);
             if (i === 0 && v.step === 3) _thinMLocalStop(75);
@@ -1012,14 +1108,14 @@ function _thinMAdvanceArt(dt) {
         } else if (a === 'dive' || (a === 'ult' && i < 3)) {
             const p = v.paths[i];
             const dd = a === 'dive' ? THIN_DMG.dive : THIN_DMG.ultDash;
-            _thinMArtHits(e => _thinMLine(e, p, 110), dd[0], dd[1], a === 'dive' ? 'Dive' : 'Convergence', false, false);
-            _thinMClearLine(p, 110);
+            _thinMArtHits(e => _thinMLine(e, p, 110 * v.reach), dd[0], dd[1], a === 'dive' ? 'Dive' : 'Convergence', false, false);
+            _thinMClearLine(p, 110 * v.reach);
             _thinMEvent('slash', p.x1, p.y1, p.x2, p.y2);
             _thinMLocalStop(55);
         } else if (a === 'rain') {
             const p = m.rain[i];
-            _thinMArtHits(e => Math.hypot(e.x - p.x, e.y - p.y) <= 96, THIN_DMG.rain[0], THIN_DMG.rain[1], 'Rain', false, false);
-            _thinMClear(p.x, p.y, 96);
+            _thinMArtHits(e => Math.hypot(e.x - p.x, e.y - p.y) <= 96 * v.reach, THIN_DMG.rain[0], THIN_DMG.rain[1], 'Rain', false, false);
+            _thinMClear(p.x, p.y, 96 * v.reach);
             _thinMEvent('rainHit', p.x, p.y);
             _thinMSfx('shard', p.x, p.y);
         } else if (a === 'lock') {
@@ -1031,8 +1127,8 @@ function _thinMAdvanceArt(dt) {
             }
             if (i === 4) {
                 _thinMDamage(e, THIN_DMG.prismBreak[0], THIN_DMG.prismBreak[1], 'Prism', false, true, false);
-                _thinMArtHits(q => q !== e && Math.hypot(q.x - v.area.x, q.y - v.area.y) <= 240, THIN_DMG.prismBreakAoE[0], THIN_DMG.prismBreakAoE[1], 'Prism', false, true);
-                _thinMClear(v.area.x, v.area.y, 240);
+                _thinMArtHits(q => q !== e && Math.hypot(q.x - v.area.x, q.y - v.area.y) <= 240 * v.reach, THIN_DMG.prismBreakAoE[0], THIN_DMG.prismBreakAoE[1], 'Prism', false, true);
+                _thinMClear(v.area.x, v.area.y, 240 * v.reach);
                 _thinMEvent('lockBreak', v.area.x, v.area.y);
                 _thinMLocalStop(65);
             }
@@ -1044,8 +1140,8 @@ function _thinMAdvanceArt(dt) {
         }
     }
     if (t >= duration) {
-        v.act = 'idle'; v.actMs = 0; v.breathCharge = 0; v.divePortal = -1;
-        m.rest = 30 + Math.random() * 30;
+        v.act = 'idle'; v.actMs = 0; v.breathCharge = 0; v.divePortal = -1; v.beam = null;
+        m.rest = THIN_REST_MS;
         if (m.lock) m.lock._thinLockEnd = 0;
         m.lock = null;
         const curV = Math.hypot(v.vx, v.vy, v.vz);
@@ -1211,8 +1307,10 @@ function _thinMUpdate(dt) {
             }
             m.rest -= dt;
             if (!m.demoLock && m.rest <= 0 && foes.length && _hasBuff('van_gioi_liet_khong')) {
-                const arts = ['claw', 'breath', 'tail', 'dive', 'rain', 'lock'].filter(a => {
+                const arts = ['claw', 'breath', 'tail', 'dive', 'rain', 'lock', 'beam'].filter(a => {
                     if ((m.cd[a] || 0) > m.clock) return false;
+                    // the big breath waits for a pack or a heavy target
+                    if (a === 'beam') return foes.length >= 3 || foes.some(e => _thinMRank(e) >= 3);
                     if (a === 'tail') {
                         let c = 0, near = false;
                         for (let i = 0; i < foes.length; i++) {
@@ -1262,6 +1360,8 @@ function _thinMUpdate(dt) {
         }
         if (v.rebirth >= 1) _thinMSpawn();
     }
+
+    _thinMTearSlow(v);
 
     for (let i = m.echoes.length - 1; i >= 0; i--) {
         const q = m.echoes[i];

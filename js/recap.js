@@ -182,6 +182,7 @@ const LABEL_VI = {
   "Sigil: Riftwyrm Supernova": "Siêu Tân Tinh",
   "Sigil: Riftwyrm Rend": "Liệt Không Ấn",
   "Sigil: Riftwyrm Afterglow": "Dư Âm",
+  "Sigil: Riftwyrm Worldbreaker": "Diệt Giới Tức",
   "Sigil: Yuusha Party": "Tổ Đội Dũng Giả",
   "Sigil: Squad Synergy": "Hiệp Lực Tổ Đội",
   "Sigil: Taurus Charge": "Kim Ngưu Xung Phong",

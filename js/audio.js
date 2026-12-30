@@ -768,7 +768,7 @@
         'mui-blade-launch': 0.65, 'mui-iron-block': 0.85, 'mui-legion-end': 0.85,
         'mui-qi-ready': 0.75, 'mui-root-bind': 0.80, 'mui-blade-hit': 0.60,
         'mui-pool-echo': 0.70,
-        'thin-claw-1': 1, 'thin-claw-2': 1, 'thin-claw-3': 1, 'thin-breath-1': 1, 'thin-breath-2': 1, 'thin-breath-3': 1, 'thin-tail': 1, 'thin-dive': 1, 'thin-rain': 0.95, 'thin-lock': 1, 'thin-ult': 1, 'thin-nova': 1, 'thin-spawn': 1, 'thin-growl': 1, 'thin-death': 1, 'thin-purr-1': 0.9, 'thin-purr-2': 0.9, 'thin-qi-ready': 1, 'thin-counter': 0.75, 'thin-wing-1': 0.65, 'thin-wing-2': 0.65, 'thin-wing-3': 0.65, 'thin-hit-1': 0.7, 'thin-hit-2': 0.7, 'thin-hit-3': 0.7, 'thin-shard-1': 0.48, 'thin-shard-2': 0.48, 'thin-shard-3': 0.48, 'thin-echo': 0.7, 'thin-rend': 0.55, 'thin-cost': 0.6, 'thin-soul': 0.55, 'thin-link': 0.55, 'thin-save': 1, 'thin-turn': 0.5,  'thin-low': 0.8, 'thin-egg-beat': 0.7, 'thin-egg-crack': 0.9, 'thin-idle-1': 0.6, 'thin-idle-2': 0.6,
+        'thin-claw-1': 1, 'thin-claw-2': 1, 'thin-claw-3': 1, 'thin-breath-1': 1, 'thin-breath-2': 1, 'thin-breath-3': 1, 'thin-beam': 1, 'thin-tail': 1, 'thin-dive': 1, 'thin-rain': 0.95, 'thin-lock': 1, 'thin-ult': 1, 'thin-nova': 1, 'thin-spawn': 1, 'thin-growl': 1, 'thin-death': 1, 'thin-bed': 0.9, 'thin-purr-1': 0.9, 'thin-purr-2': 0.9, 'thin-qi-ready': 1, 'thin-counter': 0.75, 'thin-wing-1': 0.65, 'thin-wing-2': 0.65, 'thin-wing-3': 0.65, 'thin-hit-1': 0.7, 'thin-hit-2': 0.7, 'thin-hit-3': 0.7, 'thin-shard-1': 0.48, 'thin-shard-2': 0.48, 'thin-shard-3': 0.48, 'thin-echo': 0.7, 'thin-rend': 0.55, 'thin-cost': 0.6, 'thin-soul': 0.55, 'thin-link': 0.55, 'thin-save': 1, 'thin-turn': 0.5,  'thin-low': 0.8, 'thin-egg-beat': 0.7, 'thin-egg-crack': 0.9, 'thin-idle-1': 0.6, 'thin-idle-2': 0.6,
         // the zodiac cries: Mui's horn call when the Legion bursts, Ty's hiss when the Serpent Array opens
         'mui-warden-cry': 0.90, 'ty-serpent-cry': 0.90,
     };
@@ -789,7 +789,7 @@
         'goliath-death', 'goliath-spawn', 'goliath-transform', 'goliath-unbroken-wave',
         'thaelis-fall', 'thaelis-slain',
         // the dragon's great roar and death cry
-        'thin-growl', 'thin-death',
+        'thin-growl', 'thin-death', 'thin-bed',
     ]);
     function _distanceGain(x, y) {
         if (typeof player === 'undefined' || typeof canvas === 'undefined') return 1;
@@ -856,6 +856,7 @@
         crawlEl: null,        // Egregor crawl texture, a native gapless AudioBufferSourceNode loop
         photokrystosIdleEl: null, // Phōtokrystos flight/movement texture, same native gapless loop
         goliathIdleEl: null, // Goliath True Form ambient breathing/hum, same native gapless loop
+        thinBedEl: null,     // drone under the dragon's three framed attacks
         leviathanIdleEl: null, // Leviathan flight ambience (wingbeat whoosh + scrap rattle), same native gapless loop
         ammitIdleEl: null,
         marchIdleEl: null, // Marchosias breathing loop, one copy however many are on screen
@@ -1002,6 +1003,7 @@
         if (window.AssetMgr) window.AssetMgr.prepareSigil(id);
         if (id === 'ty') _tyPreparers.splice(0).forEach(prepare => prepare());
         if (id === 'aquarius' && state.aquariusIdleEl) state.aquariusIdleEl.prepare();
+        if (id === 'thin' && state.thinBedEl) state.thinBedEl.prepare();
         if (id === 'thin' && state.pool['thin-spawn']) _decodeBuffer(state.pool['thin-spawn'].src, !!state.pool['thin-spawn'].optional);
         if (id === 'aquarius' || id === 'dau' || id === 'ty' || id === 'mui' || id === 'thin' || id === 'sagittarius') for (const key of Object.keys(state.pool)) if (key.startsWith(id + '-')) _decodeBuffer(state.pool[key].src, !!state.pool[key].optional);
     }
@@ -1462,7 +1464,7 @@
     }
     // Read-only view of which sustained loops are running right now and at what gain, for audits and tests.
     function debugLoops() {
-        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl', 'marchIdleEl', 'aquariusIdleEl'];
+        const names = ['ambientEl', 'engineEl', 'lowHpEl', 'menuSpaceEl', 'laserEl', 'chargingEl', 'skillFChargeEl', 'skillFFireEl', 'skillGLoopEl', 'crawlEl', 'bgmEl', 'marchIdleEl', 'aquariusIdleEl', 'thinBedEl'];
         const out = {};
         for (const n of names) out[n.replace(/El$/, '')] = !!(state[n] && !state[n].paused);
         out.duelLoops = Array.from(_duelLoops.keys());
@@ -1796,7 +1798,7 @@
         };
         // a second pause while already paused sees every loop stopped, so it keeps what the first one saw
         if (_earlier) for (const k of Object.keys(_pauseSnapshot)) if (_earlier[k]) _pauseSnapshot[k] = true;
-        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.marchIdleEl, state.aquariusIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
+        [state.bgmEl, state.ambientEl, state.kanadeAmbienceEl, state.kanadeCollapseEl, state.kanadeMusicEl, state.menuSpaceEl, state.engineEl, state.laserEl, state.chargingEl, state.skillGLoopEl, state.skillDChargeEl, state.skillFChargeEl, state.skillFFireEl, state.blackholeEl, state.maouHakiEl, state.lowHpEl, state.nullSlashWindupEl, state.crawlEl, state.photokrystosIdleEl, state.goliathIdleEl, state.thinBedEl, state.goliathVerdictChargeEl, state.cancerWhirlpoolEl, state.leviathanIdleEl, state.ammitIdleEl, state.marchIdleEl, state.aquariusIdleEl, state.thaelisIdleEl, state.thaelisGearEl, state.thaelisWeaponEl, state.urielIdleEl, state.urielSwordHoverEl, state.raphaelIdleEl]
             .forEach(el => { if (el) { try { el.pause(); } catch (_) {} } });
     }
     function resumeAll() {
@@ -2051,6 +2053,22 @@
     function startPhotokrystosIdle() { startLoop('photokrystosIdleEl', 'photokrystos-idle'); }
     function stopPhotokrystosIdle()  { stopLoop('photokrystosIdleEl'); }
     function tickPhotokrystosIdle()  {}
+    // The renderer reports how strong the dragon's screen frame is every frame, and the drone follows it
+    let _thinBedWatch = 0;
+    function setThinBed(level) {
+        const el = state.thinBedEl;
+        if (!el) return;
+        clearTimeout(_thinBedWatch);
+        const live = typeof gameState === 'undefined' || (gameState === 'playing' && !gamePaused);
+        if (level <= 0.01 || !live || state.muted || _timeFrozen) {
+            if (!el.paused) stopLoop('thinBedEl');
+            return;
+        }
+        // stops on its own once frames stop arriving (sigil gone, back to the menu)
+        _thinBedWatch = setTimeout(() => stopLoop('thinBedEl'), 600);
+        el.volume = Math.min(1, level * sfxGain('thin-bed'));
+        if (el.paused) el.play().catch(() => {});
+    }
     function startGoliathIdle() { startLoop('goliathIdleEl', 'goliath-idle'); }
     function stopGoliathIdle()  { stopLoop('goliathIdleEl'); }
     function startLeviathanIdle() { startLoop('leviathanIdleEl', 'leviathan-idle'); }
@@ -2150,6 +2168,7 @@
         _makePool('thin-breath-1', 'assets/audio/sfx/sigils/thin-breath-1.mp3', 1, false, true);
         _makePool('thin-breath-2', 'assets/audio/sfx/sigils/thin-breath-2.mp3', 1, false, true);
         _makePool('thin-breath-3', 'assets/audio/sfx/sigils/thin-breath-3.mp3', 1, false, true);
+        _makePool('thin-beam', 'assets/audio/sfx/sigils/thin-beam.mp3', 1, false, true);
         _makePool('thin-tail', 'assets/audio/sfx/sigils/thin-tail.mp3', 1, false, true);
         _makePool('thin-dive', 'assets/audio/sfx/sigils/thin-dive.mp3', 3, false, true);
         _makePool('thin-rain', 'assets/audio/sfx/sigils/thin-rain.mp3', 1, false, true);
@@ -2428,6 +2447,8 @@
         state.crawlEl.setSrc('assets/audio/sfx/enemies/egregor/egregor-crawl.mp3');
         state.goliathIdleEl = _makeBufferLoop();
         state.goliathIdleEl.setSrc('assets/audio/sfx/enemies/goliath/goliath-idle.mp3');
+        state.thinBedEl = _makeBufferLoop();
+        state.thinBedEl.setSrc('assets/audio/sfx/sigils/thin-bed.mp3');
         state.cancerWhirlpoolEl = _makeBufferLoop(); // ambient bed shared across every whirlpool active at once, not per-instance
         state.cancerWhirlpoolEl.setSrc('assets/audio/sfx/sigils/cancer-whirlpool-spin.mp3');
         state.leviathanIdleEl = _makeBufferLoop();
@@ -2511,7 +2532,7 @@
         startSkillFCharge, stopSkillFCharge,
         startSkillFFire, stopSkillFFire,
         startDeathStar, stopDeathStar,
-        startMaouHaki, stopMaouHaki,
+        startMaouHaki, stopMaouHaki, setThinBed,
         startLowHp, stopLowHp, lowHpNeedsRestart,
         startNullSlashWindup, stopNullSlashWindup,
         startGoliathVerdictCharge, stopGoliathVerdictCharge,
