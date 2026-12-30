@@ -606,10 +606,9 @@ function _thinMStart(act, step, force) {
         const onRight = cx >= W * 0.5;
         const side = W < H ? 0.29 : 0.22;
         m.beamGoal = { x: W * (onRight ? side : 1 - side), y: H * 0.29 };
-        // the whole arc stays on the field: it never starts more than a few degrees above level
-        const edge = THIN_BEAM.arc / 2 - 0.12;
-        const mid = Math.max(edge, Math.min(Math.PI - edge, Math.atan2(Math.max(0, cy - m.beamGoal.y), cx - m.beamGoal.x)));
-        // sweeps through the thickest pack, the other way round on every second cast
+        // a fixed fan ahead of the head, from just above level to just past straight down, so the lance never leaves backwards
+        const mid = onRight ? THIN_BEAM.arc / 2 - 0.2 : Math.PI - THIN_BEAM.arc / 2 + 0.2;
+        // the thick pack picks the side, and every second cast sweeps the other way round
         m.beamDir = -m.beamDir || 1;
         m.beamHit = new Set();
         v.beam = { stage: 'charge', charge: 0, sweep: 0, from: mid - m.beamDir * THIN_BEAM.arc / 2, to: mid + m.beamDir * THIN_BEAM.arc / 2, half: THIN_BEAM.half, length: Math.hypot(W, H) };
