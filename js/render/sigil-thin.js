@@ -1920,6 +1920,7 @@ function _thinComputeBounds(s) {
 }
 
 function _thinRig(s, v, dt, g) {
+    s.ribbonRevision = (s.ribbonRevision || 0) + 1;
     const sec = dt * 0.001;
     const t = v.actMs, a = v.act, b = THIN_BREATH[Math.max(0, (v.step || 1) - 1)], d = _thinArtLength(v);
     const W = canvas.width, H = canvas.height;
@@ -3284,6 +3285,18 @@ function _thinSolveIK(hx, hy, tx, ty, L1, L2, bendDir, out) {
 
 // Compute continuous ribbon normals using parallel transport (never flips sign mid-chain).
 function _thinComputeRibbon(s, xs, ys, count, wStart, wEnd, isNeck) {
+    let cache = null;
+    if (_thinGfx().lvl >= 2) {
+        const key = isNeck ? 'neckRibbonCache' : 'tailRibbonCache';
+        cache = s[key];
+        if (!cache) cache = s[key] = { revision: -1, arrays: Array.from({length: 6}, () => new Float32Array(_THIN_TAIL_SEGS)) };
+        [s.ribUpX, s.ribUpY, s.ribLoX, s.ribLoY, s.ribNx, s.ribNy] = cache.arrays;
+        if (cache.revision === s.ribbonRevision && cache.wStart === wStart && cache.wEnd === wEnd) return;
+        cache.revision = s.ribbonRevision; cache.wStart = wStart; cache.wEnd = wEnd;
+    } else if (s.neckRibbonCache || s.tailRibbonCache) {
+        if (s.neckRibbonCache) s.neckRibbonCache.revision = -1;
+        if (s.tailRibbonCache) s.tailRibbonCache.revision = -1;
+    }
     const upX = s.ribUpX, upY = s.ribUpY, loX = s.ribLoX, loY = s.ribLoY;
     const rNx = s.ribNx, rNy = s.ribNy;
     let pnx = 0, pny = -1;
@@ -3540,7 +3553,7 @@ function _thinTraceWingMembrane(ctx, g) {
     const d = g.spreadDir;
     const sc = g.spanScale;
     const mid = (ax, ay, bx, by, bowX, bowY) => [(ax + bx) * 0.5 + bowX, (ay + by) * 0.5 + bowY];
-    ctx.beginPath();
+    if (ctx.beginPath) ctx.beginPath();
     ctx.moveTo(g.rtx, g.rty);
     ctx.quadraticCurveTo(g.ex + d * 6, (g.rty + g.ey) * 0.5, g.wx, g.wy);
     // Leading sweeping arch to wingtip F0.
@@ -3572,9 +3585,11 @@ function _thinDrawWing(ctx, s, g, darkAmt, fade) {
     ctx.save();
     ctx.globalAlpha *= fade;
 
-    // 1) Outline pass FIRST around single live membrane.
-    _thinTraceWingMembrane(ctx, g);
-    ctx.strokeStyle = p[0]; ctx.lineWidth = 4.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+    // Reuse one membrane path across the outline, fill, clip and rim.
+    const membrane = _thinGfx().lvl >= 2 && typeof Path2D === 'function' ? new Path2D() : null;
+    if (membrane) _thinTraceWingMembrane(membrane, g); else _thinTraceWingMembrane(ctx, g);
+    ctx.strokeStyle = p[0]; ctx.lineWidth = 4.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (membrane) ctx.stroke(membrane); else ctx.stroke();
 
     const bonePaths = () => {
         ctx.beginPath();
@@ -3588,14 +3603,13 @@ function _thinDrawWing(ctx, s, g, darkAmt, fade) {
     };
 
     // 2) Fill membrane with pre-baked cosmic nebula + branching veins + stars (zero runtime gradient).
-    _thinTraceWingMembrane(ctx, g);
+    if (!membrane) _thinTraceWingMembrane(ctx, g);
     ctx.fillStyle = isFar ? '#16092c' : '#3a1b70';
-    ctx.fill();
+    if (membrane) ctx.fill(membrane); else ctx.fill();
 
     const nb = isFar ? (s.sprites.wingNebulaDark || s.sprites.wingNebula) : s.sprites.wingNebula;
     ctx.save();
-    _thinTraceWingMembrane(ctx, g);
-    ctx.clip();
+    if (membrane) ctx.clip(membrane); else { _thinTraceWingMembrane(ctx, g); ctx.clip(); }
     if (nb) {
         const ax = (g.f0x - g.wx) / 215, ay = (g.f0y - g.wy) / 215;
         const bx = (g.f2x - g.wx) / 215, by = (g.f2y - g.wy) / 215;
@@ -3617,8 +3631,7 @@ function _thinDrawWing(ctx, s, g, darkAmt, fade) {
     // Soft bright rim along ragged trailing edge.
     ctx.strokeStyle = isFar ? 'rgba(138,100,210,0.34)' : 'rgba(222,202,255,0.68)';
     ctx.lineWidth = isFar ? 1.0 : 1.5;
-    _thinTraceWingMembrane(ctx, g);
-    ctx.stroke();
+    if (membrane) ctx.stroke(membrane); else { _thinTraceWingMembrane(ctx, g); ctx.stroke(); }
 
     // 3) Wing arm & finger bones: dark ink under all bones FIRST, then colored fill, then rim.
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -4532,6 +4545,7 @@ function _thinBeamTile(ctx, s, key, x0, len, halfH, scrollU, alpha) {
     if (u < 0) u += 1;
     const prevA = ctx.globalAlpha;
     ctx.globalAlpha = prevA * alpha;
+    const transform = _thinGfx().lvl >= 2 ? ctx.getTransform() : null;
     let dx = x0, rem = len, first = true;
     while (rem > 0.5) {
         const fracStart = first ? u : 0;
@@ -4541,7 +4555,15 @@ function _thinBeamTile(ctx, s, key, x0, len, halfH, scrollU, alpha) {
         if (drawW <= 0.1) { rem -= Math.max(0.1, availW); continue; }
         const sw = (drawW / tileW) * srcW;
         const pad = rem > drawW + 0.5 ? 0.8 : 0;
-        if (sw >= 1) ctx.drawImage(p.bitmap, srcX + fracStart * srcW, srcY, sw, srcH, dx, -halfH, drawW + pad, halfH * 2);
+        let visible = true;
+        if (transform) {
+            const w = drawW + pad, cx = dx + w * 0.5;
+            const px = transform.a * cx + transform.e, py = transform.b * cx + transform.f;
+            const rx = Math.abs(transform.a) * w * 0.5 + Math.abs(transform.c) * halfH;
+            const ry = Math.abs(transform.b) * w * 0.5 + Math.abs(transform.d) * halfH;
+            visible = px + rx >= -2 && px - rx <= ctx.canvas.width + 2 && py + ry >= -2 && py - ry <= ctx.canvas.height + 2;
+        }
+        if (visible && sw >= 1) ctx.drawImage(p.bitmap, srcX + fracStart * srcW, srcY, sw, srcH, dx, -halfH, drawW + pad, halfH * 2);
         dx += drawW;
         rem -= drawW;
     }
@@ -4999,6 +5021,13 @@ function _thinFrameLoad() {
     if (_thinFrameImg || typeof Image === 'undefined') return;
     _thinFrameImg = new Image();
     _thinFrameImg.src = _THIN_FRAME_SRC;
+    if (_thinGfx().lvl >= 2 && _thinFrameImg.decode) {
+        _thinFrameImg.decode().then(() => {
+            const bake = () => { if (_thinGfx().lvl >= 2 && typeof canvas !== 'undefined' && canvas.width && canvas.height) _thinFrameFit(canvas.width, canvas.height); };
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(bake, { timeout: 1000 });
+            else requestAnimationFrame(bake);
+        }).catch(() => {});
+    }
 }
 // fitted to the screen once per size, turned a quarter when the screen is upright
 function _thinFrameFit(W, H) {

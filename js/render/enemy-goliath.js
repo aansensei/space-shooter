@@ -482,10 +482,42 @@ function _goliathBoulderGrad(r) {
     _goliathBoulderGradCache.set(r, rg);
     return rg;
 }
+const _goliathBoulderPaths = new Map();
+function _goliathGetBoulderPaths(r, seed) {
+    const key = r + ':' + seed;
+    const cached = _goliathBoulderPaths.get(key);
+    if (cached) return cached;
+    const rock = new Path2D(), dents = new Path2D();
+    for (let i = 0; i <= 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const rr = r * (0.85 + 0.16 * Math.sin(a * 3.1 + seed) + 0.08 * Math.sin(a * 5.3 + seed * 1.7));
+        const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+        if (i === 0) rock.moveTo(x, y); else rock.lineTo(x, y);
+    }
+    rock.closePath();
+    for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + seed;
+        const ex = Math.cos(a) * r * 0.4, ey = Math.sin(a) * r * 0.4;
+        dents.moveTo(ex + Math.cos(a) * r * 0.22, ey + Math.sin(a) * r * 0.22);
+        dents.ellipse(ex, ey, r * 0.22, r * 0.12, a, 0, Math.PI * 2);
+    }
+    const result = { rock, dents };
+    if (_goliathBoulderPaths.size >= 48) _goliathBoulderPaths.delete(_goliathBoulderPaths.keys().next().value);
+    _goliathBoulderPaths.set(key, result);
+    return result;
+}
 function _drawGoliathBoulderChunk(cx, cy, r, seed) {
     r = Math.round(r * 4) / 4;
     ctx.save();
     ctx.translate(cx, cy);
+    if (_gfxLevel >= 2 && typeof Path2D === 'function' && (seed === 11 || seed === 47)) {
+        const paths = _goliathGetBoulderPaths(r, seed);
+        ctx.fillStyle = _goliathBoulderGrad(r); ctx.fill(paths.rock);
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2; ctx.stroke(paths.rock);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(paths.dents);
+        ctx.restore();
+        return;
+    }
     const pts = 10;
     ctx.beginPath();
     for (let i = 0; i <= pts; i++) {

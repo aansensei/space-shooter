@@ -10,11 +10,17 @@
 // it still won't parse, so the frame always finishes.
 (function () {
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+    CanvasRenderingContext2D.prototype.drawImage = function (source, a, b, c, d, e, f, g, h) {
         if (source instanceof HTMLImageElement && (!source.complete || !source.naturalWidth)) return;
         if (source instanceof HTMLVideoElement && source.readyState < 2) return;
         if (source instanceof HTMLCanvasElement && (!source.width || !source.height)) return;
-        return drawImage.call(this, source, ...args);
+        // Dispatch the native overload without allocating argument arrays.
+        switch (arguments.length) {
+            case 3: return drawImage.call(this, source, a, b);
+            case 5: return drawImage.call(this, source, a, b, c, d);
+            case 9: return drawImage.call(this, source, a, b, c, d, e, f, g, h);
+            default: return drawImage.apply(this, arguments);
+        }
     };
     if (typeof CanvasGradient === 'undefined') return;
     const _addColorStop = CanvasGradient.prototype.addColorStop;

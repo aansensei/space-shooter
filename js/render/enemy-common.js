@@ -536,9 +536,15 @@ function _drawWalpurgisAura(enemy, stacks) {
     const pulse = 0.75 + 0.25 * Math.sin(now / 260 + enemy.x * 0.02);
     const r = (enemy.size || 20) * (1.25 + Math.min(4, stacks) * 0.06);
     const alpha = Math.min(0.85, 0.30 + stacks * 0.10) * pulse;
-    const sprite = _getGlowSprite(`rgba(255,20,20,${alpha.toFixed(2)})`, r);
+    const low = _gfxLevel >= 2;
+    const sprite = _getGlowSprite(low ? 'rgb(255,20,20)' : `rgba(255,20,20,${alpha.toFixed(2)})`, r);
     if (!sprite) return;
-    ctx.drawImage(sprite, enemy.x - r, enemy.y - r, r * 2, r * 2);
+    if (low) {
+        const prev = ctx.globalAlpha;
+        ctx.globalAlpha = prev * Math.round(alpha * 100) / 100;
+        ctx.drawImage(sprite, enemy.x - r, enemy.y - r, r * 2, r * 2);
+        ctx.globalAlpha = prev;
+    } else ctx.drawImage(sprite, enemy.x - r, enemy.y - r, r * 2, r * 2);
     // A thin solid ring on top reads clearly even at low alpha/small sizes.
     ctx.save();
     ctx.globalAlpha = Math.min(1, 0.5 + stacks * 0.1);

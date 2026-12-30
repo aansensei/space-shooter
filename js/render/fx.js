@@ -1935,6 +1935,104 @@ function _drawSentinelSpearFx() {
     ctx.restore();
 }
 
+const _sentinelBodyCache = new Map();
+function _sentinelBodySprite(size, glowColor) {
+    if (!_sentinelShellImg.complete || !_sentinelShellImg.naturalWidth) return null;
+    const key = size + ':' + glowColor;
+    const existing = _sentinelBodyCache.get(key); if (existing) return existing;
+    const d = Math.ceil(size * 1.5 + 2), cv = document.createElement('canvas');
+    cv.width = cv.height = d * 4;
+    const c = cv.getContext('2d'); c.scale(2,2); c.translate(d,d);
+    const sentinel = {};
+    // body shell
+    c.shadowBlur = 0;
+    if (_sentinelShellImg.complete && _sentinelShellImg.naturalWidth) {
+        c.drawImage(_sentinelShellImg, -size, -size, size * 2, size * 2);
+    } else {
+        // Sprite not loaded yet (first instant after page load) - fall back
+        // to the old flat gradient rather than drawing nothing.
+        const bodyGrad = c.createRadialGradient(0, 0, 0, 0, 0, size);
+        bodyGrad.addColorStop(0, '#FFFFFF');
+        bodyGrad.addColorStop(0.35, '#CCCCCC');
+        bodyGrad.addColorStop(0.75, '#888888');
+        bodyGrad.addColorStop(1, '#444444');
+        c.fillStyle = bodyGrad;
+        c.beginPath(); c.arc(0, 0, size, 0, Math.PI * 2); c.fill();
+    }
+
+    // inner core gem - on mobile, cache the gradient per (size, glowColor)
+    // on the sentinel itself instead of rebuilding it every single frame
+    // for every sentinel (same trick already used for the fin gradients
+    // below); desktop keeps rebuilding it fresh, unchanged from before.
+    const coreSize = size * 0.4;
+    let coreGrad;
+    if (window._platform === 'mobile') {
+        if (sentinel._coreGradKey !== coreSize + glowColor) {
+            sentinel._coreGradKey = coreSize + glowColor;
+            const g = c.createRadialGradient(0, 0, 0, 0, 0, coreSize);
+            g.addColorStop(0, 'white');
+            g.addColorStop(0.5, glowColor);
+            g.addColorStop(1, `${glowColor}44`);
+            sentinel._coreGrad = g;
+        }
+        coreGrad = sentinel._coreGrad;
+    } else {
+        coreGrad = c.createRadialGradient(0, 0, 0, 0, 0, coreSize);
+        coreGrad.addColorStop(0, 'white');
+        coreGrad.addColorStop(0.5, glowColor);
+        coreGrad.addColorStop(1, `${glowColor}44`);
+    }
+    c.fillStyle = coreGrad;
+    c.beginPath(); c.arc(0, 0, coreSize, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+
+    // panel lines (static detail)
+    c.strokeStyle = `${glowColor}66`;
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(-size * 0.5, -size * 0.3);
+    c.lineTo(-size * 0.5, size * 0.3);
+    c.moveTo(size * 0.5, -size * 0.3);
+    c.lineTo(size * 0.5, size * 0.3);
+    c.stroke();
+
+    // side fins: two small triangular metal fins flanking the body, static
+    // like the panel lines (don't rotate with the gun arm) - pure detail,
+    // no animation. The gradient only depends on `size` (fixed per
+    // sentinel), so it's cached on the sentinel instead of rebuilt every
+    // frame for every sentinel on screen.
+    if (sentinel._finGradSize !== size) {
+        sentinel._finGradSize = size;
+        sentinel._finGrads = [-1, 1].map(side => {
+            const g = c.createLinearGradient(side * size * 0.75, 0, side * size * 1.35, 0);
+            g.addColorStop(0, '#4a4a4a');
+            g.addColorStop(1, '#1a1a1a');
+            return g;
+        });
+    }
+    [-1, 1].forEach((side, si) => {
+        const fx0 = side * size * 0.75, fy0 = -size * 0.4;
+        const fx1 = side * size * 1.35, fy1 = 0;
+        const fx2 = side * size * 0.75, fy2 = size * 0.4;
+        c.save();
+        c.fillStyle = sentinel._finGrads[si];
+        c.beginPath();
+        c.moveTo(fx0, fy0);
+        c.lineTo(fx1, fy1);
+        c.lineTo(fx2, fy2);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = `${glowColor}aa`;
+        c.lineWidth = 0.8;
+        c.stroke();
+        c.restore();
+    });
+
+
+    const result = { cv, d };
+    if (_sentinelBodyCache.size >= 24) _sentinelBodyCache.delete(_sentinelBodyCache.keys().next().value);
+    _sentinelBodyCache.set(key, result); return result;
+}
 function drawSentinel(sentinel) {
     const { x, y, size, angle, hp, maxHp } = sentinel;
     const now = performance.now();
@@ -2044,6 +2142,9 @@ function drawSentinel(sentinel) {
         ctx.restore();
     }
 
+    const baked = _gfxLevel >= 2 && !_gsStealthActive ? _sentinelBodySprite(size, glowColor) : null;
+    if (baked) ctx.drawImage(baked.cv, -baked.d, -baked.d, baked.d * 2, baked.d * 2);
+    else {
     // body shell
     ctx.shadowBlur = 0;
     if (_sentinelShellImg.complete && _sentinelShellImg.naturalWidth) {
@@ -2127,6 +2228,8 @@ function drawSentinel(sentinel) {
         ctx.stroke();
         ctx.restore();
     });
+
+    }
 
     // Gaia Barrier crescent (top half-disc, static upward, not rotating with gun)
     if ((sentinel._gaiaBarrier || 0) > 0) {
