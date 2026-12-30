@@ -63,9 +63,9 @@ Four ways into the Virtual Cosmos: endless progression, an intense duel, a guide
 
 **Wraith Warden: Legion of Souls.** Five seconds of spectral blades cross the battlefield, captured directly in the game at full graphics quality with its live WebGL nebula, starfield, asteroids and combat HUD. [View the full-resolution GIF (1600x900)](assets/images/site/legion.gif).
 
-<p align="center"><img src="assets/images/site/readme/rift-sovereign.webp" width="900" alt="The Rift Sovereign's void dragon charging through an enemy line as a black wyrm wreathed in violet fire."></p>
+<p align="center"><img src="assets/images/site/readme/rift-sovereign.webp" width="900" alt="The void dragon gathers a black sphere, then sweeps a violet lance across the battlefield and leaves it torn open."></p>
 
-**Rift Sovereign: Riftwyrm.** A permanent void dragon that guards your ship and tears space apart. Its Convergence of Worlds splits the battlefield into seven rifts.
+**Rift Sovereign: Riftwyrm.** A permanent void dragon that guards your ship and tears space apart. Here its Worldbreaker Breath gathers, sweeps the field and leaves a tear that slows whatever stands in it. Its Convergence of Worlds splits the battlefield into seven rifts. Recorded in the game.
 
 ## Features
 
@@ -94,7 +94,7 @@ A few of the ten boss encounters, each with its own combat identity, attack patt
 
 ### Back to Motherland
 
-<p align="center"><img src="assets/images/site/spirit-stage.jpg" width="900" alt="Back to Motherland under its astral frame"></p>
+<p align="center"><img src="assets/images/site/readme/back-to-motherland.webp" width="900" alt="Back to Motherland under its astral frame"></p>
 
 *Back to Motherland: the Primordial Spirit takes the centre while the astral frame closes around the screen.*
 
