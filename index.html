@@ -5787,7 +5787,7 @@
         // only while that mode is the chosen one.
         if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
             const _dbgScript = document.createElement('script');
-            _dbgScript.src = 'js/debug-console.js?v=20261230-beam';
+            _dbgScript.src = 'js/debug-console.js?v=20261231-pilot';
             const loadDebug = () => document.head.appendChild(_dbgScript);
             if (window._titleReady) setTimeout(loadDebug, 1000);
             else window.addEventListener('pisces-title-ready', () => setTimeout(loadDebug, 1000), { once: true });
@@ -5796,7 +5796,7 @@
                 if (window._debugConsoleLoading) return window._debugConsoleLoading;
                 window._debugConsoleLoading = new Promise(function (resolve, reject) {
                     const s = document.createElement('script');
-                    s.src = 'js/debug-console.js?v=20261230-beam';
+                    s.src = 'js/debug-console.js?v=20261231-pilot';
                     s.onload = resolve;
                     s.onerror = function () { window._debugConsoleLoading = null; reject(new Error('debug console')); };
                     document.head.appendChild(s);

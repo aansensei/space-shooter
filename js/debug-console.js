@@ -48,6 +48,15 @@ const AUTOPLAY_HORIZON = 48;        // frames of the future every candidate walk
 const AUTOPLAY_SAMPLE = 3;          // the simulation checks every 3rd frame
 const AUTOPLAY_CANDIDATES = 29;     // stay put plus walks to points spread over the reachable part of the screen
 const AUTOPLAY_MAX_THREATS = 70;    // only the closest threats to the ship's row are simulated
+// Steering weights found by self play search, scored over long games that carry sigils
+const AUTOPLAY_W = {
+    danger: 36, aim: 0.0071, travel: 0.002, center: 0.00037,
+    margin: 59, marginPerLoss: 7,     // safety band around each threat, wider for every life lost
+    urgency: 45,                      // frames after which an overlap counts half as much
+    bossBias: 175,                    // how much nearer a boss counts when picking a target
+    shiftAt: 1.05, teleportAt: 1.09,  // danger of the safest walk that spends Skill Shift
+    minForD: 1, minForF: 2            // foes on screen before D and F fire
+};
 
 // Moving things are measured between ticks so enemy bodies, chains and anything
 // else that drifts without exposing vx/vy still get a velocity. Bullets keep
@@ -123,7 +132,7 @@ function _autoplayWalkDanger(threats, startX, goalX, stepPerFrame, margin) {
     let danger = 0;
     for (let f = 0; f <= AUTOPLAY_HORIZON; f += AUTOPLAY_SAMPLE) {
         const px = startX + dir * Math.min(total, stepPerFrame * f);
-        const urgency = 1 / (1 + f / 14);
+        const urgency = 1 / (1 + f / AUTOPLAY_W.urgency);
         for (const t of threats) {
             let d2;
             const band = t.radius + hr + margin;
@@ -152,7 +161,7 @@ function _autoplayAimX() {
         if (e.hp <= 0 || e.inCoronation || !e.type || e.type.startsWith('enemy_bullet') || e.type === 'abyssal_chain' || e.type === 'veilshroud_echo') continue;
         if (e.y > player.y - 20) continue;
         const dist = Math.hypot(e.x - player.x, (player.y - e.y) * 0.5);
-        const score = dist - (e.size > 90 ? 220 : 0);
+        const score = dist - (e.size > 90 ? AUTOPLAY_W.bossBias : 0);
         if (score < bestScore) { bestScore = score; best = e; }
     }
     return best ? best.x : null;
@@ -187,12 +196,12 @@ function _autoplayTick() {
     // More cautious the fewer lives are left: a wider safety margin
     // means every threat starts getting dodged earlier and further out.
     const livesNow = typeof lives === 'number' ? lives : START_LIVES;
-    const margin = 28 + Math.max(0, START_LIVES - livesNow) * 3;
+    const margin = AUTOPLAY_W.margin + Math.max(0, START_LIVES - livesNow) * AUTOPLAY_W.marginPerLoss;
 
     if (now - _autoplaySkillsAt >= 150) {
         _autoplaySkillsAt = now;
         // A, S and G never have a wrong moment so they stay on cooldown. D (pull
-        // and instakill) and F's sweep only fire with a real enemy on screen;
+        // and instakill) and F's sweep wait for enough real enemies on screen;
         // a banked Great Sage gem always fires through F (free, no F cooldown).
         const _realEnemyCount = enemies.filter(e =>
             !e.type.startsWith('enemy_bullet') && e.type !== 'abyssal_chain' && e.type !== 'veilshroud_echo' && !e.inCoronation).length;
@@ -200,8 +209,8 @@ function _autoplayTick() {
             && typeof _greatSageGems !== 'undefined' && _greatSageGems.length > 0;
         if (typeof activateSkillA === 'function') activateSkillA();
         if (typeof activateSkillS === 'function') activateSkillS();
-        if (typeof activateSkillD === 'function' && _realEnemyCount > 0) activateSkillD();
-        if (typeof activateSkillF === 'function' && (_realEnemyCount > 0 || _greatSageGemReady)) activateSkillF();
+        if (typeof activateSkillD === 'function' && _realEnemyCount >= AUTOPLAY_W.minForD) activateSkillD();
+        if (typeof activateSkillF === 'function' && (_realEnemyCount >= AUTOPLAY_W.minForF || _greatSageGemReady)) activateSkillF();
         if (typeof activateSkillG === 'function') activateSkillG();
         // a banked Space release (Cancer, Leo, Capricorn) is free, so it fires the moment it is ready
         if ((window._tidalSurgeReady || window._leoFateReady || window._muiReady || window._thinReady || window._capricornReady) && typeof _releaseReadySpaceSigil === 'function'
@@ -227,10 +236,10 @@ function _autoplayTick() {
                 ? _autoplayWalkDanger(threats, player.x, player.x, step, margin)
                 : _autoplayWalkDanger(threats, player.x, cx, step, margin);
             // shots only go up, so standing under a target is worth a little; walking far costs a little
-            const aim = aimX === null ? 0 : Math.min(Math.abs(cx - aimX), 500) * 0.0035;
-            const travel = Math.abs(cx - player.x) * 0.0006;
+            const aim = aimX === null ? 0 : Math.min(Math.abs(cx - aimX), 500) * AUTOPLAY_W.aim;
+            const travel = Math.abs(cx - player.x) * AUTOPLAY_W.travel + Math.abs(cx - canvas.width / 2) * AUTOPLAY_W.center;
             const stick = _autoplayGoalX !== null && Math.abs(cx - _autoplayGoalX) < 30 ? -0.05 : 0;
-            const cost = danger * 10 + aim + travel + stick;
+            const cost = danger * AUTOPLAY_W.danger + aim + travel + stick;
             if (cost < bestCost) { bestCost = cost; bestDanger = danger; goal = cx; }
         }
 
@@ -252,9 +261,9 @@ function _autoplayTick() {
         if (bestDanger > window._autoplayStats.maxDanger) window._autoplayStats.maxDanger = bestDanger;
 
         // even the safest walk still overlaps something: Skill Shift is worth spending
-        if (bestDanger > 0.9 && !skillShiftActive && now - lastSkillShift >= skillShiftCooldown
+        if (bestDanger > AUTOPLAY_W.shiftAt && !skillShiftActive && now - lastSkillShift >= skillShiftCooldown
             && !(typeof player !== 'undefined' && player._silenced)) {
-            const critical = bestDanger > 3 || livesNow <= 3;
+            const critical = bestDanger > AUTOPLAY_W.teleportAt || livesNow <= 3;
             keys.left = false; keys.right = false; // Iron Body covers us during the hold, no need to also drift
             skillShiftActive = true;
             window._shiftActive = true;
