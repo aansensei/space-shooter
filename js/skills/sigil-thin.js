@@ -200,7 +200,8 @@ function _thinMSpawn() {
     _thinM.souls.length = 0; _thinM.links.length = 0;
     if (typeof _thinFxInit === 'function') _thinFxInit();
     if (typeof _thinFxOnSpawn === 'function') _thinFxOnSpawn(sx, sy);
-    _thinMSfx('spawn', v.x, v.y);
+    // the sigil can be granted while the battle is still held (starting station, picker), so the call waits for the first live frame
+    _thinM.spawnCry = true;
 }
 
 function _thinMCharge(n, bypassCap) {
@@ -1353,6 +1354,7 @@ function _thinMUpdate(dt) {
     const v = window._thinView, m = _thinM;
     m.updating = true; m.targetsReady = false;
     m.clock += dt; v.phaseMs += dt;
+    if (m.spawnCry) { m.spawnCry = false; _thinMSfx('spawn', v.x, v.y); }
     v.px = player.x; v.py = player.y; v.size = _thinMSize();
 
     if (m.ghostHold > 0) m.ghostHold -= dt;
