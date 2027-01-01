@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>404 | An Nguyen</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #06161c; color: #eef6f0; font: 1.1rem Georgia, serif; text-align: center; }
+    p { padding: 40vh 1rem 0; opacity: 0; animation: show 0s 2s forwards; }
+    a { color: #f7d98c; }
+    @keyframes show { to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <p>Page not found. <a href="/">Return to Imperial Citadel</a></p>
+  <script>
+    // The main site's 404 page is shown here, under the address that was asked for
+    fetch('/404.html')
+      .then(function (reply) { if (!reply.ok) throw new Error(reply.status); return reply.text(); })
+      .then(function (page) { document.open(); document.write(page); document.close(); });
+  </script>
+</body>
+</html>
