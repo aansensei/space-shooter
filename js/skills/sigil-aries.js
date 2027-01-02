@@ -109,7 +109,25 @@ function _createEeSequence(startTime, target) {
 
 const EE_BEAM_HALF = 50;
 
+let _eeSeenSpawn = new WeakSet();
+let _eeSpawnCooldownEnd = 0;
+function _eeCheckSpawn() {
+    if (!_hasBuff('enuma_elish')) return;
+    const now = performance.now();
+    for (const e of enemies) {
+        if (!['thaelis', 'thaelis_cocoon', 'raphael', 'egregor', 'ammit', 'goliath'].includes(e.type) || _eeSeenSpawn.has(e)) continue;
+        _eeSeenSpawn.add(e);
+        if (now < _eeSpawnCooldownEnd) continue;
+        _eeSpawnCooldownEnd = now + 8000;
+        const target = _skillDCanTarget(e) && e.hp > 0 ? e : _eeFindPriorityTarget();
+        if (!target) { _eeSpawnCooldownEnd = now; continue; }
+        window._eeSequences = window._eeSequences || [];
+        window._eeSequences.push(_createEeSequence(now, target));
+        if (window.AudioMgr) window.AudioMgr.playSfxAt('enuma-elish-charge', player.x, player.y);
+    }
+}
 function updateEnumaElish(deltaTime) {
+    _eeCheckSpawn();
     if (!window._eeSequences || window._eeSequences.length === 0) return;
     const dt = deltaTime / 16.67;
     const now = performance.now();

@@ -82,6 +82,9 @@ function _aqCreateState() {
         prevPlayerX: NaN,
         pendingPole: 0,
         pendingMs: 0,
+        lastDirection: 0,
+        unchangedMs: 0,
+        autoPoleShots: 0,
         surgeStacks: 0,
         surgeRemainMs: 0,
         pairScanMs: 0,
@@ -130,6 +133,9 @@ function _aqResetState(state) {
     state.prevPlayerX = NaN;
     state.pendingPole = 0;
     state.pendingMs = 0;
+    state.lastDirection = 0;
+    state.unchangedMs = 0;
+    state.autoPoleShots = 0;
     state.surgeStacks = 0;
     state.surgeRemainMs = 0;
     state.pairScanMs = 0;
@@ -214,8 +220,14 @@ function _aqStepPolarity(state, playerX, deltaTime) {
     if (dx <= -AQ_POLE_DEADZONE_PX) want = AQ_POLE_NEG;
     else if (dx >= AQ_POLE_DEADZONE_PX) want = AQ_POLE_POS;
 
+    if (want && want !== state.lastDirection) {
+        state.lastDirection = want;
+        state.unchangedMs = 0;
+        state.autoPoleShots = 0;
+    } else state.unchangedMs += deltaTime;
+
     let flipped = false;
-    if (want !== 0 && want !== state.pole) {
+    if (want !== 0 && want !== state.pole && state.unchangedMs < 2500) {
         if (state.pendingPole === want) {
             state.pendingMs += deltaTime;
         } else {
@@ -957,6 +969,11 @@ function _aqTagPlayerBullet(bullet) {
     if (typeof _hasBuff !== 'function' || !_hasBuff('luong_nghi_loi_an')) return;
     if (typeof window !== 'undefined' && window._runGameMode === 'showdown') return;
     bullet._aqPole = _aqState.pole;
+    if (_aqState.unchangedMs >= 2500 && ++_aqState.autoPoleShots >= 8) {
+        _aqState.autoPoleShots = 0;
+        _aqState.pole = -_aqState.pole;
+        if (typeof _aqEmitPoleFlipVfx === 'function') _aqEmitPoleFlipVfx(player.x, player.y, _aqState.pole);
+    }
 }
 
 function _aqOnShipBulletHit(enemy, source) {

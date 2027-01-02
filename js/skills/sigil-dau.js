@@ -323,6 +323,12 @@ function _dauTriggerCrow() {
     });
 }
 
+function _dauOnWaveStart() {
+    if (!_hasBuff('kim_ke_bao_hieu')) return;
+    const timer = window._dauCrowTimer || 0;
+    _dauTriggerCrow();
+    window._dauCrowTimer = timer;
+}
 function _dauBeginFrame(deltaTime, currentTime) {
     if (typeof _hasBuff !== 'function' || !_hasBuff('kim_ke_bao_hieu')
         || (typeof gameState !== 'undefined' && gameState !== 'playing')

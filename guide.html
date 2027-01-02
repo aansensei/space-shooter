@@ -834,7 +834,7 @@
   <script src="js/render/ammit-portal.js?v=20261217-load1"></script>
   <script src="js/render/enemy-ammit.js?v=20261217-load1"></script>
   <script src="js/render/enemy-uriel.js?v=20261217-load1"></script>
-  <script src="js/entities/veilshroud.js?v=20261208-wall1"></script>
+  <script src="js/entities/veilshroud.js?v=20270102-balance8"></script>
   <script src="js/render/enemy-veilshroud.js?v=20261129-guide1"></script>
   <script src="js/entities/marchosias.js?v=20261129-guide1"></script>
   <script src="js/skills/misc-mechanics.js?v=20261208-wall1"></script>
@@ -1051,10 +1051,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#EF9F27;--scl:rgba(239,159,39,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="aries"></canvas><div class="sfc-name">ARIES</div><div class="sfc-el">Fire</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">VANGUARD ASSAULT</div>
+<canvas class="sfc-glyph-cv" data-sigil="aries"></canvas><div class="sfc-name">ARIES</div><div class="sfc-el">Fire</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">VANGUARD ASSAULT</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Gate of Babylon</b> <span class="sbd"><span class="det-short">Ally hits open gates that fire 14 piercing blades as true damage.</span><span class="det-full">Any ally hit (not Skill D or F) can open gates around the ship and fire 14 piercing blades in a fan, each dealing 7.5% ATK true damage per enemy. 1.5s cooldown.</span></span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Enuma Elish</b> <span class="sbd"><span class="det-short">Every 30 hits, a phantom double hurls a giant spear through a whole line.</span><span class="det-full">Every 30 ally hits, a phantom double hurls a giant spear toward the highest priority enemy. Everything on the line takes 18x ATK plus 5% of its own Max HP as true damage, uncapped.</span></span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Enuma Elish</b> <span class="sbd"><span class="det-short">Every 30 hits, a phantom double hurls a giant spear through a whole line.</span><span class="det-full">Every 30 ally hits or on Elite/boss spawn (8s spawn cooldown), a phantom double hurls a giant spear toward the highest priority enemy. Everything on the line takes 18x ATK plus 5% of its own Max HP as true damage, uncapped.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="aries"></canvas>
@@ -1066,7 +1066,7 @@
 <div class="sfc-inner"><div class="sfc-front">
 <canvas class="sfc-glyph-cv" data-sigil="taurus"></canvas><div class="sfc-name">TAURUS</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">SQUAD FORMATION</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Yuusha Party</b> <span class="sbd"><span class="det-short">Four heroes fight beside the ship and shield it.</span><span class="det-full">Tank, Support, Marksman and Mage fly above the ship. They share Vanguard buffs, soak nearby bullets and piercing hits, and return 5s after falling.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Yuusha Party</b> <span class="sbd"><span class="det-short">Four heroes fight beside the ship and shield it.</span><span class="det-full">Tank, Support, Marksman and Mage fly above the ship. They share Vanguard buffs, soak nearby bullets and piercing hits; every third redirected piercing hit also reaches the ship. Fallen members return after 7s.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Squad Synergy</b> <span class="sbd"><span class="det-short">The squad strikes together and fuses into a charge.</span><span class="det-full">Every 4.5s the squad Chain Strikes the densest pack. Fighting fills a meter, and a full meter fuses all four into Taurus Charge.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1077,7 +1077,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="gemini"></canvas><div class="sfc-name">GEMINI</div><div class="sfc-el">Air</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">MIRROR TACTICS</div>
+<canvas class="sfc-glyph-cv" data-sigil="gemini"></canvas><div class="sfc-name">GEMINI</div><div class="sfc-el">Air</div><div class="sfc-atk"><span>ATK <b>+11%</b></span></div><div class="sfc-theme">MIRROR TACTICS</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Shadow Twin</b> <span class="sbd"><span class="det-short">Every 10th hit calls a phantom twin ship that fires plasma volleys.</span><span class="det-full">Every 10th ally hit (Vanguards excluded) calls a twin ship at a screen edge for 3 piercing plasma volleys: large orbs deal 27% ATK plus 2.5% Max HP, small ones 11.2% ATK. Hits add Vulnerability and Soul Reaver.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Mirror Laser</b> <span class="sbd"><span class="det-short">Overload gains two mirrored beams, and any shot can fire a laser column.</span><span class="det-full">Overload adds two moving mirrors firing at 60% beam damage, and the main beam gets +20%. Every skill or auto shot has a growing 5% chance to fire a 3s piercing laser column (52.5% ATK plus 2.5% Max HP per 125ms).</span></span></div>
@@ -1090,10 +1090,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#7F77DD;--scl:rgba(127,119,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="cancer"></canvas><div class="sfc-name">CANCER</div><div class="sfc-el">Water</div><div class="sfc-atk"><span>ATK <b>+4%</b></span></div><div class="sfc-theme">LUNAR TIDE</div>
+<canvas class="sfc-glyph-cv" data-sigil="cancer"></canvas><div class="sfc-name">CANCER</div><div class="sfc-el">Water</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">LUNAR TIDE</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt def">DEF</span><b>Lunar Aegis</b> <span class="sbd"><span class="det-short">A stronger Gaia Barrier, evasive Vanguards and a whale that finishes the weak.</span><span class="det-full">Gaia Protection works without GFJ, the Gaia Barrier absorbs 30% more and Vanguards gain 15% evade. A killer whale instantly finishes any enemy at 8% HP or below.</span></span></div>
-<div class="sfc-row"><span class="sbt heal">HEAL</span><b>Tidal Flow</b> <span class="sbd"><span class="det-short">Vanguards regenerate and return. A full tide meter erupts into whirlpools.</span><span class="det-full">Vanguards heal 3% Max HP per second, gain an Iron Body layer and are resummoned when all fall. Absorbed hits fill a tide meter: press Space to drop whirlpools that pull, grind with true damage and end in a whale bite.</span></span></div>
+<div class="sfc-row"><span class="sbt heal">HEAL</span><b>Tidal Flow</b> <span class="sbd"><span class="det-short">Vanguards regenerate and return. A full tide meter erupts into whirlpools.</span><span class="det-full">Vanguards heal 3% Max HP per second, gain an Iron Body layer and are resummoned when all fall. Absorbed hits or 12 kills fill a tide meter: press Space to drop whirlpools that seek the densest cluster, pull, grind with true damage and end in a whale bite.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="cancer"></canvas>
@@ -1116,9 +1116,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#4D9B2A;--scl:rgba(77,155,42,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="virgo"></canvas><div class="sfc-name">VIRGO</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">PRECISION STRIKE</div>
+<canvas class="sfc-glyph-cv" data-sigil="virgo"></canvas><div class="sfc-name">VIRGO</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">PRECISION STRIKE</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Forest Guardian</b> <span class="sbd"><span class="det-short">Every 6th volley crits and roots, and a vine log sweeps crowds.</span><span class="det-full">Every 6th auto volley deals 3x damage with Vulnerability, root and silence for 1s. With 5 or more enemies, a vine log sweeps the screen every 4s for 150% ATK plus 10% of lost HP.</span></span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Forest Guardian</b> <span class="sbd"><span class="det-short">Every 6th volley crits and roots, and a vine log sweeps crowds.</span><span class="det-full">Every 6th auto volley deals 3x damage with Vulnerability, root and silence for 1s. With 3 or more enemies, a vine log sweeps the screen every 4s for 150% ATK plus 10% of lost HP.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Circuit Engineer</b> <span class="sbd"><span class="det-short">Stronger Tesla coils, and more damage to debuffed enemies.</span><span class="det-full">Tesla damage over time, coils and coil auras deal 30% more. Destroying a coil gives 10 Skill G charge. Enemies with any debuff take 25% more damage from every source.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1129,9 +1129,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="libra"></canvas><div class="sfc-name">LIBRA</div><div class="sfc-el">Blood Sorcery</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">CRIMSON RECKONING</div>
+<canvas class="sfc-glyph-cv" data-sigil="libra"></canvas><div class="sfc-name">LIBRA</div><div class="sfc-el">Blood Sorcery</div><div class="sfc-atk"><span>ATK <b>+14%</b></span></div><div class="sfc-theme">CRIMSON RECKONING</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Blood Arrow</b> <span class="sbd"><span class="det-short">Skill A banks charges and releases them as homing blood arrows.</span><span class="det-full">Skill A cooldown is 2s shorter. Each press banks a charge; press again with a target to release them all. Each charge fires 1 big and 4 small piercing arrows that explode, scale with Max HP and add Vulnerability.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Blood Arrow</b> <span class="sbd"><span class="det-short">Skill A banks charges and releases them as homing blood arrows.</span><span class="det-full">Skill A cooldown is 2s shorter. Each press banks a charge; press again with a target to release them all, or auto-release after 2s with a target. Each charge fires 1 big and 4 small piercing arrows that explode, scale with Max HP and add Vulnerability.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Astral Pierce</b> <span class="sbd"><span class="det-short">Skill A orbs pierce through, bigger and harder.</span><span class="det-full">Skill A orbs punch through their target and keep flying to the screen edge, hitting everything they cross. Orbs are 30% bigger and deal 20% more.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1142,7 +1142,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#7F77DD;--scl:rgba(127,119,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="scorpio"></canvas><div class="sfc-name">SCORPIO</div><div class="sfc-el">Water</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">DEATH'S MARK</div>
+<canvas class="sfc-glyph-cv" data-sigil="scorpio"></canvas><div class="sfc-name">SCORPIO</div><div class="sfc-el">Water</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">DEATH'S MARK</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt heal">HEAL</span><b>Resurrection</b> <span class="sbd"><span class="det-short">4 extra lives and faster life rewards.</span><span class="det-full">Grants 4 lives at once (up to 12), then one extra life every 300,000 points.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Death Mark</b> <span class="sbd"><span class="det-short">More damage the lower the enemy, and instant execution at 5% HP.</span><span class="det-full">Damage rises from +0% at full HP to +50% at 21% HP, then +65% at 20% and below. Enemies at 5% HP are executed by lightning. Skill F cuts through Iron Body.</span></span></div>
@@ -1168,9 +1168,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#4D9B2A;--scl:rgba(77,155,42,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="capricorn"></canvas><div class="sfc-name">CAPRICORN</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">COMPOUND GROWTH</div>
+<canvas class="sfc-glyph-cv" data-sigil="capricorn"></canvas><div class="sfc-name">CAPRICORN</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">COMPOUND GROWTH</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Compound Interest</b> <span class="sbd"><span class="det-short">Every kill compounds into more fire rate and damage.</span><span class="det-full">Kills give extra Primeval Energy and stacks: up to +40% fire rate and +40% damage. With a great spirit out, ally hits add true damage. Damage stacks fade after 6s without a new one.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Compound Interest</b> <span class="sbd"><span class="det-short">Every kill compounds into more fire rate and damage.</span><span class="det-full">Kills give extra Primeval Energy and stacks: up to +40% fire rate and +40% damage. With a great spirit out, ally hits add true damage. Damage stacks fade after 9s without a new one.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Mountainfall</b> <span class="sbd"><span class="det-short">40 stacks drop a mountain that leaves rock shields.</span><span class="det-full">40 stacks fill the Ley meter. Press Space to drop a mountain on the densest group for 12x ATK plus 4% Max HP and bury it for 1.5s. Three rock screens stand for 4s and block enemy fire.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1181,9 +1181,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="aquarius"></canvas><div class="sfc-name">AQUARIUS</div><div class="sfc-el">Air</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">ELECTRIC STORM</div>
+<canvas class="sfc-glyph-cv" data-sigil="aquarius"></canvas><div class="sfc-name">AQUARIUS</div><div class="sfc-el">Air</div><div class="sfc-atk"><span>ATK <b>+13%</b></span></div><div class="sfc-theme">ELECTRIC STORM</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Twin Pole Verdict</b> <span class="sbd"><span class="det-short">Fly left and right to charge two poles that detonate together.</span><span class="det-full">Moving left or right loads shots with opposite poles. When they meet, a Polarity Break deals 120% ATK plus 1% Max HP true damage and raises ATK. Nearby bullets slow and Skill G is stronger.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Twin Pole Verdict</b> <span class="sbd"><span class="det-short">Fly left and right to charge two poles that detonate together.</span><span class="det-full">Moving left or right loads shots with opposite poles. After 2.5s without a direction change, the pole flips every 8 shots. When they meet, a Polarity Break deals 120% ATK plus 1% Max HP true damage and raises ATK. Nearby bullets slow and Skill G is stronger.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Celestial Libation</b> <span class="sbd"><span class="det-short">A star amphora rises, swallows bullets and pours lightning.</span><span class="det-full">Kills, Breaks and time fill the Astral Amphora. It rises on its own, slows enemies, eats bullets and pours 330% ATK plus 2% Max HP on the toughest enemy. Its pole is opposite to yours, so shoot what it lashes.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1207,7 +1207,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#D62839;--scl:rgba(214,40,57,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="than"></canvas><div class="sfc-name">GREAT SAGE</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">STOLEN POWER</div>
+<canvas class="sfc-glyph-cv" data-sigil="than"></canvas><div class="sfc-name">GREAT SAGE</div><div class="sfc-el">Earth</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">STOLEN POWER</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Ransacked Treasury</b> <span class="sbd"><span class="det-short">Skill F steals Elite gems and casts their attacks.</span><span class="det-full">Annihilation Sweep becomes the Ruyi Jingu Bang, widening with each kill and hiding the squad for 1s. Killing an Elite or higher steals its gem (hold 3); press F to unleash that enemy’s signature attack.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>72 Transformations</b> <span class="sbd"><span class="det-short">Holding 3 different gems makes each one hit harder.</span><span class="det-full">While 3 different gems are held at once, the gem you spend hits 1.65x as hard. Each press still costs only one.</span></span></div>
@@ -1220,9 +1220,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#FFD23F;--scl:rgba(255,210,63,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="dau"></canvas><div class="sfc-name">DAWN HERALD</div><div class="sfc-el">Metal</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">THE FIRST LIGHT</div>
+<canvas class="sfc-glyph-cv" data-sigil="dau"></canvas><div class="sfc-name">DAWN HERALD</div><div class="sfc-el">Metal</div><div class="sfc-atk"><span>ATK <b>+7%</b></span></div><div class="sfc-theme">THE FIRST LIGHT</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Daybreak Clarion</b> <span class="sbd"><span class="det-short">Every 10s a dawn ring wipes bullets and marks enemies.</span><span class="det-full">Every 10s a light ring clears bullets, pushes enemies up, reveals camouflage and marks Daybreak for 4s: +20% damage taken and no evade. Kills bring the next crow sooner.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Daybreak Clarion</b> <span class="sbd"><span class="det-short">Every 10s a dawn ring wipes bullets and marks enemies.</span><span class="det-full">Every 10s and at wave start a light ring clears bullets, pushes enemies up, reveals camouflage and marks Daybreak for 4s: +20% damage taken and no evade. Kills bring the next crow sooner.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Starfall Needles</b> <span class="sbd"><span class="det-short">Erased bullets become needles, and enemy skills are reflected.</span><span class="det-full">Each erased bullet becomes a homing golden needle (60% ATK true). Seven star needles pin the toughest enemies for 200% ATK. Enemy skill projectiles touched by the ring are turned back on their caster.</span></span></div>
 </div><div class="sfc-hint">click to read lore</div>
 </div><div class="sfc-back">
@@ -1233,7 +1233,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#9B5CFF;--scl:rgba(155,92,255,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="ty"></canvas><div class="sfc-name">UMBRAL SERPENT</div><div class="sfc-el">Venomancy</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">SEAL OF UMBRAL FIRE</div>
+<canvas class="sfc-glyph-cv" data-sigil="ty"></canvas><div class="sfc-name">UMBRAL SERPENT</div><div class="sfc-el">Venomancy</div><div class="sfc-atk"><span>ATK <b>+0%</b></span></div><div class="sfc-theme">SEAL OF UMBRAL FIRE</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Umbral Devour</b> <span class="sbd"><span class="det-short">A charged shot devours the first enemy it touches.</span><span class="det-full">Charges in 10s, faster with kills. Your next bullet to touch an enemy triggers 4 bites and 4 piercing shards, even through armor or barriers, then grants speed and refunds D and S.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Serpent Array</b> <span class="sbd"><span class="det-short">Skill S opens a serpent array that pulls, bursts and swarms.</span><span class="det-full">Skill S pulls enemies into a 190px array that cannot be evaded, then bursts and releases 10 serpents for 8s. Bites stack damage, add Venom and grant a one hit shield. Serpents also eat bullets.</span></span></div>
@@ -1244,7 +1244,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#3DDBB0;--scl:rgba(61,219,176,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">WRAITH WARDEN</div><div class="sfc-el">Necromancy</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">THE GUARDIAN LEGION</div>
+<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">WRAITH WARDEN</div><div class="sfc-el">Necromancy</div><div class="sfc-atk"><span>ATK <b>+16%</b></span></div><div class="sfc-theme">THE GUARDIAN LEGION</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Legion of Souls</b> <span class="sbd"><span class="det-short">Fill Soul Qi and press Space to summon a ghost legion.</span><span class="det-full">Kills and time fill Soul Qi. Press Space to call the Legion for 5s: +40% move speed, 5 Iron Body layers, CC immunity and Spirit Array pools that hold, slow and burn enemies. Passive +12% ATK.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Soul Blade Rain</b> <span class="sbd"><span class="det-short">The legion rains spectral blades that pierce everything.</span><span class="det-full">While the Legion is out, 79 waves of blades rise behind the ship, pierce every enemy and wipe bullets. Each blade deals 14% ATK plus 0.06% Max HP true damage, more against healthy enemies.</span></span></div>
@@ -1254,7 +1254,7 @@
 <div class="sfc-hint">click to return</div></div></div></div>
 <div class="sfc rift" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
 <div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">RIFT SOVEREIGN</div><div class="sfc-el">Voidrending</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">DRAGON OF THE RIFT</div>
-<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Riftwyrm</b> <span class="sbd"><span class="det-short">A permanent dragon guards your squad and saves your life.</span><span class="det-full">A 50,000 HP dragon takes 90% of Vanguard damage (40% DR). While it lives, a lethal hit costs it 10% HP instead of your life, with 1s grace. It heals from souls (0.4% per second at most) and revives in 12s. The lower its health, the harder it hits (up to +50%) and the further it reaches (up to +15%).</span></span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Riftwyrm Arts</b> <span class="sbd"><span class="det-short">It attacks with eight rift arts. Press Space for the ultimate.</span><span class="det-full">Eight piercing arts: breath, the charged Worldbreaker lance (its tear slows by 40% for 5s), claw, tail, dive, star rain, prism lock and Convergence of Worlds. 35% of damage ignores the HP cap and four arts deal true damage. At full Death Qi press Space, or it fires after 4s.</span></span></div></div><div class="sfc-hint">click to read lore</div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Two worlds once shared one sky, until something tore the border between them and each began to bleed into the other. No god could close the wound, for it was wider than any hand. Then a dragon was born inside it, half of one world and half of the other. It does not heal the rift. It commands it, and wherever its five claws pass, the dead give back what the living need.</div><div class="sfc-hint">click to return</div></div></div></div>
+<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Riftwyrm</b> <span class="sbd"><span class="det-short">A permanent dragon guards your squad and saves your life.</span><span class="det-full">A 50,000 HP dragon takes 90% of Vanguard damage (30% DR). While it lives, a lethal hit costs it 15% HP instead of your life, with 1s grace. It heals from souls (0.3% per second at most) and revives in 12s. The lower its health, the harder it hits (up to +50%) and the further it reaches (up to +15%).</span></span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Riftwyrm Arts</b> <span class="sbd"><span class="det-short">It attacks with eight rift arts. Press Space for the ultimate.</span><span class="det-full">Eight piercing arts: breath, the charged Worldbreaker lance (its tear slows by 40% for 5s), claw, tail, dive, star rain, prism lock and Convergence of Worlds. 35% of damage ignores the HP cap and four arts deal true damage. At full Death Qi press Space, or it fires after 4s.</span></span></div></div><div class="sfc-hint">click to read lore</div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Two worlds once shared one sky, until something tore the border between them and each began to bleed into the other. No god could close the wound, for it was wider than any hand. Then a dragon was born inside it, half of one world and half of the other. It does not heal the rift. It commands it, and wherever its five claws pass, the dead give back what the living need.</div><div class="sfc-hint">click to return</div></div></div></div>
 </div>
 `,
 
@@ -1267,7 +1267,7 @@
 <tr><td style="color:#cc55ff">Dominator</td><td>Dargruel, Leviathan</td><td>2 / 1</td></tr>
 <tr><td style="color:#eab308">Digiform</td><td>Goliath</td><td>1, every wave 5/10/15/20...</td></tr>
 <tr><td style="color:#ff2244">Administrator</td><td>Kanade</td><td>—</td></tr>
-</table><p style="color:var(--dim);font-size:11px;margin-top:6px">All enemies have hidden +5% HP bonus. Cap = max simultaneously on screen. No combined cap across tiers. Goliath is a testbed boss for the future Administrator class — it spawns once on every wave number divisible by 5, outside the normal apostle/abnormal/elite/dominator rotation.</p></div>
+</table><p style="color:var(--dim);font-size:11px;margin-top:6px">All enemies have hidden +5% HP bonus. Cap = max simultaneously on screen. No combined cap across tiers. Goliath is a testbed boss for the future Administrator class: it spawns once on every wave number divisible by 5, outside the normal apostle/abnormal/elite/dominator rotation.</p><p>Wave-roster HP factors: Apostle 2.0x, Abnormal 1.5x, Elite 1.4x, Dominator 1.3x. Marchosias Arc Barrier scales with Abnormal HP. Bosses, summoned enemies, Tutorial and Showdown are unchanged.</p></div>
 
 <div class="card"><h2 class="dsname" style="color:#aaaaaa">APOSTLES <span class="dsclass" style="font-size:9px;color:#aaaaaa">LESSER</span></h2><div class="sub">HP 22–330 • FIRES 1 BULLET/SEC • Evade 1→2% • Speed ~1.2 u/s</div>
 <div class="ab" style="height:140px"><canvas id="cvNormal" style="width:100%;height:100%"></canvas></div>
@@ -1288,7 +1288,7 @@
 <li><span style="color:var(--cyan);font-size:10px">SKILL</span> <b>Tenacity</b> — <span class="det-full">per 1% HP lost: <span class="dmg">+1% DR</span> (cap <span class="dmg">65%</span>). Per 0.5% HP lost: <span class="hi">+3.5% wave speed</span> (cap <span class="hi">+25%</span>), and its Ordeal timers run up to <span class="hi">10% faster</span>. Per-hit damage capped at <span class="dmg">max(35%, 90%−5%×HP%lost) × MaxHP</span>. Every time Thaelis loses <span class="dmg">30% HP</span>, generates <b>Shield</b> worth <span class="hg">35% MaxHP + 10% HP lost + 100</span>, shown as a pulsing gold ring around the body. Must be fully destroyed before any damage (normal or piercing) reaches Thaelis's body. Exception: <span class="hi">Spirit Laser bypasses</span>. Thaelis also carries <span class="hg">60 flat DR</span> from the start.</span><span class="det-short">Gains DR (cap 65%) and wave speed as HP drops; generates a gold Shield every 30% HP lost that blocks all damage until destroyed. Spirit Laser bypasses it.</span></li>
 </ul></div>
 
-<div class="card"><h2 class="dsname" style="color:#22cc55">VEILSHROUD <span class="dsclass" style="font-size:10px;color:#22cc55">ABNORMAL</span></h2><div class="sub">Wave 2 • HP 1,320–3,300 • CAP 2 • Speed 2.0 u/s • Base DR 45% + 30 flat DR • Evade 5→7%</div>
+<div class="card"><h2 class="dsname" style="color:#22cc55">VEILSHROUD <span class="dsclass" style="font-size:10px;color:#22cc55">ABNORMAL</span></h2><div class="sub">Wave 2 • HP 1,320 to 3,300 • CAP 2 • Speed 2.0 u/s • Base DR 45% + 34 flat DR • Evade 5→7%</div>
 <div class="ab" style="height:210px"><canvas id="cvVeil" style="width:100%;height:100%"></canvas></div>
 <ul>
 <li><span style="color:#a855f7;font-size:10px">PASSIVE</span> <b>Void Echo</b> — <span class="det-full">On death leaves an <b>untargetable Phantom Portal</b> at the death spot, immune to all damage &amp; CC. <span class="hi">0&ndash;3s</span>: the portal births <b>real Apostles</b>, 2 every 600ms (~10 total), each telegraphed by a dark patch for 450ms before it forms. Apostle HP = <span class="hg">max(60, 30% of the total damage this Veilshroud soaked while in Phantom over its whole life)</span>; they move <span class="hr">10% slower</span> than a wave Apostle. At <span class="hi">5s</span> the portal <span class="hr">collapses</span>: white flash, screen shake, <span class="dmg">erases every ally projectile</span> (Arc Blades included) within <span class="hr">345px</span>, and any player inside 345px at that instant loses <span class="dmg">1 life</span> (Dream Realm / Great Sage / Yog-Sothoth / Skill A orb / Final Defense still get first say). It then leaves a <span class="hi">2s</span> zone (345px, ticks every 500ms, 4 ticks): <span class="dmg">Sentinels 6% Max HP/tick</span>; the player takes no life loss from the zone, only the collapse. <span style="color:var(--dim)">The wave system counts Veilshroud as dead the moment the portal opens.</span></span><span class="det-short">On death opens an untargetable, immune Phantom Portal that births ~10 real Apostles over 3s (HP scales off Phantom damage soaked). At 5s it collapses: wipes ally projectiles in 345px, costs the player 1 life if inside, then a 2s zone hits Sentinels for 6% MaxHP/tick (no player life loss).</span></li>
@@ -2915,10 +2915,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#EF9F27;--scl:rgba(239,159,39,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="aries"></canvas><div class="sfc-name">BẠCH DƯƠNG</div><div class="sfc-el">Hỏa</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">CÔNG KÍCH TIÊN PHONG</div>
+<canvas class="sfc-glyph-cv" data-sigil="aries"></canvas><div class="sfc-name">BẠCH DƯƠNG</div><div class="sfc-el">Hỏa</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">CÔNG KÍCH TIÊN PHONG</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Cổng Babylon</b> <span class="sbd"><span class="det-short">Đòn đánh trúng mở cổng phóng 14 lưỡi kiếm xuyên, sát thương chuẩn.</span><span class="det-full">Đòn đánh trúng của phe ta (trừ Skill D, F) có thể mở cổng quanh tàu, phóng 14 lưỡi kiếm xuyên theo hình quạt, mỗi kẻ địch nhận 7.5% ATK sát thương chuẩn. Hồi chiêu 1.5s.</span></span></div>
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Enuma Elish</b> <span class="sbd"><span class="det-short">Mỗi 30 đòn trúng, bản thể ma phóng lưỡi thương xuyên cả hàng.</span><span class="det-full">Mỗi 30 đòn trúng, bản thể ma phóng thương khổng lồ về phía kẻ địch ưu tiên nhất. Mọi kẻ trên đường nhận 18 lần ATK cộng 5% Max HP của chính nó, sát thương chuẩn không giới hạn.</span></span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Enuma Elish</b> <span class="sbd"><span class="det-short">Mỗi 30 đòn trúng, bản thể ma phóng lưỡi thương xuyên cả hàng.</span><span class="det-full">Mỗi 30 đòn trúng hoặc khi Elite/boss xuất hiện (hồi 8s), bản thể ma phóng thương khổng lồ về phía kẻ địch ưu tiên nhất. Mọi kẻ trên đường nhận 18 lần ATK cộng 5% Max HP của chính nó, sát thương chuẩn không giới hạn.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="aries"></canvas>
@@ -2930,7 +2930,7 @@
 <div class="sfc-inner"><div class="sfc-front">
 <canvas class="sfc-glyph-cv" data-sigil="taurus"></canvas><div class="sfc-name">KIM NGƯU</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">ĐỘI HÌNH CHIẾN ĐẤU</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tổ Đội Dũng Giả</b> <span class="sbd"><span class="det-short">Bốn dũng giả chiến đấu cạnh tàu và đỡ đòn cho tàu.</span><span class="det-full">Tank, Support, Marksman và Mage bay phía trên tàu. Cả đội nhận buff Vệ Binh, đỡ đạn và đòn xuyên gần đó, gục thì 5s sau quay lại.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tổ Đội Dũng Giả</b> <span class="sbd"><span class="det-short">Bốn dũng giả chiến đấu cạnh tàu và đỡ đòn cho tàu.</span><span class="det-full">Tank, Support, Marksman và Mage bay phía trên tàu. Cả đội nhận buff Vệ Binh, đỡ đạn và đòn xuyên gần đó, nhưng mỗi đòn xuyên thứ ba cũng lọt tới tàu. Gục thì 7s sau quay lại.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Hiệp Lực Tổ Đội</b> <span class="sbd"><span class="det-short">Cả đội liên kích rồi hợp thể thành cú xung phong.</span><span class="det-full">Mỗi 4.5s cả đội Liên Kích cụm địch đông nhất. Chiến đấu nạp thanh, thanh đầy thì bốn người hợp thành Kim Ngưu Xung Phong.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -2941,7 +2941,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="gemini"></canvas><div class="sfc-name">SONG TỬ</div><div class="sfc-el">Phong</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">CHIẾN THUẬT GƯƠNG</div>
+<canvas class="sfc-glyph-cv" data-sigil="gemini"></canvas><div class="sfc-name">SONG TỬ</div><div class="sfc-el">Phong</div><div class="sfc-atk"><span>ATK <b>+11%</b></span></div><div class="sfc-theme">CHIẾN THUẬT GƯƠNG</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Ảnh Song</b> <span class="sbd"><span class="det-short">Mỗi đòn trúng thứ 10 gọi tàu ảnh song bắn cầu plasma.</span><span class="det-full">Mỗi đòn trúng thứ 10 (trừ Vệ Binh) gọi tàu song sinh ở mép màn hình bắn 3 đợt plasma xuyên: cầu lớn 27% ATK cộng 2.5% Max HP, cầu nhỏ 11.2% ATK. Trúng thì gây Trọng Thương và Đoạt Hồn.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Gương Quang Tuyến</b> <span class="sbd"><span class="det-short">Overload có thêm hai tia gương, mỗi phát bắn có thể gọi cột laser.</span><span class="det-full">Overload thêm 2 gương di động bắn 60% sát thương tia gốc, tia gốc +20%. Mỗi lần dùng skill hoặc bắn tự động có 5% (tăng dần) bắn cột laser xuyên 3s (52.5% ATK cộng 2.5% Max HP mỗi 125ms).</span></span></div>
@@ -2954,10 +2954,10 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#7F77DD;--scl:rgba(127,119,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="cancer"></canvas><div class="sfc-name">CỰ GIẢI</div><div class="sfc-el">Thủy</div><div class="sfc-atk"><span>ATK <b>+4%</b></span></div><div class="sfc-theme">THỦY TRIỀU NGUYỆT</div>
+<canvas class="sfc-glyph-cv" data-sigil="cancer"></canvas><div class="sfc-name">CỰ GIẢI</div><div class="sfc-el">Thủy</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">THỦY TRIỀU NGUYỆT</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt def">DEF</span><b>Nguyệt Giáp</b> <span class="sbd"><span class="det-short">Gaia Barrier dày hơn, Vệ Binh né giỏi và cá voi kết liễu kẻ yếu.</span><span class="det-full">Gaia Protection chạy không cần GFJ, Gaia Barrier hấp thụ thêm 30%, Vệ Binh thêm 15% né tránh. Cá voi sát thủ kết liễu ngay kẻ địch còn từ 8% HP trở xuống.</span></span></div>
-<div class="sfc-row"><span class="sbt heal">HEAL</span><b>Triều Lưu</b> <span class="sbd"><span class="det-short">Vệ Binh hồi máu và quay lại. Đầy thanh triều thì gọi xoáy nước.</span><span class="det-full">Vệ Binh hồi 3% Max HP mỗi giây, có 1 lớp Iron Body và được gọi lại khi gục hết. Đòn hấp thụ nạp thanh triều: bấm Space thả xoáy nước hút địch, gây sát thương chuẩn rồi cá voi đớp.</span></span></div>
+<div class="sfc-row"><span class="sbt heal">HEAL</span><b>Triều Lưu</b> <span class="sbd"><span class="det-short">Vệ Binh hồi máu và quay lại. Đầy thanh triều thì gọi xoáy nước.</span><span class="det-full">Vệ Binh hồi 3% Max HP mỗi giây, có 1 lớp Iron Body và được gọi lại khi gục hết. Hấp thụ đòn hoặc hạ 12 địch nạp đầy thanh triều: bấm Space gọi xoáy tự tìm cụm đông nhất, hút địch, gây sát thương chuẩn rồi cá voi đớp.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
 <canvas class="sfc-glyph-sm-cv" data-sigil="cancer"></canvas>
@@ -2980,9 +2980,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#4D9B2A;--scl:rgba(77,155,42,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="virgo"></canvas><div class="sfc-name">XỬ NỮ</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">CHUẨN KÍCH</div>
+<canvas class="sfc-glyph-cv" data-sigil="virgo"></canvas><div class="sfc-name">XỬ NỮ</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">CHUẨN KÍCH</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt atk">ATK</span><b>Hộ Lâm</b> <span class="sbd"><span class="det-short">Đợt bắn thứ 6 chí mạng và trói, khúc gỗ quét đám đông.</span><span class="det-full">Mỗi đợt bắn tự động thứ 6 gây sát thương x3, Trọng Thương, trói và câm lặng 1s. Có từ 5 địch, khúc gỗ dây leo quét màn hình mỗi 4s: 150% ATK cộng 10% HP đã mất.</span></span></div>
+<div class="sfc-row"><span class="sbt atk">ATK</span><b>Hộ Lâm</b> <span class="sbd"><span class="det-short">Đợt bắn thứ 6 chí mạng và trói, khúc gỗ quét đám đông.</span><span class="det-full">Mỗi đợt bắn tự động thứ 6 gây sát thương x3, Trọng Thương, trói và câm lặng 1s. Có từ 3 địch, khúc gỗ dây leo quét màn hình mỗi 4s: 150% ATK cộng 10% HP đã mất.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Kỹ Sư Mạch</b> <span class="sbd"><span class="det-short">Cuộn Tesla mạnh hơn, địch dính hiệu ứng xấu chịu thêm sát thương.</span><span class="det-full">Sát thương theo thời gian, cuộn và hào quang Tesla +30%. Phá 1 cuộn được 10 điểm nạp Skill G. Địch có bất kỳ hiệu ứng bất lợi nào nhận thêm 25% sát thương từ mọi nguồn.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -2993,9 +2993,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="libra"></canvas><div class="sfc-name">THIÊN BÌNH</div><div class="sfc-el">Huyết Quỷ Thuật</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">HUYẾT SẮC PHÁN QUYẾT</div>
+<canvas class="sfc-glyph-cv" data-sigil="libra"></canvas><div class="sfc-name">THIÊN BÌNH</div><div class="sfc-el">Huyết Quỷ Thuật</div><div class="sfc-atk"><span>ATK <b>+14%</b></span></div><div class="sfc-theme">HUYẾT SẮC PHÁN QUYẾT</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Huyết Tiễn</b> <span class="sbd"><span class="det-short">Skill A tích lượt rồi xả thành mưa huyết tiễn tự dẫn.</span><span class="det-full">Hồi chiêu Skill A giảm 2s. Mỗi lần ấn tích 1 lượt, ấn lại khi có mục tiêu để xả hết. Mỗi lượt bắn 1 tên lớn và 4 tên nhỏ xuyên rồi nổ theo Max HP, gây Trọng Thương.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Huyết Tiễn</b> <span class="sbd"><span class="det-short">Skill A tích lượt rồi xả thành mưa huyết tiễn tự dẫn.</span><span class="det-full">Hồi chiêu Skill A giảm 2s. Mỗi lần ấn tích 1 lượt, ấn lại khi có mục tiêu để xả hết, hoặc tự xả sau 2s có mục tiêu. Mỗi lượt bắn 1 tên lớn và 4 tên nhỏ xuyên rồi nổ theo Max HP, gây Trọng Thương.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Tinh Xuyên</b> <span class="sbd"><span class="det-short">Cầu Skill A xuyên qua địch, to và mạnh hơn.</span><span class="det-full">Cầu Skill A xuyên qua mục tiêu và bay tiếp tới mép màn hình, trúng mọi kẻ trên đường. Cầu to hơn 30% và mạnh hơn 20%.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -3006,7 +3006,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#7F77DD;--scl:rgba(127,119,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="scorpio"></canvas><div class="sfc-name">BỌ CẠP</div><div class="sfc-el">Thủy</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">TỬ THẦN CHI ẤN</div>
+<canvas class="sfc-glyph-cv" data-sigil="scorpio"></canvas><div class="sfc-name">BỌ CẠP</div><div class="sfc-el">Thủy</div><div class="sfc-atk"><span>ATK <b>+10%</b></span></div><div class="sfc-theme">TỬ THẦN CHI ẤN</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt heal">HEAL</span><b>Hoàn Sinh</b> <span class="sbd"><span class="det-short">Thêm 4 mạng và thưởng mạng nhanh hơn.</span><span class="det-full">Nhận ngay 4 mạng (tối đa 12), sau đó mỗi 300,000 điểm được thêm 1 mạng.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Tử Ấn</b> <span class="sbd"><span class="det-short">Địch càng ít máu càng đau, còn 5% HP thì bị kết liễu.</span><span class="det-full">Sát thương tăng từ 0% khi đầy máu tới 50% ở 21% HP, rồi 65% từ 20% trở xuống. Địch còn 5% HP bị sét kết liễu. Skill F chém xuyên Iron Body.</span></span></div>
@@ -3032,9 +3032,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#4D9B2A;--scl:rgba(77,155,42,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="capricorn"></canvas><div class="sfc-name">MA KẾT</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">TĂNG TRƯỞNG KÉP</div>
+<canvas class="sfc-glyph-cv" data-sigil="capricorn"></canvas><div class="sfc-name">MA KẾT</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">TĂNG TRƯỞNG KÉP</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Lãi Kép</b> <span class="sbd"><span class="det-short">Mỗi mạng hạ được cộng dồn tốc độ bắn và sát thương.</span><span class="det-full">Hạ địch nạp thêm Năng Lượng Nguyên Thủy và cộng dồn: tối đa +40% tốc bắn, +40% sát thương. Khi có đại tinh linh, đòn chính thêm sát thương chuẩn. Sát thương cộng dồn mất nếu 6s không có thêm.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Lãi Kép</b> <span class="sbd"><span class="det-short">Mỗi mạng hạ được cộng dồn tốc độ bắn và sát thương.</span><span class="det-full">Hạ địch nạp thêm Năng Lượng Nguyên Thủy và cộng dồn: tối đa +40% tốc bắn, +40% sát thương. Khi có đại tinh linh, đòn chính thêm sát thương chuẩn. Sát thương cộng dồn mất nếu 9s không có thêm.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Thái Sơn Áp Đỉnh</b> <span class="sbd"><span class="det-short">Đủ 40 tầng thì thả núi để lại khiên đá.</span><span class="det-full">40 tầng đầy thanh Địa Mạch. Bấm Space thả núi xuống cụm địch đông nhất: 12 lần ATK cộng 4% Max HP, vùi 1.5s. Ba tấm chắn đá đứng 4s chặn đạn địch.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -3045,9 +3045,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#378ADD;--scl:rgba(55,138,221,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="aquarius"></canvas><div class="sfc-name">BẢO BÌNH</div><div class="sfc-el">Phong</div><div class="sfc-atk"><span>ATK <b>+9%</b></span></div><div class="sfc-theme">LÔI BÃO</div>
+<canvas class="sfc-glyph-cv" data-sigil="aquarius"></canvas><div class="sfc-name">BẢO BÌNH</div><div class="sfc-el">Phong</div><div class="sfc-atk"><span>ATK <b>+13%</b></span></div><div class="sfc-theme">LÔI BÃO</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Lưỡng Nghi Lôi Ấn</b> <span class="sbd"><span class="det-short">Bay trái phải để nạp hai cực rồi cho chúng kích nổ.</span><span class="det-full">Bay trái hoặc phải nạp cho đạn hai cực trái nhau. Hai cực gặp nhau gây Phá Cực: 120% ATK cộng 1% Max HP sát thương chuẩn và tăng ATK. Đạn địch gần tàu chậm lại, Skill G mạnh hơn.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Lưỡng Nghi Lôi Ấn</b> <span class="sbd"><span class="det-short">Bay trái phải để nạp hai cực rồi cho chúng kích nổ.</span><span class="det-full">Bay trái hoặc phải nạp cho đạn hai cực trái nhau. Sau 2,5s không đổi hướng, tự đảo cực mỗi 8 phát. Hai cực gặp nhau gây Phá Cực: 120% ATK cộng 1% Max HP sát thương chuẩn và tăng ATK. Đạn địch gần tàu chậm lại, Skill G mạnh hơn.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Thiên Hà Quán Đỉnh</b> <span class="sbd"><span class="det-short">Bình Tinh Hà bay lên, nuốt đạn và trút sét.</span><span class="det-full">Hạ địch, Phá Cực và thời gian nạp Tinh Hà Bảo Bình. Bình tự bay lên, làm chậm địch, nuốt đạn và trút 330% ATK cộng 2% Max HP xuống kẻ trâu nhất. Bình mang cực ngược, hãy bắn con nó đang quất.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -3071,7 +3071,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#D62839;--scl:rgba(214,40,57,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="than"></canvas><div class="sfc-name">ĐẤU CHIẾN THẮNG PHẬT</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+8%</b></span></div><div class="sfc-theme">SỨC MẠNH CƯỚP ĐOẠT</div>
+<canvas class="sfc-glyph-cv" data-sigil="than"></canvas><div class="sfc-name">ĐẤU CHIẾN THẮNG PHẬT</div><div class="sfc-el">Thổ</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">SỨC MẠNH CƯỚP ĐOẠT</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Cướp Long Cung</b> <span class="sbd"><span class="det-short">Skill F cướp ngọc Elite và dùng lại chiêu của chúng.</span><span class="det-full">Thiên Ý Trảm thành Như Ý Kim Cô Bổng, rộng dần theo số hạ và giấu cả đội 1s. Hạ Elite trở lên cướp ngọc của nó (giữ tối đa 3), bấm F tung chiêu đặc trưng của kẻ đó.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>72 Phép Biến Hóa</b> <span class="sbd"><span class="det-short">Giữ đủ 3 ngọc khác loại thì ngọc dùng ra mạnh hơn.</span><span class="det-full">Khi giữ cùng lúc 3 viên khác loại, viên được dùng mạnh hơn 1.65 lần. Mỗi lần bấm vẫn chỉ tốn 1 viên.</span></span></div>
@@ -3084,9 +3084,9 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#FFD23F;--scl:rgba(255,210,63,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="dau"></canvas><div class="sfc-name">MÃO NHẬT TINH QUAN</div><div class="sfc-el">Kim</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">ÁNH SÁNG ĐẦU NGÀY</div>
+<canvas class="sfc-glyph-cv" data-sigil="dau"></canvas><div class="sfc-name">MÃO NHẬT TINH QUAN</div><div class="sfc-el">Kim</div><div class="sfc-atk"><span>ATK <b>+7%</b></span></div><div class="sfc-theme">ÁNH SÁNG ĐẦU NGÀY</div>
 <div class="sfc-buffs">
-<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Kê Minh Phá Hiểu</b> <span class="sbd"><span class="det-short">Mỗi 10s một vòng sáng xóa đạn và đánh dấu địch.</span><span class="det-full">Mỗi 10s vòng sáng xóa đạn, đẩy địch lên, lộ kẻ tàng hình và gắn Rạng Đông 4s: nhận thêm 20% sát thương, không né được. Hạ địch giúp tiếng gáy sau tới sớm.</span></span></div>
+<div class="sfc-row"><span class="sbt spec">SPEC</span><b>Kê Minh Phá Hiểu</b> <span class="sbd"><span class="det-short">Mỗi 10s một vòng sáng xóa đạn và đánh dấu địch.</span><span class="det-full">Mỗi 10s và đầu wave vòng sáng xóa đạn, đẩy địch lên, lộ kẻ tàng hình và gắn Rạng Đông 4s: nhận thêm 20% sát thương, không né được. Hạ địch giúp tiếng gáy sau tới sớm.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Tú Hoa Châm</b> <span class="sbd"><span class="det-short">Đạn bị xóa hóa kim vàng, kỹ năng địch bị phản ngược.</span><span class="det-full">Mỗi viên đạn bị xóa thành kim vàng tự tìm địch (60% ATK chuẩn). Bảy kim sao ghim kẻ trâu nhất, 200% ATK. Đạn kỹ năng chạm vòng sáng bị phản lại chủ.</span></span></div>
 </div><div class="sfc-hint">click để đọc truyền thuyết</div>
 </div><div class="sfc-back">
@@ -3097,7 +3097,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#9B5CFF;--scl:rgba(155,92,255,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="ty"></canvas><div class="sfc-name">DỰC HỎA TINH QUAN</div><div class="sfc-el">Độc Xà Thuật</div><div class="sfc-atk"><span>ATK <b>+5%</b></span></div><div class="sfc-theme">HẮC VIÊM PHONG ẤN</div>
+<canvas class="sfc-glyph-cv" data-sigil="ty"></canvas><div class="sfc-name">DỰC HỎA TINH QUAN</div><div class="sfc-el">Độc Xà Thuật</div><div class="sfc-atk"><span>ATK <b>+0%</b></span></div><div class="sfc-theme">HẮC VIÊM PHONG ẤN</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Hắc Viêm Phệ Hồn</b> <span class="sbd"><span class="det-short">Đạn tích lực cắn nuốt kẻ địch đầu tiên chạm phải.</span><span class="det-full">Nạp trong 10s, hạ địch nạp nhanh hơn. Viên đạn kế tiếp chạm địch gọi 4 nhát cắn và 4 mảnh xuyên, kể cả qua giáp hay khiên, rồi tăng tốc và hoàn hồi chiêu D, S.</span></span></div>
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Vạn Xà Triệu Trận</b> <span class="sbd"><span class="det-short">Skill S mở trận rắn: hút, nổ rồi thả đàn rắn.</span><span class="det-full">Skill S hút địch vào trận 190px không thể né, sau đó nổ và thả 10 rắn trong 8s. Nhát cắn cộng dồn sát thương, gắn Độc và cho 1 khiên. Rắn còn nuốt đạn địch.</span></span></div>
@@ -3108,7 +3108,7 @@
 
 <div class="sfc" onclick="this.classList.toggle('flipped')" style="--sc:#3DDBB0;--scl:rgba(61,219,176,0.12)">
 <div class="sfc-inner"><div class="sfc-front">
-<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">QUỶ KIM TINH QUAN</div><div class="sfc-el">Âm Binh Thuật</div><div class="sfc-atk"><span>ATK <b>+12%</b></span></div><div class="sfc-theme">BINH ĐOÀN HỘ VỆ</div>
+<canvas class="sfc-glyph-cv" data-sigil="mui"></canvas><div class="sfc-name">QUỶ KIM TINH QUAN</div><div class="sfc-el">Âm Binh Thuật</div><div class="sfc-atk"><span>ATK <b>+16%</b></span></div><div class="sfc-theme">BINH ĐOÀN HỘ VỆ</div>
 <div class="sfc-buffs">
 <div class="sfc-row"><span class="sbt spec">SPEC</span><b>Binh Đoàn Linh Hồn</b> <span class="sbd"><span class="det-short">Đầy Hồn Khí, bấm Space gọi binh đoàn hồn ma.</span><span class="det-full">Hạ địch và thời gian nạp Hồn Khí. Bấm Space gọi Binh Đoàn 5s: chạy nhanh 40%, 5 lớp Iron Body, miễn khống chế, các Ma Trận giữ, làm chậm và đốt địch. Nội tại +12% ATK.</span></span></div>
 <div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Kiếm Quy Hồn</b> <span class="sbd"><span class="det-short">Binh đoàn trút mưa hồn kiếm xuyên mọi thứ.</span><span class="det-full">Khi Binh Đoàn xuất hiện, 79 đợt kiếm trồi lên sau tàu, xuyên mọi kẻ địch và xóa đạn. Mỗi kiếm 14% ATK cộng 0.06% Max HP sát thương chuẩn, đau hơn với kẻ còn nhiều máu.</span></span></div>
@@ -3118,7 +3118,7 @@
 <div class="sfc-hint">click để quay lại</div></div></div></div>
 <div class="sfc rift" onclick="this.classList.toggle('flipped')" style="--sc:#8B5CF6;--scl:rgba(139,92,246,0.12)">
 <div class="sfc-inner"><div class="sfc-front"><canvas class="sfc-glyph-cv" data-sigil="thin"></canvas><div class="sfc-name">CANG KIM TINH QUAN</div><div class="sfc-el">Liệt Không Thuật</div><div class="sfc-atk"><span>ATK <b>+6%</b></span></div><div class="sfc-theme">LONG VƯƠNG LIỆT KHÔNG</div>
-<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tử Hoại Long</b> <span class="sbd"><span class="det-short">Rồng sống mãi che chở đội hình và cứu mạng bạn.</span><span class="det-full">Rồng 50.000 máu gánh 90% sát thương của Vệ Binh (DR 40%). Khi rồng còn sống, đòn chí tử trừ 10% máu rồng thay vì mạng của bạn, kèm 1s bất tử. Rồng hút hồn hồi máu (tối đa 0.4% mỗi giây) và hồi sinh sau 12s. Máu càng thấp đánh càng đau (tối đa +50%) và tầm đánh càng rộng (tối đa +15%).</span></span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Giới Liệt Không</b> <span class="sbd"><span class="det-short">Rồng có tám chiêu xé không gian. Bấm Space để tung tuyệt kỹ.</span><span class="det-full">Tám chiêu xuyên: phun hơi, tia Diệt Giới tụ lực (vết rách làm chậm 40% trong 5s), cào, quật đuôi, lao kích, mưa sao, khóa lăng trụ và Vạn Giới Hội Tụ. 35% sát thương bỏ qua trần HP, bốn chiêu gây sát thương chuẩn. Đầy Tử Khí thì bấm Space, hoặc tự tung sau 4s.</span></span></div></div><div class="sfc-hint">click để đọc truyền thuyết</div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Thuở xưa hai thế giới chung một bầu trời, cho đến khi ranh giới giữa chúng bị xé toạc và bên này tràn sang bên kia. Không vị thần nào khép được vết thương ấy, vì nó rộng hơn mọi bàn tay. Rồi một con rồng sinh ra ngay trong khe nứt, nửa thuộc cõi này, nửa thuộc cõi kia. Nó không chữa lành vết rách. Nó làm chủ vết rách, và nơi năm móng của nó lướt qua, kẻ chết trả lại điều người sống cần.</div><div class="sfc-hint">click để quay lại</div></div></div></div>
+<div class="sfc-buffs"><div class="sfc-row"><span class="sbt spec">SPEC</span><b>Tử Hoại Long</b> <span class="sbd"><span class="det-short">Rồng sống mãi che chở đội hình và cứu mạng bạn.</span><span class="det-full">Rồng 50.000 máu gánh 90% sát thương của Vệ Binh (DR 30%). Khi rồng còn sống, đòn chí tử trừ 15% máu rồng thay vì mạng của bạn, kèm 1s bất tử. Rồng hút hồn hồi máu (tối đa 0.3% mỗi giây) và hồi sinh sau 12s. Máu càng thấp đánh càng đau (tối đa +50%) và tầm đánh càng rộng (tối đa +15%).</span></span></div><div class="sfc-row"><span class="sbt atk">ATK</span><b>Vạn Giới Liệt Không</b> <span class="sbd"><span class="det-short">Rồng có tám chiêu xé không gian. Bấm Space để tung tuyệt kỹ.</span><span class="det-full">Tám chiêu xuyên: phun hơi, tia Diệt Giới tụ lực (vết rách làm chậm 40% trong 5s), cào, quật đuôi, lao kích, mưa sao, khóa lăng trụ và Vạn Giới Hội Tụ. 35% sát thương bỏ qua trần HP, bốn chiêu gây sát thương chuẩn. Đầy Tử Khí thì bấm Space, hoặc tự tung sau 4s.</span></span></div></div><div class="sfc-hint">click để đọc truyền thuyết</div></div><div class="sfc-back"><canvas class="sfc-glyph-sm-cv" data-sigil="thin"></canvas><div class="sfc-story">Thuở xưa hai thế giới chung một bầu trời, cho đến khi ranh giới giữa chúng bị xé toạc và bên này tràn sang bên kia. Không vị thần nào khép được vết thương ấy, vì nó rộng hơn mọi bàn tay. Rồi một con rồng sinh ra ngay trong khe nứt, nửa thuộc cõi này, nửa thuộc cõi kia. Nó không chữa lành vết rách. Nó làm chủ vết rách, và nơi năm móng của nó lướt qua, kẻ chết trả lại điều người sống cần.</div><div class="sfc-hint">click để quay lại</div></div></div></div>
 </div>
 `,
 
@@ -3131,7 +3131,7 @@
 <tr><td style="color:#cc55ff">Ma Thần</td><td>Dargruel, Leviathan</td><td>2 / 1</td></tr>
 <tr><td style="color:#eab308">Digiform</td><td>Goliath</td><td>1, mỗi wave 5/10/15/20...</td></tr>
 <tr><td style="color:#ff2244">Quản Trị Viên</td><td>Kanade</td><td>—</td></tr>
-</table><p style="color:var(--dim);font-size:11px;margin-top:6px">Mọi kẻ địch có +5% HP ẩn. CAP = số lượng tối đa cùng lúc trên màn hình. Không có CAP tổng hợp giữa các cấp. Goliath là boss thử nghiệm cho lớp Quản Trị Viên trong tương lai — nó xuất hiện 1 lần vào mỗi số wave chia hết cho 5, nằm ngoài vòng quay bình thường của Apostle/Thượng Cấp/Tinh Anh/Ma Thần.</p></div>
+</table><p style="color:var(--dim);font-size:11px;margin-top:6px">Mọi kẻ địch có +5% HP ẩn. CAP = số lượng tối đa cùng lúc trên màn hình. Không có CAP tổng hợp giữa các cấp. Goliath là boss thử nghiệm cho lớp Quản Trị Viên trong tương lai: nó xuất hiện 1 lần vào mỗi số wave chia hết cho 5, nằm ngoài vòng quay bình thường của Apostle/Thượng Cấp/Tinh Anh/Ma Thần.</p><p>Hệ số HP của quái sinh theo wave: Apostle 2.0x, Abnormal 1.5x, Elite 1.4x, Dominator 1.3x. Arc Barrier của Marchosias tăng cùng HP Abnormal. Boss, đệ triệu hồi, Tutorial và Showdown giữ nguyên.</p></div>
 
 <div class="card"><h2 class="dsname" style="color:#aaaaaa">APOSTLE <span class="dsclass" style="font-size:9px;color:#aaaaaa">HẠ CẤP</span></h2><div class="sub">HP 22–330 • BẮN 1 ĐẠN/GIÂY • Né 1→2% • Tốc độ ~1.2 u/s</div>
 <div class="ab" style="height:140px"><canvas id="cvNormal" style="width:100%;height:100%"></canvas></div>
@@ -3152,7 +3152,7 @@
 <li><span style="color:var(--cyan);font-size:10px">SKILL</span> <b>Kiên Cường</b> — <span class="det-full">mỗi 1% HP mất: <span class="dmg">+1% DR</span> (CAP <span class="dmg">65%</span>). Mỗi 0.5% HP mất: <span class="hi">+3.5% tốc độ sóng</span> (CAP <span class="hi">+25%</span>), các bộ đếm Thử Thách chạy nhanh hơn tối đa <span class="hi">10%</span>. Sát thương mỗi đòn bị giới hạn ở <span class="dmg">max(35%, 90%−5%×%HP đã mất) × MaxHP</span>. Mỗi lần Thaelis mất <span class="dmg">30% HP</span>, tạo ra <b>Shield</b> trị giá <span class="hg">35% MaxHP + 10% HP đã mất + 100</span>, hiển thị dưới dạng vòng vàng nhấp nháy quanh thân. Phải bị phá hủy hoàn toàn trước khi bất kỳ sát thương nào (thường hoặc xuyên) chạm tới thân Thaelis. Ngoại lệ: <span class="hi">Spirit Laser xuyên qua được</span>. Thaelis còn mang sẵn <span class="hg">60 flat DR</span> ngay từ đầu.</span><span class="det-short">Nhận DR (cap 65%) và tốc độ sóng khi HP giảm; tạo ra Shield vàng mỗi khi mất 30% HP, chặn mọi sát thương cho tới khi bị phá hủy. Spirit Laser xuyên qua được.</span></li>
 </ul></div>
 
-<div class="card"><h2 class="dsname" style="color:#22cc55">VEILSHROUD <span class="dsclass" style="font-size:10px;color:#22cc55">THƯỢNG CẤP</span></h2><div class="sub">Wave 2 • HP 1,320–3,300 • CAP 2 • Tốc độ 2.0 u/s • DR nền 45% + 30 flat DR • Né 5→7%</div>
+<div class="card"><h2 class="dsname" style="color:#22cc55">VEILSHROUD <span class="dsclass" style="font-size:10px;color:#22cc55">THƯỢNG CẤP</span></h2><div class="sub">Wave 2 • HP 1,320 to 3,300 • CAP 2 • Tốc độ 2.0 u/s • DR nền 45% + 34 flat DR • Né 5→7%</div>
 <div class="ab" style="height:210px"><canvas id="cvVeil" style="width:100%;height:100%"></canvas></div>
 <ul>
 <li><span style="color:#a855f7;font-size:10px">PASSIVE</span> <b>Vọng Hư Không</b> — <span class="det-full">Khi chết để lại 1 <b>Cổng Hư Ảo không bị chọn làm mục tiêu</b> tại chỗ chết, miễn nhiễm mọi sát thương &amp; khống chế. <span class="hi">0&ndash;3s</span>: cổng sinh ra <b>Apostle thật</b>, 2 con mỗi 600ms (~10 con), mỗi con báo hiệu bằng 1 vệt tối 450ms trước khi hiện. HP mỗi Apostle = <span class="hg">max(60, 30% tổng sát thương con Veilshroud này đã hứng trong lúc Phantom suốt cả đời)</span>; chúng chậm hơn Apostle wave <span class="hr">10%</span>. Tại giây thứ <span class="hi">5</span> cổng <span class="hr">sụp đổ</span>: chớp trắng, rung màn hình, <span class="dmg">xóa mọi đạn/đòn phe ta</span> (kể cả Arc Blade) trong <span class="hr">345px</span>, và người chơi đứng trong 345px đúng lúc đó mất <span class="dmg">1 mạng</span> (Cõi Mộng / Đại Thánh / Yog-Sothoth / cầu phòng thủ Skill A / Phòng Thủ Tối Thượng vẫn được quyền cản trước). Sau đó để lại 1 vùng <span class="hi">2s</span> (345px, tick mỗi 500ms, 4 tick): <span class="dmg">Vệ Binh 6% Max HP/tick</span>; người chơi không mất mạng do vùng này, chỉ do cú sụp đổ. <span style="color:var(--dim)">Hệ thống wave tính Veilshroud là đã chết ngay khi cổng mở ra.</span></span><span class="det-short">Khi chết mở 1 Cổng Hư Ảo không bị chọn làm mục tiêu, sinh ~10 Apostle thật trong 3s (HP scale theo sát thương hứng lúc Phantom). Tại giây thứ 5 cổng sụp: xóa đạn phe ta trong 345px, người chơi trong vùng mất 1 mạng, rồi vùng 2s đánh Vệ Binh 6% MaxHP/tick (người chơi không mất mạng).</span></li>

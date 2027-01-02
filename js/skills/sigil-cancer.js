@@ -15,6 +15,13 @@
 // is released - tanking hits while already "topped up" still pays off.
 const TIDAL_SURGE_OVERFLOW_CAP = TIDAL_SURGE_METER_MAX * 0.30;
 let _tidalSurgeOverflow = 0;
+let _tidalSurgeKills = 0;
+let _tidalCluster = null;
+let _tidalClusterScan = 0;
+function _tidalOnEnemyKill(enemy) {
+    if (!_hasBuff('trieu_hoi') || enemy.type.startsWith('enemy_bullet') || enemy.type === 'abyssal_chain' || enemy.type === 'veilshroud_echo' || window._tidalSurgeReady) return;
+    if (++_tidalSurgeKills >= 12) _feedTidalSurgeMeter(TIDAL_SURGE_METER_MAX - _tidalSurgeMeter);
+}
 function _feedTidalSurgeMeter(amount) {
     if (amount <= 0) return;
     if (window._tidalSurgeReady) {
@@ -35,6 +42,7 @@ function _releaseTidalSurge() {
     window._tidalSurgeReady = false;
     _tidalSurgeMeter = _tidalSurgeOverflow;
     _tidalSurgeOverflow = 0;
+    _tidalSurgeKills = 0;
     _spawnTidalWhirlpool();
 }
 
@@ -125,16 +133,35 @@ function _pullEnemiesToward(w, strength, deltaTime, dur) {
         }
     }
 }
+// Find the enemy with the most nearby targets, preferring the nearer cluster on ties.
+function _tidalDensestCluster() {
+    const targets = enemies.filter(e => _isEnemyTargetable(e) && e.hp > 0 && !e._stealthed);
+    let best = null, count = 0, near = Infinity;
+    for (const e of targets) {
+        let n = 0;
+        for (const q of targets) if (Math.hypot(e.x - q.x, e.y - q.y) <= TIDAL_SURGE_BURST_RADIUS) n++;
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (n > count || (n === count && d < near)) { best = e; count = n; near = d; }
+    }
+    return best;
+}
 function _updateTidalSurge(deltaTime) {
     if (_hasBuff('trieu_hoi')) {
         _checkTidalSurgeSentinelReplenish(performance.now());
         const _rate = _tidalSurgePassiveRate(sentinels.length);
         if (_rate > 0) _feedTidalSurgeMeter(_rate * (deltaTime / 1000));
     }
-    if (!_tidalSurgeEffects.length) return;
+    if (!_tidalSurgeEffects.length) { _tidalClusterScan = 0; _tidalCluster = null; return; }
+    _tidalClusterScan -= deltaTime;
+    if (_tidalClusterScan <= 0) { _tidalCluster = _tidalDensestCluster(); _tidalClusterScan = 100; }
     for (let i = _tidalSurgeEffects.length - 1; i >= 0; i--) {
         const w = _tidalSurgeEffects[i];
         w.timer += deltaTime;
+        if (_tidalCluster && w.phase !== 'fade' && !w.burst) {
+            const dx = _tidalCluster.x - w.x, dy = _tidalCluster.y - w.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 0) { const step = Math.min(1, 0.35 * deltaTime / d); w.x += dx * step; w.y += dy * step; }
+        }
         let done = false;
 
         // Rotation speeds up once the vortex is actually spinning (pulling/

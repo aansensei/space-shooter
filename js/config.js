@@ -259,6 +259,9 @@ function _atkWaveMult(wave) { return 1 + 0.02 * Math.min(15, Math.max(0, wave - 
 // +3% per wave, capped at +50% from wave 18 on.
 function _playerAtkWaveMult(wave) { return Math.min(1.5, 1 + 0.03 * Math.max(0, wave - 1)); }
 
+// Base HP multipliers for enemies dispatched by the wave spawner.
+const ENEMY_HP_TIER_MULT = { apostle: 2.0, abnormal: 1.5, elite: 1.4, dominator: 1.3 };
+
 // Per-sigil ATK bonus (per AanSensei): each sigil grants a flat percentage
 // bump to player.atk on top of everything else, sized to make up for what
 // its kit lacks. A kit that already multiplies damage or defends well gets
@@ -266,10 +269,10 @@ function _playerAtkWaveMult(wave) { return Math.min(1.5, 1 + 0.03 * Math.max(0, 
 // its cooldown focused kit.
 // Additive across every equipped sigil, applied in _sigilAtkMult() below.
 const SIGIL_ATK_BONUS = {
-    aries: 0.08, taurus: 0.05, gemini: 0.09, cancer: 0.04, leo: 0.06,
-    virgo: 0.06, libra: 0.10, scorpio: 0.06, sagittarius: 0.10,
-    capricorn: 0.05, aquarius: 0.09, pisces: 0.20, than: 0.08, dau: 0.05,
-    mui: 0.12, thin: 0.06,
+    aries: 0.10, taurus: 0.05, gemini: 0.11, cancer: 0.08, leo: 0.06,
+    virgo: 0.08, libra: 0.14, scorpio: 0.10, sagittarius: 0.10,
+    capricorn: 0.09, aquarius: 0.13, pisces: 0.20, than: 0.12, dau: 0.07,
+    mui: 0.16, thin: 0.06,
 };
 function _sigilAtkMult() {
     const sigils = (typeof window !== 'undefined' && window._playerSigils) || [];

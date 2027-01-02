@@ -1,34 +1,34 @@
 // Permanent Riftwyrm companion. Fixed 50k HP powers every art and protects allies.
 const THIN_SIZE_MULT = 1;
 const THIN_MAX_HP = 50000, THIN_DOMAIN_MULT = 1.18;
-const THIN_LINK_SELF_SHARE = 0.10, THIN_LINK_DRAGON_SHARE = 0.90, THIN_LINK_DR = 0.40;
+const THIN_LINK_SELF_SHARE = 0.10, THIN_LINK_DRAGON_SHARE = 0.90, THIN_LINK_DR = 0.30;
 const THIN_COUNTER_THRESH = 0.08, THIN_COUNTER_CD = 1500, THIN_COUNTER_COST = 0.0025;
 const THIN_HEAL_NORMAL = 0.0015, THIN_HEAL_ELITE = 0.02, THIN_HEAL_BOSS = 0.045, THIN_HEAL_BOSS_HIT = 0.0025;
-const THIN_HEAL_EMPTY = 0.005, THIN_HEAL_CAP = 0.004, THIN_SOUL_MAX = 24;
+const THIN_HEAL_EMPTY = 0.005, THIN_HEAL_CAP = 0.003, THIN_SOUL_MAX = 24;
 const THIN_REBIRTH_MS = 12000, THIN_REBIRTH_MIN = 6000, THIN_REBIRTH_KILL = 300;
-const THIN_GUARD_COST = 0.10, THIN_GUARD_IMMUNE_MS = 1000, THIN_GUARD_CD_MS = 0;
+const THIN_GUARD_COST = 0.15, THIN_GUARD_IMMUNE_MS = 1000, THIN_GUARD_CD_MS = 0;
 // Single damage table: [ATK multiplier, target MaxHP fraction], no hidden scale factors.
 const THIN_DMG = {
-    clawOpen: [14, 0.03],
-    clawClose: [18, 0.045],
+    clawOpen: [16, 0.016],
+    clawClose: [21, 0.026],
     breath: [
-        [24, 0.06],
-        [38, 0.10],
-        [56, 0.16]
+        [27, 0.034],
+        [43, 0.056],
+        [64, 0.09]
     ],
-    tail: [22, 0.05],
-    dive: [22, 0.05],
-    rain: [14, 0.035],
-    prismTick: [10, 0.025],
-    prismBreak: [32, 0.08],
-    prismBreakAoE: [18, 0.045],
-    ultDash: [18, 0.045],
-    ultSlam: [42, 0.12],
-    beam: [72, 0.19],
-    novaBlast: [45, 0.14],
-    novaShard: [4, 0.01],
-    rend: [1.5, 0.004],
-    counter: [4, 0.01],
+    tail: [25, 0.028],
+    dive: [25, 0.028],
+    rain: [16, 0.018],
+    prismTick: [11, 0.014],
+    prismBreak: [36, 0.045],
+    prismBreakAoE: [21, 0.025],
+    ultDash: [21, 0.025],
+    ultSlam: [50, 0.07],
+    beam: [84, 0.1],
+    novaBlast: [52, 0.08],
+    novaShard: [4.6, 0.006],
+    rend: [1.7, 0.0023],
+    counter: [4.6, 0.006],
     goliathMult: 4.0,
     rendGoliathMult: 3.6
 };

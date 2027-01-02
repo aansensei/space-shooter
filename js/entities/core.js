@@ -133,6 +133,7 @@ function handleEnemyKill(enemy) {
     _leoOnEnemyKill(enemy);
     _dauOnEnemyKill(enemy);
     _tyOnEnemyKill(enemy);
+    _tidalOnEnemyKill(enemy);
     if (typeof _sagOnKill === 'function') _sagOnKill(enemy);
     if (typeof _aqOnEnemyKill === 'function') _aqOnEnemyKill(enemy);
     if (typeof _muiOnEnemyKill === 'function') _muiOnEnemyKill(enemy);

@@ -354,6 +354,7 @@ function _yuushaHeal(tgt) {
 // `isTrueDamage` mirrors the source attack's own flag, so it bypasses DR/
 // shield here exactly as it would against a real Sentinel (Part 3).
 // Returns true if redirected (caller should skip its own playerTakesHit call).
+let _yuushaPierceCount = 0;
 function _yuushaPierceRedirect(value, isTrueDamage, attacker = null) {
     if (_capBlocksSource(attacker, player)) return true;
     if (!_hasBuff('doi_hinh_chien') || !(value > 0)) return false;
@@ -373,7 +374,8 @@ function _yuushaPierceRedirect(value, isTrueDamage, attacker = null) {
         addExplosion(member.x, member.y, 40, 'cyan');
     });
     if (window.AudioMgr) window.AudioMgr.playSfxAt('shield-hit', alive[0].x, alive[0].y);
-    return true;
+    _yuushaPierceCount = (_yuushaPierceCount + 1) % 3;
+    return _yuushaPierceCount !== 0;
 }
 
 // A living Tank actually tanks part of the hit for a real Sentinel: 30% of
@@ -530,8 +532,8 @@ function _updateYuushaPartyInner(deltaTime) {
                 s._taurusShattered = true;
                 _taurusFxShatter(s.x, s.y, YUUSHA_ROLES[s.role]);
             }
-            // Respawn a fallen member 5s after it drops
-            if (s._deathTime && now - s._deathTime > 5000) {
+            // Respawn a fallen member 7s after it drops
+            if (s._deathTime && now - s._deathTime > 7000) {
                 s.hp = s.maxHp;
                 s.scale = 0;
                 s.spawnStart = now;

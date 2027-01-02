@@ -7,7 +7,7 @@
 const VEIL_ECHO_BLAST_RADIUS = 345;
 
 // Flat armor Veilshroud adds on top of its % DR, in the shared flat armor pool of dealDamage.
-const VEILSHROUD_FLAT_DR = 30;
+const VEILSHROUD_FLAT_DR = 34;
 
 // Phantom Cycle: the next Phantom starts this long after the last one ended. It never rolls and never answers a hit.
 const VEILSHROUD_CYCLE_MS = 3500;

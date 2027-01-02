@@ -3308,6 +3308,16 @@ function _spawnWaveEnemyBuffed(tier) {
             _ne.maxHp = Math.ceil(_ne.maxHp * window._goliathWaveHpBuff);
             _ne.hp = Math.ceil(_ne.hp * window._goliathWaveHpBuff);
         }
+        // Fallback Apostles use their own tier, not the requested specialist tier.
+        if (!window._tutorialActive && window._runGameMode !== 'showdown' && _ne.type !== 'goliath') {
+            const mult = ENEMY_HP_TIER_MULT[_ne.type === 'apostle' ? 'apostle' : tier] || 1;
+            _ne.maxHp = Math.ceil(_ne.maxHp * mult);
+            _ne.hp = Math.ceil(_ne.hp * mult);
+            if (_ne.type === 'marchosias' && _ne.arcBarrier) {
+                _ne.arcBarrier.maxHp = Math.ceil(_ne.arcBarrier.maxHp * mult);
+                _ne.arcBarrier.hp = Math.ceil(_ne.arcBarrier.hp * mult);
+            }
+        }
         _applyWaveGrowth(_ne);
         // Rolled last, so the +20% Max HP sits on top of the wave growth and
         // Goliath's Alpha buff rather than being multiplied by them after.
@@ -3516,6 +3526,7 @@ function _updateWaveSystem(deltaTime, now) {
             _waveQueueTimer = 0;
             _wavePhase = 'spawning';
             _waveAnnouncedAt = now;
+            _dauOnWaveStart();
             if (window.AudioMgr) window.AudioMgr.playSfx('new-wave');
             if (_hasBuff('than_menh')) _leoStartPetrify(LEO_FATE_WAVE_MS, false);
         }
@@ -3717,6 +3728,7 @@ function startGame() {
     window._goldenArrowSweep = null;
     window._gobSequences = []; window._gobCooldownEnd = 0;
     window._eeSequences = []; window._eeHitCounter = 0; window._eeCooldownEnd = 0;
+    _eeSeenSpawn = new WeakSet(); _eeSpawnCooldownEnd = 0;
 
     // Reset Skill Shift
     skillShiftActive = false;
@@ -3811,8 +3823,12 @@ function startGame() {
     window._greatSageIronBody = false;
     _tidalSurgeMeter = 0;
     _tidalSurgeOverflow = 0;
+    _tidalSurgeKills = 0;
+    _tidalCluster = null;
+    _tidalClusterScan = 0;
     window._tidalSurgeReady = false;
     window._bloodArrowStacks = 0;
+    _bloodArrowTargetMs = 0;
     window._kanadeCutscene = null;
     window._kanadeSnapAlpha = 1;
     _adminBlessedThisWave = 0;
@@ -3841,6 +3857,7 @@ function startGame() {
         }
     }
     window._yuushaSquad = [];
+    _yuushaPierceCount = 0;
     window._yuushaBlades = []; window._yuushaProjectiles = []; window._yuushaDotZones = [];
     window._yuushaMageCasts = 0;
     if (typeof _taurusReset === 'function') _taurusReset();

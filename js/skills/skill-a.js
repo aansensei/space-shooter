@@ -23,6 +23,20 @@ function updateDefensiveOrbs() {
     }
 }
 
+let _bloodArrowTargetMs = 0;
+function _releaseBloodArrowStacks() {
+    const stacks = window._bloodArrowStacks || 0;
+    for (let i = 0; i < stacks; i++) _queueSolArrow();
+    window._bloodArrowStacks = 0;
+    _bloodArrowTargetMs = 0;
+}
+function _updateBloodArrowAuto(deltaTime) {
+    if (!_hasBuff('mui_ten_apollo') || !(window._bloodArrowStacks > 0) || player._silenced
+        || gameState !== 'playing' || gamePaused || window._sigilPicker || window._kanadeCutscene
+        || !_solArrowValidTargets().some(e => !e._stealthed)) { _bloodArrowTargetMs = 0; return; }
+    _bloodArrowTargetMs += deltaTime;
+    if (_bloodArrowTargetMs >= 2000) _releaseBloodArrowStacks();
+}
 function activateSkillA() {
     if (_sagCastArt('A')) return;
     const currentTime = performance.now();
@@ -42,8 +56,7 @@ function activateSkillA() {
     if (hasSolJudgment && onCooldown) {
         const _baTargets = _solArrowValidTargets();
         if ((window._bloodArrowStacks || 0) > 0 && _baTargets.length > 0) {
-            for (let i = 0; i < window._bloodArrowStacks; i++) _queueSolArrow();
-            window._bloodArrowStacks = 0;
+            _releaseBloodArrowStacks();
         }
         return;
     }
@@ -92,8 +105,7 @@ function activateSkillA() {
         window._bloodArrowStacks = window._bloodArrowStacks || 0;
         const _baTargets = _solArrowValidTargets();
         if (window._bloodArrowStacks > 0 && _baTargets.length > 0) {
-            for (let i = 0; i < window._bloodArrowStacks; i++) _queueSolArrow();
-            window._bloodArrowStacks = 0;
+            _releaseBloodArrowStacks();
         } else {
             window._bloodArrowStacks++;
             if (typeof _vfxBloodArrowStackGain === 'function') _vfxBloodArrowStackGain(player.x, player.y, window._bloodArrowStacks);
@@ -123,6 +135,7 @@ function rebalanceSkillAOrbs() {
 
 function updateSkillA(deltaTime) {
     if (typeof updateSkillAVfx === 'function') updateSkillAVfx(deltaTime);
+    _updateBloodArrowAuto(deltaTime);
     if (!skillAActive) return;
     let dt = deltaTime / 16.67;
     const rotationSpeed = 0.02 * dt;

@@ -8,10 +8,13 @@ const TY_SERPENT_POST_BITE_BOOST = 0.5;
 const TY_SERPENT_FRENZY_CHANCE = 0.51, TY_SERPENT_FRENZY_GAP = 160;
 // Each fang stack adds this much ATK to a bite, so 40 stacks add 20%.
 const TY_SERPENT_STACK_ATK = 0.005;
-const TY_SERPENT_BITE_ATK = 0.60, TY_SERPENT_REST_MS = 450, TY_SERPENT_LATCH_MAX = 3;
+const TY_SERPENT_BITE_ATK = 0.729, TY_SERPENT_REST_MS = 450, TY_SERPENT_LATCH_MAX = 3;
 // Every attack also carries a share of the target's Max HP so it keeps up against big pools.
-const TY_BITE_PCT = 0.002, TY_DEVOUR_PCT = 0.004, TY_SHARD_PCT = 0.003, TY_ARRAY_TICK_PCT = 0.001, TY_ARRAY_BURST_PCT = 0.02;
+const TY_BITE_PCT = 0.001, TY_DEVOUR_PCT = 0.002, TY_SHARD_PCT = 0.0015, TY_ARRAY_TICK_PCT = 0.001, TY_ARRAY_BURST_PCT = 0.012;
 // The array keeps its own cooldown so S can open it while a spirit is still out.
+const TY_DEVOUR_ATK = 0.858;
+const TY_SHARD_ATK = 0.644;
+const TY_ARRAY_BURST_ATK = 4.033;
 const TY_ARRAY_COOLDOWN = 10000;
 const TY_ARRAY_RADIUS = 190;
 const _tySerpents = Array.from({ length: 10 }, (_, id) => ({
@@ -401,7 +404,7 @@ function _tyBeginFrame(ms) {
             if (d > 4 && d <= TY_ARRAY_RADIUS) { const pull = Math.min(d - 4, ms * 0.18); e.x += dx / d * pull; e.y += dy / d * pull; }
         }
         if (age >= 1430 && !_tyArray.exploded) {
-            _tyArray.exploded = true; _tyArrayDamage(3, TY_ARRAY_BURST_PCT, true);
+            _tyArray.exploded = true; _tyArrayDamage(TY_ARRAY_BURST_ATK, TY_ARRAY_BURST_PCT, true);
             if (now < window._tySwarmEnd) _tySpawnSerpents(_tyArray.x, _tyArray.y);
             _setShake(_mobPerf ? 5 : 9, 300);
             if (window.AudioMgr) window.AudioMgr.playSfxAt('ty-array-burst', _tyArray.x, _tyArray.y);
@@ -414,7 +417,7 @@ function _tyBeginFrame(ms) {
             if (!_tyIsTarget(d.target) || !enemies.includes(d.target)) d.target = _tyNearest(d.x, d.y, 160, false);
             if (!d.target) { d.active = false; break; }
             d.x = d.target.x; d.y = d.target.y;
-            _tyDamage(d.target, 0.60, TY_DEVOUR_PCT, 'Umbral Serpent: Devour', false);
+            _tyDamage(d.target, TY_DEVOUR_ATK, TY_DEVOUR_PCT, 'Umbral Serpent: Devour', false);
             d.bites++; d.nextBite += 120;
             if (d.bites === 4) _tySpawnShards(d);
         }
@@ -440,7 +443,7 @@ function _tyBeginFrame(ms) {
             if (d.hitMasks[k] & s.bit) continue;
             d.hitMasks[k] |= s.bit;
             const repeatHit = d.hitCounts[k]++ > 0, share = repeatHit ? 0.25 : 1;
-            const hit = _tyDamage(e, 0.45 * share, TY_SHARD_PCT * share, 'Umbral Serpent: Shards', false);
+            const hit = _tyDamage(e, TY_SHARD_ATK * share, TY_SHARD_PCT * share, 'Umbral Serpent: Shards', false);
             if (!hit) _tyImpact(e.x, e.y, 3);
         }
     }

@@ -6,7 +6,7 @@
 
 const CAP_STACK_DMG = 0.005;          // +0.5% damage per stack
 const CAP_WARN_MS = 4000;             // the stack circle starts to crack
-const CAP_LOSS_MS = 6000;             // every stack is lost
+const CAP_LOSS_MS = 9000;             // every stack is lost
 const CAP_LEY_PER_STACK = 2.5;        // 40 stacks fill the Ley meter
 const CAP_MF_IMPACT_MS = 350;
 const CAP_MF_WALL_FROM_MS = 600;      // walls block from here, while still sliding

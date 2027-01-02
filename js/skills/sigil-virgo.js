@@ -1,9 +1,9 @@
 // Pisces: Space Journey. Copyright (c) 2024 An Nguyen. Licensed under the PolyForm Noncommercial License 1.0.0.
 // js/skills/sigil-virgo.js — split out of the old monolithic js/skills.js.
 // Virgo sigil: Forest Guardian's Golden Arrow crit-sweep bonus attack
-// (vine-wrapped log sweep while 5+ enemies are on screen).
+// (vine-wrapped log sweep while 3+ enemies are on screen).
 
-// Forest Guardian (Virgo buff 1) — bonus attack: while 5+ enemies are on screen,
+// Forest Guardian (Virgo buff 1), bonus attack: while 3+ enemies are on screen,
 // every 4s a vine-wrapped log sweeps across the screen.
 function _validGoldenArrowTargets() {
     return enemies.filter(e =>
@@ -43,14 +43,14 @@ function updateGoldenArrowSweep(deltaTime) {
     if (now < (window._goldenArrowNextSweepAt || 0)) return;
     // Manual count instead of _validGoldenArrowTargets().length — this idle
     // check runs every frame once off cooldown, no need to allocate a
-    // filtered copy of `enemies` just to compare its length against 5.
+    // filtered copy of `enemies` just to compare its length against 3.
     let _validCount = 0;
     for (const e of enemies) {
         if (!e.type.startsWith('enemy_bullet') && e.type !== 'abyssal_chain' && e.type !== 'veilshroud_echo' && !e.inCoronation && e.hp > 0 && !e._markedForDeath) {
-            if (++_validCount >= 5) break;
+            if (++_validCount >= 3) break;
         }
     }
-    if (_validCount < 5) return;
+    if (_validCount < 3) return;
 
     window._goldenArrowNextSweepAt = now + 4000;
     window._goldenArrowSweep = { startTime: now, duration: 1000, hitEnemies: new Set() };
